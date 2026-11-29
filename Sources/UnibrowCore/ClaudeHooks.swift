@@ -24,19 +24,48 @@ public enum ClaudeHooks {
         }
     }
 
-    public static func settingsFile(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
-        home.appending(path: ".claude/settings.json")
+    /// Claude Code's user settings: in `CLAUDE_CONFIG_DIR` when that names an
+    /// absolute folder (as Claude Code itself reads it), else in `~/.claude`.
+    ///
+    /// No defaults on purpose, here and on the functions below: the caller
+    /// names the home folder, the environment and the file, so nothing but
+    /// the app can reach a user's real settings by leaving an argument out
+    /// (a test run once did, through a default).
+    public static func settingsFile(home: URL, environment: [String: String]) -> URL {
+        if let folder = environment["CLAUDE_CONFIG_DIR"], folder.hasPrefix("/") {
+            return URL(filePath: folder, directoryHint: .isDirectory).appending(path: "settings.json")
+        }
+        return home.appending(path: ".claude/settings.json")
     }
 
-    public static func isConnected(file: URL = settingsFile()) -> Bool {
+    /// The app's command-line verbs, for scripts and for Homebrew's uninstall:
+    /// `connect`, `disconnect`, `status`. Returns the exit code and the line
+    /// to print, or `nil` when the arguments are not a verb (the app starts).
+    public static func command(_ arguments: [String], file: URL) -> (code: Int32, message: String)? {
+        guard arguments.count == 2 else { return nil }
+        switch arguments[1] {
+        case "connect":
+            if let problem = connect(file: file) { return (1, problem.text) }
+            return (0, "Connected: Unibrow's hooks are in \(file.path(percentEncoded: false)).")
+        case "disconnect":
+            if let problem = disconnect(file: file) { return (1, problem.text) }
+            return (0, "Disconnected: Unibrow's hooks are not in \(file.path(percentEncoded: false)).")
+        case "status":
+            return isConnected(file: file) ? (0, "connected") : (3, "not connected")
+        default:
+            return nil
+        }
+    }
+
+    public static func isConnected(file: URL) -> Bool {
         HookSettings.isInstalled(in: try? Data(contentsOf: file))
     }
 
-    public static func connect(file: URL = settingsFile()) -> Problem? {
+    public static func connect(file: URL) -> Problem? {
         rewrite(file) { settings throws(HookSettings.Failure) in try HookSettings.installing(into: settings) }
     }
 
-    public static func disconnect(file: URL = settingsFile()) -> Problem? {
+    public static func disconnect(file: URL) -> Problem? {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return nil }
         return rewrite(file) { settings throws(HookSettings.Failure) in try HookSettings.removing(from: settings) }
     }

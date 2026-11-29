@@ -39,7 +39,13 @@ cask "unibrow" do
 
   app "Unibrow.app"
 
-  uninstall quit: "dev.andriitk.unibrow"
+  # Takes Unibrow's hooks out of Claude Code's settings before the app goes.
+  uninstall early_script: {
+              executable:   "#{appdir}/Unibrow.app/Contents/MacOS/Unibrow",
+              args:         ["disconnect"],
+              must_succeed: false,
+            },
+            quit:         "dev.andriitk.unibrow"
 
   zap trash: [
     "~/Library/Application Support/cc-unibrow",
@@ -50,8 +56,8 @@ cask "unibrow" do
   caveats <<~EOS
     Open Unibrow once. It offers to connect Claude Code (it adds its hooks to
     ~/.claude/settings.json and keeps a copy of the file); after that,
-    permission prompts show in the notch. Before removing the app, choose
-    "Disconnect from Claude Code" in its menu.
+    permission prompts show in the notch. Uninstalling with Homebrew removes
+    the hooks again.
   EOS
 end
 EOF_CASK

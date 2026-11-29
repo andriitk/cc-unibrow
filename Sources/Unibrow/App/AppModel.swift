@@ -19,6 +19,13 @@ final class AppModel: NotchHost {
     /// Why the last connect or disconnect did not work; shown in the menu.
     private(set) var connectionProblem: String?
 
+    /// Claude Code's user settings on this Mac: the only place in the app
+    /// that names the real file.
+    static var claudeSettings: URL {
+        ClaudeHooks.settingsFile(
+            home: FileManager.default.homeDirectoryForCurrentUser, environment: ProcessInfo.processInfo.environment)
+    }
+
     /// Hooks reach the app one way or the other.
     var isConnectedToClaude: Bool { hooksConnected || pluginStatus == .installed }
 
@@ -108,7 +115,7 @@ final class AppModel: NotchHost {
 
     func start() {
         hookStatus = HookLinker.link()
-        hooksConnected = ClaudeHooks.isConnected()
+        hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
         Task {
             pluginStatus = await ClaudePlugin.status()
             // Both would send every request twice: the plugin, already there, wins.
@@ -194,13 +201,13 @@ final class AppModel: NotchHost {
     /// Writes the hooks into Claude Code's settings. Sessions started after
     /// this show their prompts in the notch.
     func connectClaude() {
-        connectionProblem = ClaudeHooks.connect()?.text
-        hooksConnected = ClaudeHooks.isConnected()
+        connectionProblem = ClaudeHooks.connect(file: Self.claudeSettings)?.text
+        hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
     }
 
     func disconnectClaude() {
-        connectionProblem = ClaudeHooks.disconnect()?.text
-        hooksConnected = ClaudeHooks.isConnected()
+        connectionProblem = ClaudeHooks.disconnect(file: Self.claudeSettings)?.text
+        hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
     }
 
     /// The menu's "Check for Updates…": asks GitHub for the latest release
