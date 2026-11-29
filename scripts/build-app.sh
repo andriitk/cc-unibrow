@@ -43,10 +43,26 @@ cp "$bin/Unibrow" "$bin/unibrow-hook" "$app/Contents/MacOS/"
 sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" "$root/Resources/Info.plist" > "$app/Contents/Info.plist"
 [ -f "$root/Resources/AppIcon.icns" ] && cp "$root/Resources/AppIcon.icns" "$app/Contents/Resources/"
 
-# Ad-hoc signature: enough to run locally. Release builds should use a
-# Developer ID certificate and notarization (see README).
-codesign --force --sign "${CODESIGN_IDENTITY:--}" --options runtime "$app/Contents/MacOS/unibrow-hook"
-codesign --force --sign "${CODESIGN_IDENTITY:--}" --options runtime "$app"
+# Ad-hoc signature by default: enough to run locally. A release sets
+# CODESIGN_IDENTITY to a Developer ID certificate and notarizes the result
+# (.github/workflows/release.yml, docs/RELEASING.md).
+identity="${CODESIGN_IDENTITY:--}"
+# A Developer ID signature needs a secure timestamp to be notarized; an ad-hoc
+# one cannot have it.
+timestamp="--timestamp=none"
+[ "$identity" = "-" ] || timestamp="--timestamp"
+# Apple's timestamp server now and then refuses a request ("A timestamp was
+# expected but was not found"); a release must not fail on that.
+sign() {
+    attempt=1
+    until codesign --force --sign "$identity" --options runtime "$timestamp" "$1"; do
+        [ "$attempt" -lt 4 ] || { echo "✗ Cannot sign $1" >&2; exit 1; }
+        attempt=$((attempt + 1))
+        sleep 5
+    done
+}
+sign "$app/Contents/MacOS/unibrow-hook"
+sign "$app"
 
 codesign --verify --deep --strict "$app"
 

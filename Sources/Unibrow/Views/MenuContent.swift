@@ -33,17 +33,14 @@ struct MenuContent: View {
         if let hookProblem {
             Text("⚠︎ \(hookProblem)")
         }
-        switch model.pluginStatus {
-        case .notInstalled:
-            Text("⚠︎ The Claude Code plugin is not installed")
-            Button(model.isInstallingPlugin ? "Installing Plugin…" : "Install Claude Code Plugin") {
-                model.installPlugin()
-            }
-            .disabled(model.isInstallingPlugin)
-        case .claudeMissing:
-            Text("⚠︎ Claude Code (the claude command) was not found")
-        case .installed, .unknown:
-            EmptyView()
+        if let problem = model.connectionProblem {
+            Text("⚠︎ \(problem)")
+        }
+        if model.hooksConnected {
+            Button("Disconnect from Claude Code") { model.disconnectClaude() }
+        } else if model.pluginStatus != .installed, model.pluginStatus != .unknown {
+            Text("⚠︎ Not connected to Claude Code")
+            Button("Connect Claude Code") { model.connectClaude() }
         }
 
         Divider()
@@ -74,6 +71,10 @@ struct MenuContent: View {
         if let version = Self.appVersion {
             Text("Unibrow \(version)")
         }
+        Button(model.isCheckingForUpdates ? "Checking for Updates…" : "Check for Updates…") {
+            model.checkForUpdates()
+        }
+        .disabled(model.isCheckingForUpdates || Self.appVersion == nil)
         Button("Copy Install Command") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(Self.installCommand, forType: .string)

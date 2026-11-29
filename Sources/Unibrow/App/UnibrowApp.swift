@@ -1,7 +1,20 @@
 import AppKit
 import SwiftUI
+import UnibrowCore
 
+/// `Unibrow connect | disconnect | status` do that one thing and exit, without
+/// starting the app (scripts, Homebrew's uninstall). Anything else starts it.
 @main
+enum Launch {
+    static func main() {
+        if let result = ClaudeHooks.command(CommandLine.arguments, file: AppModel.claudeSettings) {
+            FileHandle.standardError.write(Data((result.message + "\n").utf8))
+            exit(result.code)
+        }
+        UnibrowApp.main()
+    }
+}
+
 struct UnibrowApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 

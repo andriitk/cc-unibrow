@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-11-29_
 
 Unibrow (the macOS app and the `cc-unibrow` Claude Code plugin) is built to keep
 everything on your Mac.
@@ -51,9 +51,20 @@ The app stores only its own settings (macOS user defaults) and, for the
 plugin-only install, a log of the one-time download in
 `~/Library/Logs/cc-unibrow-bootstrap.log`.
 
+## Files it changes
+
+When you choose **Connect** (or **Connect Claude Code** in the menu), the app
+adds its hooks to `~/.claude/settings.json` and keeps a copy of the file as it
+was (`settings.json.before-unibrow`). **Disconnect from Claude Code** removes
+them. Nothing else outside its own folder
+(`~/Library/Application Support/cc-unibrow`) is written.
+
 ## Network
 
-The app makes no network requests. The plugin makes one kind of request: when
+The app makes no network requests on its own. One menu item does, when you
+click it: **Check for Updates** asks GitHub’s public API for the latest release
+of this project. The request carries no identifier and nothing from your
+sessions. The plugin makes one kind of request: when
 the app is missing, or older than the plugin, it downloads the app from this
 project’s GitHub Releases (`github.com/andriitk/cc-unibrow/releases`). GitHub may log
 that download under [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
