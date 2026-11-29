@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support — Unibrow</title>
+<meta name="description" content="Questions about Unibrow, installing it, or something not working: write to support@getunibrow.app. Where to report a bug or a security problem.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="canonical" href="https://getunibrow.app/support/">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Support — Unibrow">
+<meta property="og:description" content="Questions about Unibrow, installing it, or something not working: write to us.">
+<meta property="og:url" content="https://getunibrow.app/support/">
+<meta property="og:image" content="https://getunibrow.app/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://getunibrow.app/assets/og.jpg">
+<style>
+/* Same tokens, header, buttons and footer as the main page (index.html). */
+:root {
+  --bg: #000;
+  --panel: #15110d;
+  --line: rgba(255,236,214,.1);
+  --line-hi: rgba(255,236,214,.18);
+  --text: #f7f2ea;
+  --text-2: #b9b0a5;
+  --text-3: #928a80;
+  --brand: #f89a22;
+  --ok: #4ade80;
+  --radius: 28px;
+  --wall: radial-gradient(90% 46% at 50% 0%, rgba(248,154,34,.3), transparent 100%), linear-gradient(180deg, #8c4013 0%, #5a280d 22%, #241208 54%, #0e0806 100%);
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "JetBrains Mono", Consolas, monospace;
+  --ease-out: cubic-bezier(.22,1,.36,1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+main { flex: 1; }
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 8px; }
+.wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+.icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- Header: the notch ---------- */
+.nav { position: fixed; inset: 0 0 auto; z-index: 50; pointer-events: none; }
+.nav-in {
+  position: relative; pointer-events: auto; width: min(760px, 100% - 44px); height: 54px; margin-inline: auto;
+  display: flex; align-items: center; gap: 4px; padding: 0 9px 0 16px;
+  background: #000; border-radius: 0 0 22px 22px;
+  box-shadow: 0 0 0 1px var(--line), 0 18px 40px -14px rgba(0,0,0,.9);
+  animation: drop .7s var(--ease-out) both;
+}
+.nav-in::before, .nav-in::after { content: ""; position: absolute; top: 0; width: 10px; height: 10px; }
+.nav-in::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 9.5px, #000 10px); }
+.nav-in::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 9.5px, #000 10px); }
+.brand { display: flex; align-items: center; gap: 9px; margin-right: auto; font: 700 17px/1 var(--sans); letter-spacing: -.01em; border-radius: 10px; }
+.brand img { width: 32px; height: 32px; margin: -3px -3px -3px -4px; }
+.nav-links { display: flex; font-size: 14px; color: var(--text-2); }
+.nav-links a { padding: 8px 10px; border-radius: 999px; transition: color .2s; }
+.nav-links a:hover, .nav-links a[aria-current] { color: var(--text); }
+.nav-gh { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--text-2); font-size: 19px; transition: color .2s; }
+.nav-gh:hover { color: var(--text); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer;
+  font: 600 15px/1 var(--sans); transition: transform .2s var(--ease-out), background .2s, box-shadow .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--brand); color: #1c0e00; }
+.btn-primary:hover { background: #ffad42; box-shadow: 0 0 0 5px rgba(248,154,34,.16); }
+.nav .btn { min-height: 36px; padding: 0 16px; font-size: 14px; }
+@keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
+
+/* ---------- Opening ---------- */
+.top { position: relative; padding: 132px 0 0; text-align: center; isolation: isolate; }
+.top::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 620px; z-index: -1;
+  background:
+    radial-gradient(40% 44% at 50% 0%, rgba(248,154,34,.3), transparent 100%),
+    radial-gradient(66% 70% at 50% 0%, rgba(150,58,12,.28), transparent 100%);
+}
+h1 { margin: 0; font-size: clamp(40px, 5.6vw, 76px); font-weight: 700; line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
+.lede { margin: 20px auto 0; max-width: 30em; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+
+/* ---------- The three ways ---------- */
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 64px; text-align: left; }
+h2 { margin: 0 0 8px; font: 700 25px/1.15 var(--sans); letter-spacing: -.015em; }
+.ways p { margin: 0; max-width: 34em; color: var(--text-2); font-size: 16px; line-height: 1.5; }
+
+/* Email: a piece of screen with the open notch hanging from its top edge, as on the main page. The dark strip is the menu bar. */
+.mail {
+  grid-column: span 2; display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); overflow: hidden;
+  background: linear-gradient(rgba(0,0,0,.3) 30px, transparent 30px), var(--wall); box-shadow: inset 0 0 0 1px var(--line);
+}
+.mail-island {
+  align-self: center; width: min(100% - 28px, 500px); padding: 0 12px 12px;
+  background: #000; border-radius: 0 0 24px 24px; box-shadow: 0 30px 60px -10px rgba(0,0,0,.6);
+}
+.mail-wings { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.mascot { display: block; flex: none; shape-rendering: crispEdges; }
+.mail-field {
+  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px;
+  background: rgba(255,255,255,.07); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.mail-field a {
+  flex: 1; min-width: 0; padding: 8px 0; font: 17px/1.4 var(--mono); color: var(--text); overflow-wrap: anywhere;
+  text-decoration: underline; text-decoration-color: rgba(255,236,214,.3); text-underline-offset: 4px; transition: text-decoration-color .2s;
+}
+.mail-field a:hover { text-decoration-color: var(--brand); }
+.copy { min-height: 42px; padding: 0 16px; font-size: 14px; border-radius: 11px; }
+.copy[data-done] { background: var(--ok); color: #03200d; box-shadow: none; }
+.mail-txt { padding: 40px 28px 36px; text-align: center; }
+.mail-txt p { margin-inline: auto; }
+
+/* Bug reports and security: the whole panel is the link. */
+.way {
+  position: relative; display: flex; flex-direction: column; padding: 26px 28px 26px; border-radius: var(--radius);
+  background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .2s, background .2s;
+}
+.way:hover { background: #1b1611; box-shadow: inset 0 0 0 1px var(--line-hi); }
+.way:focus-within { box-shadow: inset 0 0 0 2px var(--brand); }
+.way h2 a { outline: none; }
+.way h2 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.way .go { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 22px; font-size: 15px; font-weight: 600; color: var(--text); }
+.way .go .icon { width: 14px; height: 14px; color: var(--brand); stroke-width: 2.4; }
+
+.more { margin: 44px auto 0; max-width: 40em; padding-bottom: clamp(72px, 9vw, 120px); font-size: 16px; color: var(--text-2); text-align: center; text-wrap: pretty; }
+.more a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,236,214,.3); text-underline-offset: 3px; transition: text-decoration-color .2s; }
+.more a:hover { text-decoration-color: var(--brand); }
+
+footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--text-3); font-size: 14px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
+footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
+footer a { color: var(--text-2); }
+footer a:hover, footer a[aria-current] { color: var(--text); }
+
+@media (max-width: 900px) {
+  .ways { grid-template-columns: 1fr; }
+  .mail { grid-column: auto; }
+}
+@media (max-width: 760px) {
+  .nav-links { display: none; }
+  .nav-in { width: min(760px, 100% - 36px); }
+}
+@media (max-width: 640px) {
+  .top { padding-top: 108px; }
+  .ways { margin-top: 44px; }
+  .mail-island { width: calc(100% - 16px); padding-inline: 8px; }
+  .mail-field { padding-left: 12px; }
+  .mail-field a { font-size: 14.5px; }
+  .copy { padding: 0 13px; }
+  .mail-txt { padding: 30px 20px 26px; text-align: left; }
+  .way { padding: 22px 20px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.82-.26.82-.57v-2.03c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22v3.29c0 .32.21.69.82.57A12 12 0 0 0 12 .3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="m-question" viewBox="0 0 28 21"><path fill="#2F2F38" d="M15 12h1v1h-1zM22 12h1v1h-1z"/><path fill="#8C7670" d="M11 8h1v1h-1zM11 9h1v1h-1zM11 13h1v1h-1z"/><path fill="#ADED51" d="M4 1h1v1h-1zM6 1h3v1h-3zM4 2h1v1h-1zM7 2h1v1h-1zM2 4h2v1h-2zM6 4h2v1h-2zM9 4h2v1h-2zM12 4h2v1h-2zM15 4h3v1h-3zM19 4h2v1h-2zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM12 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM2 6h2v1h-2zM6 6h2v1h-2zM9 6h1v1h-1zM12 6h2v1h-2zM15 6h1v1h-1zM17 6h1v1h-1zM19 6h2v1h-2z"/><path fill="#D97757" d="M9 10h17v1h-17zM9 11h17v1h-17zM9 12h6v1h-6zM16 12h6v1h-6zM23 12h3v1h-3zM12 13h5v1h-5zM21 13h5v1h-5zM12 14h14v1h-14zM12 15h14v1h-14zM12 16h16v1h-16zM12 17h16v1h-16zM12 18h16v1h-16zM12 19h1v1h-1zM15 19h1v1h-1zM22 19h1v1h-1zM25 19h1v1h-1zM12 20h1v1h-1zM15 20h1v1h-1zM22 20h1v1h-1zM25 20h1v1h-1z"/><path fill="#EF509C" d="M1 0h21v1h-21zM0 1h4v1h-4zM5 1h1v1h-1zM9 1h14v1h-14zM0 2h4v1h-4zM5 2h2v1h-2zM8 2h15v1h-15zM0 3h23v1h-23zM0 4h2v1h-2zM4 4h2v1h-2zM8 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM21 4h2v1h-2zM0 5h2v1h-2zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h2v1h-2zM11 5h1v1h-1zM13 5h2v1h-2zM16 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM0 6h2v1h-2zM4 6h2v1h-2zM8 6h1v1h-1zM10 6h2v1h-2zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM21 6h2v1h-2zM1 7h21v1h-21z"/><path fill="#FFFFFF" d="M17 13h4v1h-4z"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="../" aria-label="Unibrow home"><img src="../assets/icon-256.png" alt="" width="32" height="32">Unibrow</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="../#demo">Demo</a><a href="../#features">Features</a><a href="../#privacy">Privacy</a><a href="../#faq">FAQ</a><a href="./" aria-current="page">Support</a>
+    </nav>
+    <a class="nav-gh" href="https://github.com/andriitk/unibrow" aria-label="Unibrow on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
+    <a class="btn btn-primary" href="../#install">Install</a>
+  </div>
+</header>
+
+<main>
+<div class="top">
+  <div class="wrap">
+    <h1>How can we help?</h1>
+    <p class="lede">A question about Unibrow, trouble installing it, or something that is not working: write to us. We answer by email.</p>
+
+    <div class="ways">
+      <section class="mail" aria-labelledby="way-mail">
+        <div class="mail-island">
+          <div class="mail-wings" aria-hidden="true"><svg class="mascot" width="28" height="21"><use href="#m-question"/></svg>Write to us</div>
+          <div class="mail-field">
+            <a class="cmd" href="mailto:support@getunibrow.app">support@getunibrow.app</a>
+            <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          </div>
+        </div>
+        <div class="mail-txt">
+          <h2 id="way-mail">Email support</h2>
+          <p>The address opens your mail app; Copy puts it on the clipboard. Say what you were doing and what happened, and add a screenshot if the notch shows something odd.</p>
+        </div>
+      </section>
+
+      <section class="way">
+        <h2><a href="https://github.com/andriitk/unibrow/issues">Report a bug</a></h2>
+        <p>Open an issue on GitHub. It helps to include the Unibrow version (near the bottom of the menu bar menu), your macOS version, and what you did before it went wrong.</p>
+        <span class="go" aria-hidden="true">Issues on GitHub <svg class="icon"><use href="#i-arrow"/></svg></span>
+      </section>
+
+      <section class="way">
+        <h2><a href="https://github.com/andriitk/unibrow/security/advisories/new">Security</a></h2>
+        <p>Found a vulnerability? Report it privately through GitHub, not in a public issue, so it can be fixed before anyone else reads about it.</p>
+        <span class="go" aria-hidden="true">Report privately <svg class="icon"><use href="#i-arrow"/></svg></span>
+      </section>
+    </div>
+
+    <p class="more">The common questions are answered in the <a href="../#faq">FAQ</a>. What Unibrow does with your data, and what it never does, is in the <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md">privacy policy</a>.</p>
+  </div>
+</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Unibrow, MIT license. Made by <a href="https://github.com/andriitk">andriitk</a>. Not affiliated with Anthropic.</span>
+    <nav aria-label="Footer">
+      <a href="./" aria-current="page">Support</a>
+      <a href="https://github.com/andriitk/unibrow">Source</a>
+      <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/andriitk/unibrow/issues">Issues</a>
+      <a href="https://github.com/andriitk/unibrow/releases">Releases</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // Copy button: the same behaviour as the install field on the main page.
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const t = document.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch {}
+      t.remove();
+    }
+  }
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      await copyText(btn.parentElement.querySelector('.cmd').textContent);
+      const label = btn.querySelector('span');
+      btn.dataset.done = ''; label.textContent = 'Copied';
+      setTimeout(() => { delete btn.dataset.done; label.textContent = 'Copy'; }, 1800);
+    });
+  });
+})();
+</script>
+</body>
+</html>
