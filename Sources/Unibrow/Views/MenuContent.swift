@@ -74,6 +74,10 @@ struct MenuContent: View {
         if let version = Self.appVersion {
             Text("Unibrow \(version)")
         }
+        Button(model.isCheckingForUpdates ? "Checking for Updates…" : "Check for Updates…") {
+            model.checkForUpdates()
+        }
+        .disabled(model.isCheckingForUpdates || Self.appVersion == nil)
         Button("Copy Install Command") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(Self.installCommand, forType: .string)

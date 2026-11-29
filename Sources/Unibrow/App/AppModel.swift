@@ -14,6 +14,7 @@ final class AppModel: NotchHost {
     private(set) var hookStatus: HookLinker.Status = .relayMissing
     private(set) var pluginStatus: ClaudePlugin.Status = .unknown
     private(set) var isInstallingPlugin = false
+    private(set) var isCheckingForUpdates = false
 
     /// Sessions that finished their turn: an FYI, nothing waits for the user.
     private(set) var finished = FinishedSessions()
@@ -80,6 +81,8 @@ final class AppModel: NotchHost {
         static let playsSound = "playsSound"
         static let windowFocusHintDismissed = "windowFocusHintDismissed"
         static let showsFinishedSessions = "showsFinishedSessions"
+        /// The one-time offer to connect Claude Code was shown.
+        static let offeredPlugin = "offeredPlugin"
     }
 
     init(server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard) {
@@ -99,7 +102,10 @@ final class AppModel: NotchHost {
 
     func start() {
         hookStatus = HookLinker.link()
-        Task { pluginStatus = await ClaudePlugin.status() }
+        Task {
+            pluginStatus = await ClaudePlugin.status()
+            offerPluginOnce()
+        }
         do {
             try server.start()
         } catch {
@@ -162,6 +168,94 @@ final class AppModel: NotchHost {
             let installed = await ClaudePlugin.install()
             pluginStatus = installed ? .installed : await ClaudePlugin.status()
             isInstallingPlugin = false
+        }
+    }
+
+    /// A Mac that got only the app (Homebrew, a download) has no hooks yet, so
+    /// the notch would stay empty. Asked once, with what it does and how to
+    /// undo it; "Not Now" leaves the menu's Install item.
+    private func offerPluginOnce() {
+        guard pluginStatus == .notInstalled, !defaults.bool(forKey: Keys.offeredPlugin) else { return }
+        defaults.set(true, forKey: Keys.offeredPlugin)
+        let alert = NSAlert()
+        alert.messageText = "Connect Unibrow to Claude Code?"
+        alert.informativeText = """
+            Unibrow shows Claude Code's permission prompts in the notch. For that it adds its plugin to \
+            Claude Code (claude plugin install cc-unibrow). Nothing else on your Mac changes.
+
+            Remove it any time: claude plugin uninstall \(ClaudePlugin.id)
+            """
+        alert.addButton(withTitle: "Connect")
+        alert.addButton(withTitle: "Not Now")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn { installPlugin() }
+    }
+
+    /// The menu's "Check for Updates…": asks GitHub for the latest release
+    /// (the only request this app ever makes, and only on this click) and
+    /// says what it found.
+    func checkForUpdates() {
+        guard !isCheckingForUpdates, let current = Bundle.main.object(
+            forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        else { return }
+        isCheckingForUpdates = true
+        Task {
+            defer { isCheckingForUpdates = false }
+            var request = URLRequest(url: UpdateCheck.latestReleaseURL, timeoutInterval: 15)
+            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            request.cachePolicy = .reloadIgnoringLocalCacheData
+            let session = URLSession(configuration: .ephemeral)
+            let release: UpdateCheck.Release? =
+                if let (data, response) = try? await session.data(for: request),
+                    (response as? HTTPURLResponse)?.statusCode == 200
+                {
+                    UpdateCheck.release(fromLatestJSON: data)
+                } else {
+                    nil
+                }
+            showUpdateResult(release.map { UpdateCheck.outcome(current: current, latest: $0) }, current: current)
+        }
+    }
+
+    private func showUpdateResult(_ outcome: UpdateCheck.Outcome?, current: String) {
+        let alert = NSAlert()
+        var page: URL?
+        var command: String?
+        switch outcome {
+        case .newer(let release):
+            alert.messageText = "Unibrow \(release.version) is available"
+            if Self.isHomebrewInstall {
+                command = "brew upgrade --cask unibrow"
+                alert.informativeText = "You have \(current). Update with Homebrew:\n\n\(command ?? "")"
+                alert.addButton(withTitle: "Copy Command")
+            } else {
+                page = release.page
+                alert.informativeText = "You have \(current). With the Claude Code plugin installed, Unibrow "
+                    + "updates itself when the next session starts."
+                alert.addButton(withTitle: "Show Release")
+            }
+            alert.addButton(withTitle: "Later")
+        case .upToDate:
+            alert.messageText = "Unibrow is up to date"
+            alert.informativeText = "Version \(current) is the latest release."
+        case nil:
+            alert.messageText = "Could not check for updates"
+            alert.informativeText = "GitHub did not answer. Check your connection and try again."
+        }
+        NSApp.activate()
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        if let command {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(command, forType: .string)
+        } else if let page {
+            NSWorkspace.shared.open(page)
+        }
+    }
+
+    /// Homebrew keeps a folder per installed cask.
+    private static var isHomebrewInstall: Bool {
+        ["/opt/homebrew/Caskroom/unibrow", "/usr/local/Caskroom/unibrow"].contains {
+            FileManager.default.fileExists(atPath: $0)
         }
     }
 

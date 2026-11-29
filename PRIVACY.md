@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-11-23_
+_Last updated: 2026-11-29_
 
 Unibrow (the macOS app and the `cc-unibrow` Claude Code plugin) is built to keep
 everything on your Mac.
@@ -53,7 +53,10 @@ plugin-only install, a log of the one-time download in
 
 ## Network
 
-The app makes no network requests. The plugin makes one kind of request: when
+The app makes no network requests on its own. One menu item does, when you
+click it: **Check for Updates** asks GitHub’s public API for the latest release
+of this project. The request carries no identifier and nothing from your
+sessions. The plugin makes one kind of request: when
 the app is missing, or older than the plugin, it downloads the app from this
 project’s GitHub Releases (`github.com/andriitk/cc-unibrow/releases`). GitHub may log
 that download under [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).

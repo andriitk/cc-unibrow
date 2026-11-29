@@ -47,16 +47,71 @@ jobs:
         timeout-minutes: 5
         run: swift test
 
+      # With the Developer ID secrets set (docs/RELEASING.md) the app is signed
+      # with that certificate and notarized, which a Homebrew or browser
+      # download needs to pass Gatekeeper. Without them the build is ad-hoc
+      # signed, as before: fine for the plugin's own download, not for a cask.
+      - name: Import the Developer ID certificate
+        id: signing
+        env:
+          CERTIFICATE_P12: ${{ secrets.DEVELOPER_ID_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
+        run: |
+          if [ -z "$CERTIFICATE_P12" ] || [ -z "$IDENTITY" ]; then
+            echo "No Developer ID secrets: ad-hoc signature"
+            echo "identity=-" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          keychain_password=$(uuidgen)
+          printf '%s' "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
+
       - name: Build universal app
+        env:
+          CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
         run: UNIVERSAL=1 scripts/build-app.sh build
 
+      - name: Notarize
+        id: notarize
+        if: steps.signing.outputs.identity != '-'
+        env:
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          if [ -z "$NOTARY_KEY_P8" ] || [ -z "$NOTARY_KEY_ID" ] || [ -z "$NOTARY_ISSUER_ID" ]; then
+            echo "Signed with Developer ID, but the notary secrets are missing"; exit 1
+          fi
+          printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+          cd build
+          ditto -c -k --keepParent Unibrow.app notarize.zip
+          xcrun notarytool submit notarize.zip --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" \
+            --issuer "$NOTARY_ISSUER_ID" --wait --timeout 15m
+          rm -f "$RUNNER_TEMP/notary.p8" notarize.zip
+          # The ticket goes into the app, so it opens offline too.
+          xcrun stapler staple Unibrow.app
+          spctl --assess --type execute --verbose Unibrow.app
+          echo "done=1" >> "$GITHUB_OUTPUT"
+
       - name: Package
+        id: package
         run: |
           cd build
           lipo -info Unibrow.app/Contents/MacOS/Unibrow
+          codesign --verify --deep --strict Unibrow.app
           ditto -c -k --keepParent Unibrow.app Unibrow.zip
           shasum -a 256 Unibrow.zip > Unibrow.zip.sha256
           cat Unibrow.zip.sha256
+          echo "sha256=$(cut -d' ' -f1 Unibrow.zip.sha256)" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         env:
@@ -77,3 +132,25 @@ jobs:
             gh release create "$TAG" build/Unibrow.zip build/Unibrow.zip.sha256 \
               --target "$GITHUB_SHA" --title "Unibrow $VERSION" --notes-file notes.md
           fi
+
+      # The cask in the tap follows every notarized release. Skipped until the
+      # tap and its token exist, and for an ad-hoc build (Gatekeeper would
+      # refuse it after a Homebrew download).
+      - name: Update the Homebrew cask
+        if: steps.notarize.outputs.done == '1'
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          SHA256: ${{ steps.package.outputs.sha256 }}
+        run: |
+          if [ -z "$TAP_TOKEN" ]; then echo "No HOMEBREW_TAP_TOKEN: cask not updated"; exit 0; fi
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/andriitk/homebrew-unibrow.git" tap
+          mkdir -p tap/Casks
+          scripts/make-cask.sh "$VERSION" "$SHA256" > tap/Casks/unibrow.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/unibrow.rb
+          git diff --cached --quiet && { echo "Cask already at $VERSION"; exit 0; }
+          git commit -m "unibrow $VERSION"
+          git push

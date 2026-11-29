@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Check for Updates.** A menu item asks GitHub for the latest release and
+  says whether you have it. It is the only request the app makes, and only
+  when you click it.
+- **Connect Claude Code from the app.** An app installed on its own (without
+  the plugin) offers once, on first launch, to add the plugin to Claude Code.
+  "Not Now" leaves the menu's Install item.
+
+### Changed
+
+- Releases can be signed with a Developer ID certificate and notarized, and
+  a Homebrew cask follows each notarized release (`docs/RELEASING.md`).
+
 ## [0.3.2] - 2026-11-26
 
 ### Fixed
