@@ -44,6 +44,8 @@ sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" "$root/Resources/Info.
 [ -f "$root/Resources/AppIcon.icns" ] && cp "$root/Resources/AppIcon.icns" "$app/Contents/Resources/"
 # The notch sounds (scripts/make_sounds.py): looked up by name in the bundle.
 cp "$root"/Resources/Sounds/*.caf "$app/Contents/Resources/"
+# The menu bar glyphs (template PDFs), looked up by name too.
+cp "$root"/Resources/MenuBar/*.pdf "$app/Contents/Resources/"
 
 # Ad-hoc signature by default: enough to run locally. A release sets
 # CODESIGN_IDENTITY to a Developer ID certificate and notarizes the result

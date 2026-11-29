@@ -22,7 +22,28 @@ enum MenuBarIcon {
         return image
     }
 
+    /// The glyph's file in the app bundle (`Resources/MenuBar/*.pdf`, copied
+    /// by `scripts/build-app.sh`): the face in the notch's outline.
+    private static func fileName(_ mood: Mood) -> String {
+        switch mood {
+        case .watching: "MenuBarGlyph"
+        case .paused: "MenuBarGlyphPaused"
+        case .winking: "MenuBarGlyphWink"
+        }
+    }
+
+    /// The bundled glyph; the drawn face below when running unbundled
+    /// (`swift run`), which has no resources.
     private static func draw(_ mood: Mood) -> NSImage {
+        guard let url = Bundle.main.url(forResource: fileName(mood), withExtension: "pdf"),
+              let image = NSImage(contentsOf: url)
+        else { return drawFace(mood) }
+        image.isTemplate = true
+        image.accessibilityDescription = "Unibrow"
+        return image
+    }
+
+    private static func drawFace(_ mood: Mood) -> NSImage {
         let size = NSSize(width: 22, height: 16)
         let image = NSImage(size: size, flipped: false) { _ in
             NSColor.black.setFill()

@@ -26,6 +26,7 @@ struct SoundPickerRow: View {
         .padding(.leading, Self.leading)
         .padding(.trailing, 14)
         .padding(.vertical, 4)
+        .fixedSize(horizontal: true, vertical: false)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Sound")
     }
@@ -40,7 +41,10 @@ struct SoundPickerRow: View {
                     Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy))
                 }
                 Text(sound.title)
+                    .lineLimit(1)
             }
+            // Never shortened: the menu takes the width the row needs.
+            .fixedSize()
             .font(.system(size: 11.5, weight: isSelected ? .semibold : .regular))
             .padding(.horizontal, 8)
             .frame(height: 20)
