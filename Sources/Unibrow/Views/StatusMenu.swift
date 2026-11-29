@@ -369,7 +369,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     /// Nil when running unbundled (`swift run`), which has no Info.plist version.
     static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 
-    static let website = URL(string: "https://andriitk.github.io/unibrow/")!
+    static let website = URL(string: "https://getunibrow.app/")!
 }
 
 extension StatusMenu.MenuState {

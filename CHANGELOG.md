@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The website is now <https://getunibrow.app>. **About Unibrow** opens it;
+  the old address redirects.
+
 ## [0.4.3] - 2026-11-29
 
 ### Added
