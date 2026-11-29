@@ -87,6 +87,26 @@ final class AppModel: NotchHost {
         }
     }
 
+    @ObservationIgnored private var isUninstalled = false
+
+    /// **Uninstall Unibrow…**: stops serving requests, then removes the hooks, the app's folder and settings, the
+    /// login item and the app (to the Trash). Returns what could not be removed; the caller quits when it is empty.
+    func uninstall() -> [String] {
+        stop(savingActivity: false)
+        let bundle = Bundle.main.bundleURL
+        let removal = AppRemoval(
+            settingsFile: Self.claudeSettings, supportDirectory: Paths.supportDirectory(),
+            appBundle: bundle.pathExtension == "app" ? bundle : nil
+        ) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+        let problems = removal.run()
+        guard problems.isEmpty else { return problems }
+        LoginItem.setEnabled(false)
+        if let domain = Bundle.main.bundleIdentifier { defaults.removePersistentDomain(forName: domain) }
+        // Quitting calls `stop()` once more: nothing may be written after this.
+        isUninstalled = true
+        return []
+    }
+
     /// Picks the sound from the menu and plays it once, so the choice is heard.
     func pick(_ sound: NotchSound) {
         self.sound = sound
@@ -206,9 +226,10 @@ final class AppModel: NotchHost {
         }
     }
 
-    func stop() {
+    /// `savingActivity: false` for Uninstall: a save after the app's folder went to the Trash would create it again.
+    func stop(savingActivity: Bool = true) {
         activityTask?.cancel()
-        Task { [activityCounter] in await activityCounter.flush() }
+        if savingActivity, !isUninstalled { Task { [activityCounter] in await activityCounter.flush() } }
         if let accessibilityObserver {
             DistributedNotificationCenter.default().removeObserver(accessibilityObserver)
         }

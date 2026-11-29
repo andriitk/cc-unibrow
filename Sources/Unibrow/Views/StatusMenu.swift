@@ -29,7 +29,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case pause, playSound, showFinished, windowFocus, launchAtLogin
         case connectClaude, disconnectClaude
         case connectPhone
-        case checkForUpdates, about, quit
+        case uninstall, checkForUpdates, about, quit
     }
 
     private let model: AppModel
@@ -244,6 +244,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             .header("Activity"),
             .activity,
             .separator,
+            .button(
+                .uninstall, title: "Uninstall Unibrow…",
+                help: "Disconnects from Claude Code, removes Unibrow's data and moves the app to the Trash."),
+            .separator,
         ]
         // Which build is running, so you can tell whether an update arrived.
         if let version = state.version { items.append(.text("Unibrow \(version)")) }
@@ -319,10 +323,47 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .connectClaude: model.connectClaude()
         case .disconnectClaude: model.disconnectClaude()
         case .connectPhone: break // announced, not here yet: the item is disabled
+        case .uninstall: confirmUninstall()
         case .checkForUpdates: model.checkForUpdates()
         case .about: NSWorkspace.shared.open(Self.website)
         case .quit: NSApp.terminate(nil)
         }
+    }
+
+    private func confirmUninstall() {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Uninstall Unibrow?"
+        var text =
+            "Unibrow disconnects from Claude Code, its settings and activity history are removed, and the app moves "
+            + "to the Trash. Permission prompts go back to the terminal."
+        if model.pluginStatus == .installed {
+            text += "\n\nThe Claude Code plugin stays and would install Unibrow again. Remove it too: "
+                + "claude plugin uninstall \(ClaudePlugin.id)"
+        }
+        if Self.isInstalledByHomebrew {
+            text += "\n\nHomebrew still lists Unibrow afterwards. To clear that: brew uninstall --cask unibrow"
+        }
+        alert.informativeText = text
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Uninstall")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let problems = model.uninstall()
+        guard problems.isEmpty else {
+            let failed = NSAlert()
+            failed.messageText = "Unibrow could not be removed completely"
+            failed.informativeText = problems.joined(separator: "\n")
+            failed.runModal()
+            return
+        }
+        NSApp.terminate(nil)
+    }
+
+    /// Homebrew keeps a cask's record in its Caskroom (Apple silicon and Intel prefixes).
+    private static var isInstalledByHomebrew: Bool {
+        ["/opt/homebrew/Caskroom/unibrow", "/usr/local/Caskroom/unibrow"]
+            .contains { FileManager.default.fileExists(atPath: $0) }
     }
 
     /// Nil when running unbundled (`swift run`), which has no Info.plist version.

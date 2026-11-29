@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
   tool calls and sessions. Counted on this Mac from Claude Code's own
   history; the totals stay in the app's folder and go nowhere.
 
+- **Uninstall Unibrow…** in the menu: disconnects from Claude Code, moves
+  the app's folder and the app to the Trash and removes its settings.
+
 - **Pick the sound.** Under **Play Sound** there is a row of sounds: Tink
   (as before), Pop, Chime, Drop, HUD and Power Up. A click picks one and
   plays it.
