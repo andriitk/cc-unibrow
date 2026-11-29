@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Added
 
 - **Check for Updates.** A menu item asks GitHub for the latest release and
@@ -18,11 +20,18 @@ All notable changes to this project are documented here. The format follows
   **Disconnect from Claude Code** in the menu removes exactly what was added.
   If the app is removed, hooks left behind do nothing. With the plugin
   installed nothing changes: its hooks are used and the app adds none.
+- **Homebrew.** `brew install --cask andriitk/unibrow/unibrow` installs the
+  app; `brew uninstall` takes its hooks out of Claude Code's settings first.
+  From a script: `Unibrow connect`, `disconnect`, `status`.
+- **GitHub's mark on GitHub projects.** In the list, a project whose
+  repository has its `origin` on GitHub shows GitHub's mark instead of the
+  folder. Read from the repository's own `.git/config`; `git` is not run.
 
 ### Changed
 
-- Releases can be signed with a Developer ID certificate and notarized, and
-  a Homebrew cask follows each notarized release (`docs/RELEASING.md`).
+- Releases are signed with a Developer ID certificate and notarized by
+  Apple, so the app opens after any download, not only the plugin's own
+  (`docs/RELEASING.md`).
 
 ## [0.3.2] - 2026-11-26
 

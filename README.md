@@ -35,15 +35,32 @@ you*; hover to see what, and answer right there. The terminal keeps working exac
 
 ## Install
 
+With [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask andriitk/unibrow/unibrow
+```
+
+Open Unibrow once and choose **Connect**. From then on, prompts from every new
+Claude Code session show up in the notch. The app is signed and notarized.
+
+Connecting adds Unibrow’s hooks to `~/.claude/settings.json`; your other
+settings stay as they are and a copy of the file is saved first.
+**Disconnect from Claude Code** in the menu takes them out again, and so does
+`brew uninstall --cask unibrow`.
+
+### Or as a Claude Code plugin
+
 In Claude Code, run:
 
 ```
 /plugin install cc-unibrow --marketplace andriitk/cc-unibrow
 ```
 
-That’s it. The next time a session starts, the plugin downloads the Unibrow
-app, checks it and starts it. In a few seconds the eyebrow appears in the
-menu bar, and prompts start showing up in the notch.
+The next time a session starts, the plugin downloads the Unibrow app, checks
+it and starts it. In a few seconds the eyebrow appears in the menu bar, and
+prompts start showing up in the notch. With the plugin installed, there is
+nothing to connect.
 
 <details>
 <summary><b>What happens on first start</b></summary>
@@ -344,7 +361,6 @@ reuse the notch views (the `UnibrowNotchUI` library). Contributions are welcome:
 
 ## Roadmap
 
-- Signed and notarized releases, Homebrew cask
 - Plan approval with a choice of permission mode
 - Per-project ignore list
 
