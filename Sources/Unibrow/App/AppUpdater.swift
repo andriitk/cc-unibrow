@@ -64,6 +64,10 @@ enum AppUpdater {
         guard let team = ownTeam(), let requirement = UpdateCheck.developerIDRequirement(team: team),
               let downloads = UpdateCheck.downloads(version: version)
         else { return .notUpdatable }
+        // Never sideways or back: only a version above the running one.
+        guard let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              UpdateCheck.isNewer(version, than: current)
+        else { return .wrongApp }
 
         let work = FileManager.default.temporaryDirectory.appending(path: "unibrow-update-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: work) }
