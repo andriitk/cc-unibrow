@@ -549,15 +549,16 @@ footer a:hover { color: var(--text); }
 <!-- Hero -->
 <div class="hero">
   <div class="wrap">
-    <span class="pill"><b>Free</b>Open source · macOS 14+ · Claude Code plugin</span>
+    <span class="pill"><b>Free</b>Open source · macOS 14+ · Signed and notarized</span>
     <h1><span class="grad">Approve Claude Code from your</span> <span class="accent">notch.</span></h1>
     <p class="lede">Every permission prompt, question, plan, update and “done” from all your Claude Code sessions, in one list that grows out of the MacBook notch. Hover, read, click. Never switch windows.</p>
 
     <div class="install" role="group" aria-label="Install command">
-      <code><span class="p">❯ </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/cc-unibrow</span></code>
+      <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
       <button class="btn btn-primary copy" type="button" data-copy><svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
     </div>
-    <p class="hint">Paste it into Claude Code. The app downloads, verifies and starts itself.</p>
+    <p class="hint">Run it in Terminal, then open Unibrow and choose Connect.</p>
+    <p class="hint" style="margin-top:6px;max-width:720px;margin-inline:auto">Or as a Claude Code plugin: <code>/plugin install cc-unibrow --marketplace andriitk/cc-unibrow</code></p>
 
     <div class="stage-wrap">
       <div class="stage" id="stage">
@@ -759,9 +760,9 @@ footer a:hover { color: var(--text); }
       <h2>One line. About a minute.</h2>
     </div>
     <div class="steps">
-      <div class="step reveal"><h3>Paste one line</h3><p>Copy the install command above and run it in Claude Code. No Homebrew, no Xcode.</p></div>
-      <div class="step reveal"><h3>Unibrow arrives</h3><p>Next time a session starts, the plugin downloads the app, verifies it and starts it. The eyebrow appears in the menu bar.</p></div>
-      <div class="step reveal"><h3>Answer from the notch</h3><p>Hover when a number appears beside the glyph. Read, click, keep working. Restart sessions that were open before the install.</p></div>
+      <div class="step reveal"><h3>Install with Homebrew</h3><p>Copy the command above and run it in Terminal. The app is signed and notarized, so macOS opens it without warnings.</p></div>
+      <div class="step reveal"><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></div>
+      <div class="step reveal"><h3>Answer from the notch</h3><p>Hover when a number appears beside the glyph. Read, click, keep working. Restart sessions that were open before you connected.</p></div>
     </div>
   </div>
 </section>
@@ -780,7 +781,7 @@ footer a:hover { color: var(--text); }
       <details><summary>Where does it work?<svg class="icon"><use href="#i-plus"/></svg></summary>
         <p>Wherever Claude Code runs on your Mac. Not in cloud sessions or over SSH, where Claude Code runs on another machine.</p></details>
       <details><summary>Can I use it only in some projects?<svg class="icon"><use href="#i-plus"/></svg></summary>
-        <p>Yes. Install the plugin per project with <code>claude plugin install cc-unibrow@cc-unibrow --scope project</code>.</p></details>
+        <p>Yes. Connect covers every project; for single projects, skip Connect and install the plugin per project with <code>claude plugin install cc-unibrow@cc-unibrow --scope project</code>.</p></details>
       <details><summary>How much does it cost?<svg class="icon"><use href="#i-plus"/></svg></summary>
         <p>Nothing. Unibrow is free and open source under the MIT license.</p></details>
     </div>
@@ -794,7 +795,7 @@ footer a:hover { color: var(--text); }
     <h2>Give your notch a job.</h2>
     <p class="sub" style="margin-inline:auto">Free, open source, and one line away.</p>
     <div class="install">
-      <code><span class="p">❯ </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/cc-unibrow</span></code>
+      <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
       <button class="btn btn-primary copy" type="button" data-copy><svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
     </div>
     <div class="cta-row">
