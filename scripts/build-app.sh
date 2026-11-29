@@ -51,8 +51,18 @@ identity="${CODESIGN_IDENTITY:--}"
 # one cannot have it.
 timestamp="--timestamp=none"
 [ "$identity" = "-" ] || timestamp="--timestamp"
-codesign --force --sign "$identity" --options runtime "$timestamp" "$app/Contents/MacOS/unibrow-hook"
-codesign --force --sign "$identity" --options runtime "$timestamp" "$app"
+# Apple's timestamp server now and then refuses a request ("A timestamp was
+# expected but was not found"); a release must not fail on that.
+sign() {
+    attempt=1
+    until codesign --force --sign "$identity" --options runtime "$timestamp" "$1"; do
+        [ "$attempt" -lt 4 ] || { echo "✗ Cannot sign $1" >&2; exit 1; }
+        attempt=$((attempt + 1))
+        sleep 5
+    done
+}
+sign "$app/Contents/MacOS/unibrow-hook"
+sign "$app"
 
 codesign --verify --deep --strict "$app"
 
