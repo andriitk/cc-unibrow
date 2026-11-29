@@ -1,7 +1,8 @@
 # Contributing
 
 Thanks for helping make Unibrow better. Bug reports, ideas and pull requests
-are all welcome.
+are all welcome. Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 

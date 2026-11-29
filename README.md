@@ -10,9 +10,11 @@ Every permission prompt, question, update and “done” from all your Claude Co
 in one list that grows out of the notch. Hover, read, click. Never switch windows.
 
 [![CI](https://github.com/andriitk/cc-unibrow/actions/workflows/ci.yml/badge.svg)](https://github.com/andriitk/cc-unibrow/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/andriitk/cc-unibrow?label=release)](https://github.com/andriitk/cc-unibrow/releases/latest)
+[![Homebrew](https://img.shields.io/badge/Homebrew-cask-FBB040?logo=homebrew&logoColor=white)](#install)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
-![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-D97757)
+![Signed and notarized](https://img.shields.io/badge/signed-notarized-2ea44f)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **[Website](https://andriitk.github.io/cc-unibrow/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
