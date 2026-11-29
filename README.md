@@ -227,7 +227,7 @@ Click the eyebrow in the menu bar:
 | Setting | Default | What it does |
 |---|---|---|
 | Pause (ask in Terminal) | off | Unibrow steps aside: every prompt and MCP request goes to the terminal (including ones already waiting in the notch) and nothing shows in the notch, alerts and finished notices included. The eyebrow closes its eyes. |
-| Play Sound | on | A soft *tink* when Claude needs you. Updates and finished notices are always silent. |
+| Play Sound | on | A short sound when Claude needs you. Pick it in the row under the setting: Tink (the system's), Pop, Chime, Drop, HUD or Power Up; a click plays it. Updates and finished notices are always silent. |
 | Show Finished Sessions | on | The blue “update” and green “done” rows. Alerts (a stopped turn, an agent waiting for input) show either way. |
 | Launch at Login | off | Start Unibrow with your Mac. |
 | Exact Window Focus | off | Jump to the session’s *own* window, not just its app. See below. |

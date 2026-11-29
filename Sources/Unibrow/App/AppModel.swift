@@ -60,6 +60,19 @@ final class AppModel: NotchHost {
         didSet { defaults.set(playsSound, forKey: Keys.playsSound) }
     }
 
+    /// Which sound "Play Sound" plays; Tink (the system's) unless the user picked another.
+    var sound: NotchSound {
+        didSet { defaults.set(sound.rawValue, forKey: Keys.sound) }
+    }
+
+    @ObservationIgnored private let soundPlayer = NotchSoundPlayer()
+
+    /// Picks the sound from the menu and plays it once, so the choice is heard.
+    func pick(_ sound: NotchSound) {
+        self.sound = sound
+        soundPlayer.play(sound)
+    }
+
     /// Show a quiet "done" notice when a session finishes its turn, and an
     /// "update" when it ends a turn while background work goes on. Alerts (a
     /// failed turn, an agent waiting for input) are not "done" notices and
@@ -94,6 +107,7 @@ final class AppModel: NotchHost {
         /// at launch. Deny now always stops the turn, as in the terminal.
         static let removedDenyStopsTurn = "denyStopsTurn"
         static let playsSound = "playsSound"
+        static let sound = "notchSound"
         static let windowFocusHintDismissed = "windowFocusHintDismissed"
         static let showsFinishedSessions = "showsFinishedSessions"
         /// The one-time offer to connect Claude Code was shown.
@@ -112,6 +126,7 @@ final class AppModel: NotchHost {
         isPaused = defaults.bool(forKey: Keys.paused)
         defaults.removeObject(forKey: Keys.removedDenyStopsTurn)
         playsSound = defaults.bool(forKey: Keys.playsSound)
+        sound = defaults.string(forKey: Keys.sound).flatMap(NotchSound.init(rawValue:)) ?? .system
         showsFinishedSessions = defaults.bool(forKey: Keys.showsFinishedSessions)
     }
 
@@ -557,7 +572,7 @@ final class AppModel: NotchHost {
         request.projectRoot = message.projectRoot
         request.impact = message.impact
         queue.append(request)
-        if playsSound { NSSound(named: "Tink")?.play() }
+        if playsSound { soundPlayer.play(sound) }
         showPeek(.request(request))
         if let deadline = request.answerDeadline {
             // The relay gives up at the deadline and closes the socket, which
@@ -604,7 +619,7 @@ final class AppModel: NotchHost {
             // Paused, or the session moved on, while the host app was looked up.
             guard !isPaused, !queue.requests.contains(where: { $0.sessionID == alert.sessionID }) else { return }
             alerts.record(alert)
-            if playsSound { NSSound(named: "Tink")?.play() }
+            if playsSound { soundPlayer.play(sound) }
             showPeek(.alert(alert))
         }
     }

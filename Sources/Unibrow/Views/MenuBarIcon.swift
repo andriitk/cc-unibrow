@@ -5,9 +5,10 @@ import AppKit
 ///
 /// - Eyes open: watching for requests.
 /// - Eyes closed: paused, everything goes to the terminal.
+/// - Left eye closed: a wink, for a moment, when the menu opens.
 enum MenuBarIcon {
     enum Mood {
-        case watching, paused
+        case watching, paused, winking
     }
 
     /// Cached per mood; drawing is cheap but the label re-renders often.
@@ -47,19 +48,24 @@ enum MenuBarIcon {
                     NSBezierPath(ovalIn: NSRect(x: x - 1.9, y: 3.2, width: 3.8, height: 3.8)).fill()
                 }
             case .paused:
-                for x in [7.0, 15.0] {
-                    let lid = NSBezierPath()
-                    lid.lineWidth = 1.5
-                    lid.lineCapStyle = .round
-                    lid.move(to: NSPoint(x: x - 2.2, y: 5.4))
-                    lid.curve(to: NSPoint(x: x + 2.2, y: 5.4), controlPoint1: NSPoint(x: x - 1, y: 4), controlPoint2: NSPoint(x: x + 1, y: 4))
-                    lid.stroke()
-                }
+                for x in [7.0, 15.0] { closedEye(at: x) }
+            case .winking:
+                closedEye(at: 7)
+                NSBezierPath(ovalIn: NSRect(x: 15 - 1.9, y: 3.2, width: 3.8, height: 3.8)).fill()
             }
             return true
         }
         image.isTemplate = true
         image.accessibilityDescription = "Unibrow"
         return image
+    }
+
+    private static func closedEye(at x: Double) {
+        let lid = NSBezierPath()
+        lid.lineWidth = 1.5
+        lid.lineCapStyle = .round
+        lid.move(to: NSPoint(x: x - 2.2, y: 5.4))
+        lid.curve(to: NSPoint(x: x + 2.2, y: 5.4), controlPoint1: NSPoint(x: x - 1, y: 4), controlPoint2: NSPoint(x: x + 1, y: 4))
+        lid.stroke()
     }
 }

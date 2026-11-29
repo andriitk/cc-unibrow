@@ -23,11 +23,9 @@ struct UnibrowApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        MenuBarExtra {
-            MenuContent(model: delegate.model)
-        } label: {
-            MenuBarLabel(model: delegate.model)
-        }
+        // An accessory app with no windows at launch; Settings is never shown
+        // (no app menu in the menu bar). The menu bar item is `StatusMenu`.
+        Settings { EmptyView() }
     }
 }
 
@@ -35,6 +33,7 @@ struct UnibrowApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     private var notch: NotchPanelController?
+    private var statusMenu: StatusMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // A menu-bar utility: no Dock icon, no app switcher entry.
@@ -44,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let notch = NotchPanelController(model: model)
         notch.show()
         self.notch = notch
+        statusMenu = StatusMenu(model: model)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

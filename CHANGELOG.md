@@ -15,9 +15,17 @@ All notable changes to this project are documented here. The format follows
 
 - **About Unibrow** in the menu opens the website.
 
+- **Pick the sound.** Under **Play Sound** there is a row of sounds: Tink
+  (as before), Pop, Chime, Drop, HUD and Power Up. A click picks one and
+  plays it.
+
 ### Changed
 
 - **New app icon.**
+
+- **The menu has sections** (Remote, Notch), and the eyebrow winks when you
+  open it. The menu bar shows the eyebrow only; the number of waiting
+  requests is in the notch.
 
 - The repository is now `andriitk/unibrow` (was `cc-unibrow`), and the
   website is <https://andriitk.github.io/unibrow/>. Old repository links

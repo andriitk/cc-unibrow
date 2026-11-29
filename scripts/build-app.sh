@@ -42,6 +42,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/Unibrow" "$bin/unibrow-hook" "$app/Contents/MacOS/"
 sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" "$root/Resources/Info.plist" > "$app/Contents/Info.plist"
 [ -f "$root/Resources/AppIcon.icns" ] && cp "$root/Resources/AppIcon.icns" "$app/Contents/Resources/"
+# The notch sounds (scripts/make_sounds.py): looked up by name in the bundle.
+cp "$root"/Resources/Sounds/*.caf "$app/Contents/Resources/"
 
 # Ad-hoc signature by default: enough to run locally. A release sets
 # CODESIGN_IDENTITY to a Developer ID certificate and notarizes the result
