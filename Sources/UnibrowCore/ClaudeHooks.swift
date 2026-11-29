@@ -97,7 +97,9 @@ public enum ClaudeHooks {
         } catch {
             return .unreadableSettings
         }
-        guard updated != original else { return nil }
+        // Nothing of ours to add or take out: the file is left exactly as it
+        // is, bytes and formatting (a rewrite would only reorder its keys).
+        guard updated != original, !sameSettings(updated, original) else { return nil }
         // The settings can hold secrets (`env`): the copy and the new file are
         // created with the original's permissions (owner-only when there is no
         // original), never looser, not even for a moment.
@@ -116,6 +118,15 @@ public enum ClaudeHooks {
         }
         if let reason = writeNew(updated, to: target, mode: mode) { return .cannotWrite(reason) }
         return nil
+    }
+
+    /// Whether two settings files hold the same JSON, whatever their formatting.
+    private static func sameSettings(_ lhs: Data, _ rhs: Data?) -> Bool {
+        guard let rhs,
+              let left = try? JSONSerialization.jsonObject(with: lhs) as? NSDictionary,
+              let right = try? JSONSerialization.jsonObject(with: rhs) as? NSDictionary
+        else { return false }
+        return left == right
     }
 
     /// Writes `data` to `url` through a new file beside it that has `mode`

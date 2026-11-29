@@ -126,4 +126,25 @@ import Testing
             ClaudeHooks.settingsFile(home: home, environment: ["CLAUDE_CONFIG_DIR": "relative/dir"]).path
                 == "/Users/someone/.claude/settings.json")
     }
+
+    @Test func disconnectingWhatWasNeverConnectedLeavesTheFileByteForByte() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home, environment: [:])
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Someone else's formatting and key order, with a hook of their own.
+        let theirs = Data(#"{"model":"opus",   "hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]}}"#.utf8)
+        try theirs.write(to: file)
+
+        #expect(ClaudeHooks.disconnect(file: file) == nil)
+        #expect(try Data(contentsOf: file) == theirs)
+        let names = try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)
+        #expect(names == ["settings.json"])
+
+        // Connecting twice writes once: the second time nothing changes.
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        let connected = try Data(contentsOf: file)
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect(try Data(contentsOf: file) == connected)
+    }
 }
