@@ -20,23 +20,25 @@
 <style>
 :root {
   --bg: #000;
-  --bg-raised: #0b0b0d;
-  --card: #111114;
-  --card-hi: #18181c;
-  --line: rgba(255,255,255,.08);
-  --line-hi: rgba(255,255,255,.14);
-  --text: #f5f5f7;
-  --text-2: #a1a1aa;
-  --text-3: #71717a;
+  --panel: #15110d;
+  --line: rgba(255,236,214,.1);
+  --line-hi: rgba(255,236,214,.18);
+  --text: #f7f2ea;
+  --text-2: #b9b0a5;
+  --text-3: #928a80;
+  --dim: #6f675f;
   --brand: #f89a22;
   --brand-deep: #e8801a;
   --brand-glow: rgba(248,154,34,.35);
   --ok: #4ade80;
   --upd: #5c9eff;
   --deny: #f87171;
-  --radius: 20px;
-  --radius-sm: 12px;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius: 28px;
+  --radius-sm: 14px;
+  /* The wallpaper behind every notch on the page: lit from the top edge, where the notch is. */
+  --wall: radial-gradient(90% 46% at 50% 0%, rgba(248,154,34,.3), transparent 100%), linear-gradient(180deg, #8c4013 0%, #5a280d 22%, #241208 54%, #0e0806 100%);
+  /* One face, the system one: it is what the menu bar and the notch are set in. Nothing is downloaded. */
+  --sans: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "JetBrains Mono", Consolas, monospace;
   --ease-out: cubic-bezier(.22,1,.36,1);
   --ease-spring: cubic-bezier(.34,1.4,.64,1);
@@ -54,89 +56,89 @@ a { color: inherit; text-decoration: none; }
 .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
 .icon { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[id] { scroll-margin-top: 84px; }
 
-/* ---------- Nav ---------- */
-.nav {
-  position: sticky; top: 0; z-index: 50;
-  background: rgba(0,0,0,.72); backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
-  border-bottom: 1px solid var(--line);
+/* ---------- Header: a notch of its own, hanging from the top edge ---------- */
+.nav { position: fixed; inset: 0 0 auto; z-index: 50; pointer-events: none; }
+.nav-in {
+  position: relative; pointer-events: auto; width: min(760px, 100% - 44px); height: 54px; margin-inline: auto;
+  display: flex; align-items: center; gap: 4px; padding: 0 9px 0 16px;
+  background: #000; border-radius: 0 0 22px 22px;
+  box-shadow: 0 0 0 1px var(--line), 0 18px 40px -14px rgba(0,0,0,.9);
+  animation: drop .7s var(--ease-out) both;
 }
-.nav .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; }
+/* The small outward curves where a notch meets the top edge. */
+.nav-in::before, .nav-in::after { content: ""; position: absolute; top: 0; width: 10px; height: 10px; }
+.nav-in::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 9.5px, #000 10px); }
+.nav-in::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 9.5px, #000 10px); }
+.brand { display: flex; align-items: center; gap: 9px; margin-right: auto; font: 700 17px/1 var(--sans); letter-spacing: -.01em; border-radius: 10px; }
 /* The icon file is a rounded tile with a transparent margin (the tile is 80% of the image): no box of our own. */
 .brand img { width: 32px; height: 32px; margin: -3px -3px -3px -4px; }
-.nav-links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; color: var(--text-2); }
-.nav-links a { transition: color .2s; }
+.nav-links { display: flex; font-size: 14px; color: var(--text-2); }
+.nav-links a { padding: 8px 11px; border-radius: 999px; transition: color .2s; }
 .nav-links a:hover { color: var(--text); }
+.nav-gh { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; color: var(--text-2); font-size: 19px; transition: color .2s; }
+.nav-gh:hover { color: var(--text); }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer;
   font: 600 15px/1 var(--sans); transition: transform .2s var(--ease-out), background .2s, box-shadow .2s;
 }
 .btn:active { transform: scale(.97); }
-.btn-primary { background: var(--text); color: #000; }
-.btn-primary:hover { background: #fff; box-shadow: 0 0 0 6px rgba(255,255,255,.08); }
-.btn-ghost { background: rgba(255,255,255,.07); color: var(--text); border: 1px solid var(--line-hi); }
-.btn-ghost:hover { background: rgba(255,255,255,.12); }
-.nav .btn { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.btn-primary { background: var(--brand); color: #1c0e00; }
+.btn-primary:hover { background: #ffad42; box-shadow: 0 0 0 5px rgba(248,154,34,.16); }
+.btn-ghost { background: rgba(255,236,214,.07); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-hi); }
+.btn-ghost:hover { background: rgba(255,236,214,.13); }
+.nav .btn { min-height: 36px; padding: 0 16px; font-size: 14px; }
+@keyframes drop { from { transform: translateY(-100%); } to { transform: none; } }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; padding: 88px 0 40px; text-align: center; isolation: isolate; }
+.hero { position: relative; padding: 116px 0 0; text-align: center; isolation: isolate; }
 .hero::before {
-  content: ""; position: absolute; inset: -120px 0 auto; height: 720px; z-index: -1;
+  content: ""; position: absolute; inset: 0 0 auto; height: 820px; z-index: -1;
   background:
-    radial-gradient(600px 300px at 50% 18%, rgba(248,154,34,.20), transparent 70%),
-    radial-gradient(900px 500px at 50% 0%, rgba(120,90,255,.10), transparent 70%);
+    radial-gradient(40% 38% at 50% 0%, rgba(248,154,34,.36), transparent 100%),
+    radial-gradient(66% 62% at 50% 0%, rgba(150,58,12,.3), transparent 100%);
 }
-.pill {
-  display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px;
-  border: 1px solid var(--line-hi); border-radius: 999px; background: rgba(255,255,255,.04);
-  font-size: 13px; color: var(--text-2);
+h1, h2, .big { font-weight: 700; text-wrap: balance; }
+h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); line-height: 1; letter-spacing: -.03em; }
+.lede { margin: 20px auto 0; max-width: 33em; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+
+/* The install field: one box, a tab for each way to install. */
+.get {
+  margin: 30px auto 0; max-width: 620px; text-align: left;
+  background: rgba(10,7,5,.82); border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--line-hi), 0 26px 70px -26px rgba(248,154,34,.45);
 }
-.pill b { color: #000; background: var(--brand); font-weight: 650; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-h1 {
-  margin: 22px auto 0; max-width: 14ch;
-  font-size: clamp(44px, 8vw, 92px); line-height: 1.02; letter-spacing: -.045em; font-weight: 750;
-  text-wrap: balance;
+.seg { display: flex; gap: 2px; padding: 6px 6px 0; box-shadow: inset 0 -1px var(--line); }
+.seg button {
+  position: relative; min-height: 38px; padding: 0 14px; border: 0; border-radius: 11px 11px 0 0; background: none;
+  color: var(--text-3); font: 600 13.5px/1 var(--sans); cursor: pointer; transition: color .2s, background .2s;
 }
-h1 .grad {
-  background: linear-gradient(180deg, #fff 30%, #9a9aa3);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-h1 .accent { color: var(--brand); }
-.lede { margin: 22px auto 0; max-width: 620px; font-size: clamp(17px, 2.1vw, 20px); color: var(--text-2); text-wrap: pretty; }
-.install {
-  margin: 34px auto 0; max-width: 720px;
-  display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 18px;
-  background: var(--bg-raised); border: 1px solid var(--line-hi); border-radius: 16px;
-  box-shadow: 0 20px 60px -20px rgba(248,154,34,.25);
-}
+.seg button:hover { color: var(--text); }
+.seg button[aria-selected="true"] { color: var(--text); background: rgba(255,236,214,.08); }
+.seg button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; border-radius: 2px; background: var(--brand); }
+.seg button:focus-visible { outline-offset: -2px; }
+.install { display: flex; align-items: center; gap: 8px; padding: 9px 9px 9px 18px; }
 .install code {
-  flex: 1; min-width: 0; text-align: left; font: 14px/1.4 var(--mono); color: var(--text);
+  flex: 1; min-width: 0; font: 14.5px/1.45 var(--mono); color: var(--text);
   overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding: 8px 0;
 }
 .install code::-webkit-scrollbar { display: none; }
 .install code .p { color: var(--brand); user-select: none; }
-.copy { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
-.copy[data-done], .install.alt .copy[data-done] { background: var(--ok); color: #000; border-color: transparent; }
-.hint { margin: 12px auto 0; max-width: 720px; font-size: 14px; color: var(--text-3); }
-/* The other way to install: same field, quieter, after an "or". */
-.or {
-  display: flex; align-items: center; gap: 14px; margin: 22px auto 0; max-width: 720px;
-  font-size: 14px; color: var(--text-2);
-}
-.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line-hi); }
-.install.alt { margin-top: 14px; background: none; box-shadow: none; }
-.install.alt code .p { color: var(--text-3); }
+.copy { min-height: 42px; padding: 0 16px; font-size: 14px; border-radius: 11px; }
+.copy[data-done] { background: var(--ok); color: #03200d; box-shadow: none; }
+.hint { margin: 0; padding: 0 18px 14px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.facts { margin: 16px auto 0; font-size: 14px; color: var(--text-3); }
 .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
 
 /* ---------- Notch stage ---------- */
-.stage-wrap { margin-top: 64px; }
+.stage-wrap { margin-top: 52px; }
 /* A MacBook from the front: lid (bezel + screen), hinge, and the keyboard deck in perspective. */
 .mac { position: relative; width: min(1060px, 100%); margin-inline: auto; perspective: 1800px; }
 .mac::after {
   content: ""; position: absolute; left: 4%; right: 4%; bottom: -26px; height: 40px; z-index: -1;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(248,154,34,.22), transparent 70%); filter: blur(14px);
+  background: radial-gradient(50% 50% at 50% 50%, rgba(248,154,34,.3), transparent 70%); filter: blur(16px);
 }
 .lid {
   width: 93%; margin-inline: auto; padding: clamp(5px, 1.05vw, 11px); padding-bottom: clamp(6px, 1.3vw, 14px);
@@ -153,9 +155,9 @@ h1 .accent { color: var(--brand); }
   position: relative; width: 100%; aspect-ratio: 16 / 9.4;
   border-radius: clamp(8px, 1.3vw, 14px) clamp(8px, 1.3vw, 14px) 3px 3px; overflow: hidden;
   background:
-    radial-gradient(70% 90% at 20% 100%, #3b1f6e 0%, transparent 60%),
-    radial-gradient(60% 80% at 90% 90%, #1d2b6b 0%, transparent 60%),
-    linear-gradient(180deg, #0c0c18, #151432);
+    radial-gradient(85% 60% at 50% 112%, #d2631a 0%, rgba(160,62,14,.55) 38%, transparent 72%),
+    radial-gradient(60% 50% at 8% 0%, rgba(122,54,16,.7) 0%, transparent 70%),
+    linear-gradient(180deg, #6b3010, #2a150b 34%, #170c08 60%, #1f0e07);
   container-type: inline-size;
 }
 .menubar {
@@ -448,11 +450,10 @@ button.mi:hover .kbd, button.mi:focus-visible .kbd { color: rgba(255,255,255,.8)
 .fin-h.upd { color: rgba(92,158,255,.95); }
 .fin-h + .slot + .fin-h { margin-top: 10px; }
 .upd-hl { font-size: 12px; font-weight: 500; color: var(--upd); }
-.ti-badge.upd { background: rgba(92,158,255,.14); color: var(--upd); font: 800 15px/1 var(--sans); letter-spacing: .05em; }
 
-.stage-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; margin-top: 28px; }
+.stage-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 10px; margin-top: 30px; }
 .stage-ctl .btn { min-height: 40px; padding: 0 14px; font-size: 14px; }
-.stage-status { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--text-2); min-height: 1.55em; }
+.stage-status { flex-basis: 100%; margin: 0; font-size: 15px; color: var(--text-2); min-height: 1.55em; }
 
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.3); } 100% { transform: scale(1); } }
 @keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -467,126 +468,146 @@ button.mi:hover .kbd, button.mi:focus-visible .kbd { color: rgba(255,255,255,.8)
 
 
 /* ---------- Sections ---------- */
-section { padding: 120px 0; }
-.eyebrow { font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--brand); }
-h2 { margin: 12px 0 0; font-size: clamp(34px, 5vw, 56px); line-height: 1.06; letter-spacing: -.035em; font-weight: 720; text-wrap: balance; }
-.sub { margin-top: 18px; max-width: 620px; color: var(--text-2); font-size: 19px; text-wrap: pretty; }
+.sec { padding: clamp(84px, 10.5vw, 150px) 0 0; }
+h2 { margin: 0; font-size: clamp(32px, 4.7vw, 58px); line-height: 1.04; letter-spacing: -.025em; }
+.sub { margin: 0; max-width: 31em; color: var(--text-2); font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; text-wrap: pretty; }
+/* Section opening: the heading on the left, its one grey line on the right. */
+.head { display: grid; grid-template-columns: 7fr 5fr; gap: 20px 56px; align-items: end; }
+.head .sub { padding-bottom: .4em; }
 .center { text-align: center; }
-.center .sub { margin-inline: auto; }
 
-.problem { padding: 100px 0 40px; }
-.problem p.big {
-  margin: 0; font-size: clamp(32px, 5.4vw, 64px); line-height: 1.1; letter-spacing: -.035em; font-weight: 720; text-align: center; text-wrap: balance;
+.problem { padding: clamp(96px, 12vw, 176px) 0 0; }
+.big { margin: 0 auto; max-width: 17em; font-size: clamp(30px, 5vw, 66px); line-height: 1.07; letter-spacing: -.025em; text-align: center; color: var(--dim); }
+.big b { font-weight: inherit; color: var(--text); }
+
+/* How to read the notch: its four states, drawn twice the size. */
+.signals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 56px 0 0; padding: 0; list-style: none; }
+.sig { border-radius: 24px; overflow: hidden; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.sig-screen { position: relative; height: 124px; background: var(--wall); }
+.sig-notch {
+  position: absolute; top: 0; left: 50%; translate: -50% 0; width: min(86%, 214px); height: 58px;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 14px 2px;
+  background: #000; border-radius: 0 0 20px 20px; box-shadow: 0 18px 30px -8px rgba(0,0,0,.6);
 }
-.problem .dim { color: #55555c; }
-.problem .warm { color: var(--brand); }
+.sig-badge {
+  display: grid; place-items: center; min-width: 34px; height: 30px; padding: 0 9px; border-radius: 999px;
+  background: var(--brand); color: #000; font: 700 18px/1 var(--sans); font-variant-numeric: tabular-nums;
+}
+.sig-badge svg { width: 17px; height: 17px; }
+.sig-badge.fail { background: #ff5a52; }
+.sig-badge.done { background: #4cd964; }
+.sig-badge.upd { background: var(--upd); }
+.sig-txt { padding: 18px 20px 22px; }
+.sig h3 { margin: 0 0 4px; font: 650 18px/1.3 var(--sans); letter-spacing: -.01em; }
+.sig p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-2); }
 
-.demo { padding-top: 60px; }
 .video {
-  margin-top: 48px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line-hi);
-  background: #000; box-shadow: 0 40px 100px -40px rgba(248,154,34,.35);
+  margin-top: 16px; border-radius: var(--radius); overflow: hidden; background: #000;
+  box-shadow: inset 0 0 0 1px var(--line), 0 40px 100px -50px rgba(248,154,34,.4);
 }
-.video video { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.video video { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); }
+.cap { margin: 14px 0 0; font-size: 14px; color: var(--text-3); text-align: center; }
 
-/* Bento */
-.bento { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 56px; }
-.tile {
-  position: relative; grid-column: span 2; padding: 28px; border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--card-hi), var(--card)); border: 1px solid var(--line);
-  overflow: hidden; transition: border-color .3s, transform .4s var(--ease-out);
+/* What shows up: a piece of screen per request type, with the open notch hanging from its top edge. */
+.exs { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 56px; }
+/* The dark strip at the top is the menu bar. */
+.ex { display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); overflow: hidden; background: linear-gradient(rgba(0,0,0,.3) 30px, transparent 30px), var(--wall); box-shadow: inset 0 0 0 1px var(--line); }
+.ex.s7 { grid-column: span 7; }
+.ex.s6 { grid-column: span 6; }
+.ex.s5 { grid-column: span 5; }
+.ex-island {
+  align-self: center; width: min(100% - 28px, 452px); padding: 0 12px 14px;
+  background: #000; border-radius: 0 0 24px 24px; box-shadow: 0 30px 60px -10px rgba(0,0,0,.6);
 }
-.tile:hover { border-color: var(--line-hi); transform: translateY(-2px); }
-.tile.wide { grid-column: span 4; }
-.tile.half { grid-column: span 3; }
-.tile h3 { margin: 14px 0 6px; font-size: 21px; letter-spacing: -.02em; font-weight: 650; }
-.tile p { margin: 0; color: var(--text-2); font-size: 15.5px; }
-.ti-badge {
-  width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
-  background: rgba(248,154,34,.12); color: var(--brand); font-size: 20px;
-}
-.ti-badge.ok { background: rgba(74,222,128,.12); color: var(--ok); }
-.tile .mock { margin-top: 22px; }
-.tile .req { background: rgba(0,0,0,.45); }
-.apps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.apps span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-hi); font-size: 13px; color: var(--text-2); }
-.fin {
-  display: flex; gap: 10px; align-items: flex-start; margin-top: 22px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.45);
-  font-size: 12px; text-align: left;
-}
-.fin .done { display: block; margin-top: 2px; }
-.fin .glyph { margin-top: 5px; }
-.fin .mascot { margin-top: 2px; }
-.fin .u { color: var(--upd); margin-top: 2px; font-size: 13px; }
-.fin b { font-weight: 650; }
-.fin .s { color: rgba(255,255,255,.55); margin-top: 2px; }
+.ex.s7 .ex-island { width: min(100% - 28px, 500px); }
+.ex-wings { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.ex-wings .count { margin-left: auto; }
+.count.fail { background: #ff5a52; }
+.count.done { background: #4cd964; }
+.count.upd { background: var(--upd); }
+.ex-island .fin-h { padding-top: 4px; }
+.ex-island .app, .ex-island .a, .ex-island .opt, .ex-island .x { cursor: default; }
+.ex-txt { margin-top: auto; padding: 30px 28px 30px; }
+.ex-txt h3 { margin: 0 0 8px; font: 700 25px/1.15 var(--sans); letter-spacing: -.015em; }
+.ex-txt p { margin: 0; max-width: 34em; color: var(--text-2); font-size: 16px; line-height: 1.5; }
 
-/* Trust */
-.trust { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-top: 56px; }
-.trust > div { grid-column: span 2; }
-.trust > div:nth-child(n+4) { grid-column: span 3; }
-.trust div { padding: 26px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-raised); }
-.trust .icon { width: 24px; height: 24px; color: var(--ok); }
-.trust h3 { margin: 16px 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
-.trust p { margin: 0; color: var(--text-2); font-size: 15px; }
-.trust code { font: 13.5px var(--mono); color: var(--text); overflow-wrap: anywhere; }
+/* The rest of what it does: a ruled list, no boxes. */
+.rest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 44px; margin-top: 72px; }
+.rest > div { padding: 24px 0 34px; border-top: 1px solid var(--line-hi); }
+.rest > .wide { grid-column: span 2; }
+.rest h3, .steps h3 { margin: 0 0 8px; font: 650 19px/1.3 var(--sans); letter-spacing: -.012em; }
+.rest p, .steps p { margin: 0; max-width: 32em; color: var(--text-2); font-size: 16px; line-height: 1.5; }
+.rest b { font-weight: 600; color: var(--text); }
+.apps { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.apps li { padding: 5px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--line-hi); font-size: 13.5px; color: var(--text-2); }
 
-/* Steps */
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 56px; counter-reset: s; }
-.step { padding: 28px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-raised); }
-.step::before {
-  counter-increment: s; content: counter(s);
-  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-  background: var(--text); color: #000; font-weight: 700; font-size: 15px;
-}
-.step h3 { margin: 18px 0 6px; font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
-.step p { margin: 0; color: var(--text-2); font-size: 15px; }
-.step code { font: 13px var(--mono); color: var(--text); background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 6px; }
+/* Privacy: five plain lines. */
+.trust { display: grid; grid-template-columns: 5fr 7fr; gap: 40px 72px; align-items: start; }
+.trust-head { position: sticky; top: 112px; }
+.trust-head .sub { margin-top: 20px; }
+.trust-list { margin: 0; padding: 0; list-style: none; }
+.trust-list li { padding: 24px 0 26px; border-top: 1px solid var(--line-hi); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; color: var(--text-2); text-wrap: pretty; }
+.trust-list li:last-child { border-bottom: 1px solid var(--line-hi); }
+.trust-list b { font-weight: 650; color: var(--text); }
 
 /* FAQ */
-.faq { max-width: 760px; margin: 48px auto 0; }
-details { border-bottom: 1px solid var(--line); }
+.faq { max-width: 760px; margin: 44px auto 0; }
+details { border-bottom: 1px solid var(--line-hi); }
 summary {
   list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  min-height: 64px; font-size: 18px; font-weight: 600; letter-spacing: -.01em;
+  min-height: 66px; font-size: 18px; font-weight: 600; letter-spacing: -.01em;
 }
 summary::-webkit-details-marker { display: none; }
 summary .icon { width: 18px; height: 18px; color: var(--text-3); transition: transform .3s var(--ease-out); }
 details[open] summary .icon { transform: rotate(45deg); }
-details p { margin: 0 0 22px; color: var(--text-2); font-size: 16px; }
-details code { font: 14px var(--mono); color: var(--text); }
+details p { margin: 0 0 24px; max-width: 40em; color: var(--text-2); font-size: 16px; }
+details code { font: 14px var(--mono); color: var(--text); overflow-wrap: anywhere; }
 
-/* Final CTA */
-.final { position: relative; text-align: center; padding: 140px 0; isolation: isolate; }
+/* Install: the closing block, where the header button lands. */
+.final { position: relative; margin-top: clamp(84px, 10.5vw, 150px); padding: clamp(72px, 9vw, 120px) 0 clamp(72px, 9vw, 112px); text-align: center; isolation: isolate; }
 .final::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: radial-gradient(500px 260px at 50% 55%, rgba(248,154,34,.18), transparent 70%);
+  content: ""; position: absolute; inset: -260px 0 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(46% 440px at 50% 440px, rgba(248,154,34,.24), rgba(150,58,12,.13) 55%, transparent 100%);
 }
-.final img { width: 128px; height: 128px; margin: 0 auto 12px; filter: drop-shadow(0 18px 34px rgba(248,154,34,.3)); }
+.final img { width: 128px; height: 128px; margin: 0 auto 10px; filter: drop-shadow(0 18px 34px rgba(248,154,34,.3)); }
+.final .sub { margin: 16px auto 0; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 44px; margin: 64px 0 0; padding: 0; list-style: none; text-align: left; counter-reset: s; }
+.steps li { padding: 20px 0 0; border-top: 1px solid var(--line-hi); counter-increment: s; }
+.steps li::before { content: counter(s); display: block; margin-bottom: 12px; font: 700 36px/1 var(--sans); color: var(--brand); }
+.final .cta-row { margin-top: 56px; }
 
-footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--text-3); font-size: 14px; }
+footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--text-3); font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
 footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
+footer a { color: var(--text-2); }
 footer a:hover { color: var(--text); }
 
-/* Reveal on scroll */
-.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--ease-out), transform .8s var(--ease-out); }
-.reveal.in { opacity: 1; transform: none; }
-
-@media (max-width: 900px) {
-  .bento { grid-template-columns: 1fr 1fr; }
-  .tile, .tile.wide, .tile.half { grid-column: span 2; }
-  .trust { grid-template-columns: 1fr 1fr; }
-  .trust > div, .trust > div:nth-child(n+4) { grid-column: auto; }
-  .trust > div:last-child { grid-column: span 2; }
-  .steps { grid-template-columns: 1fr; }
+/* Under this width a five-column panel is too narrow for a card: one panel per row. */
+@media (max-width: 1099px) {
+  .ex.s7, .ex.s6, .ex.s5 { grid-column: span 12; }
+  .ex .ex-island { width: min(100% - 28px, 500px); }
+}
+@media (max-width: 1000px) {
+  .head { grid-template-columns: 1fr; }
+  .head .sub { padding-bottom: 0; }
+  .signals { grid-template-columns: 1fr 1fr; }
+  .rest { grid-template-columns: 1fr 1fr; }
+  .rest > .wide { order: 1; }
+  .trust { grid-template-columns: 1fr; }
+  .trust-head { position: static; }
+}
+@media (max-width: 760px) {
   .nav-links { display: none; }
-  .nav .btn { margin-left: auto; }
+  .nav-in { width: min(760px, 100% - 36px); }
+  .steps { grid-template-columns: 1fr; gap: 28px 0; }
 }
 @media (max-width: 640px) {
-  section { padding: 84px 0; }
-  .hero { padding-top: 56px; }
-  .trust { grid-template-columns: 1fr; }
-  .trust > div:last-child { grid-column: auto; }
+  .hero { padding-top: 96px; }
+  .install { align-items: flex-end; padding-left: 14px; }
+  /* The whole command stays readable: it wraps instead of scrolling out of sight. */
+  .install code { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; }
+  .hint { padding-inline: 14px; }
+  .stage-wrap { margin-top: 40px; }
   .stage { aspect-ratio: 1 / 1.4; }
   .menubar { padding: 0 8px 0 12px; }
   /* The open list is as wide as this small screen: the eyebrow stays on top of it, the count moves aside. */
@@ -601,11 +622,24 @@ footer a:hover { color: var(--text); }
   .ag-w { position: sticky; left: 0; background: #262629; box-shadow: 0 0 0 2px #262629; }
   .win { display: none; }
   .w1 { display: block; left: 6%; top: 52%; width: 88%; height: 40%; }
-  .tile { padding: 22px; }
+  .rest { grid-template-columns: 1fr; }
+  .rest > .wide { grid-column: auto; }
+  .ex-txt { padding: 26px 20px 26px; }
+  .ex .ex-island, .ex.s7 .ex-island { width: calc(100% - 16px); padding-inline: 8px; }
+}
+@media (max-width: 480px) {
+  .signals { grid-template-columns: 1fr; }
+  .sig { display: grid; grid-template-columns: 148px 1fr; }
+  .sig-screen { height: auto; min-height: 104px; }
+  .sig-notch { width: 132px; height: 50px; padding-inline: 9px; }
+  .sig-notch .mascot { scale: .8; }
+  .sig-badge { min-width: 28px; height: 26px; font-size: 15px; padding: 0 7px; }
+  .sig-txt { padding: 16px 16px 18px; }
+  /* Room for the project name in the narrow rows. */
+  .ex-island .al-main .age, .ex-island .al-main .chip + .chip { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .reveal { opacity: 1; transform: none; }
   .lid { transform: none; }
   .island, .island.open { transition: none; }
 }
@@ -651,12 +685,13 @@ footer a:hover { color: var(--text); }
 </svg>
 
 <header class="nav">
-  <div class="wrap">
+  <div class="nav-in">
     <a class="brand" href="#top" aria-label="Unibrow home"><img src="assets/icon-256.png" alt="" width="32" height="32">Unibrow</a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#demo">Demo</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-ghost" href="https://github.com/andriitk/unibrow"><svg class="icon"><use href="#i-github"/></svg>GitHub</a>
+    <a class="nav-gh" href="https://github.com/andriitk/unibrow" aria-label="Unibrow on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
+    <a class="btn btn-primary" href="#install">Install</a>
   </div>
 </header>
 
@@ -665,22 +700,30 @@ footer a:hover { color: var(--text); }
 <!-- Hero -->
 <div class="hero">
   <div class="wrap">
-    <span class="pill"><b>Free</b>Open source · macOS 14+ · Signed and notarized</span>
-    <h1><span class="grad">Approve Claude Code from your</span> <span class="accent">notch.</span></h1>
-    <p class="lede">Every permission prompt, question, plan, update and “done” from all your Claude Code sessions, in one list that grows out of the MacBook notch. Hover, read, click. Never switch windows.</p>
+    <h1>Approve Claude Code from your notch.</h1>
+    <p class="lede">Every permission prompt, question, plan, update and “done” from all your Claude Code sessions, in one list that grows out of the MacBook notch.</p>
 
-    <div class="install" role="group" aria-label="Install command">
-      <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
-      <button class="btn btn-primary copy" type="button" data-copy><svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
+    <div class="get" data-install>
+      <div class="seg" role="tablist" aria-label="Ways to install">
+        <button type="button" role="tab" id="hero-tab-brew" aria-selected="true" aria-controls="hero-brew">Homebrew</button>
+        <button type="button" role="tab" id="hero-tab-plugin" aria-selected="false" aria-controls="hero-plugin" tabindex="-1">Claude Code plugin</button>
+      </div>
+      <div role="tabpanel" id="hero-brew" aria-labelledby="hero-tab-brew">
+        <div class="install">
+          <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
+          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+        <p class="hint">Run it in Terminal, then open Unibrow and choose Connect.</p>
+      </div>
+      <div role="tabpanel" id="hero-plugin" aria-labelledby="hero-tab-plugin" hidden>
+        <div class="install">
+          <code><span class="p">&gt; </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/unibrow</span></code>
+          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+        <p class="hint">Run it inside Claude Code. The plugin downloads the app at the next session start; there is nothing to connect.</p>
+      </div>
     </div>
-    <p class="hint">Run it in Terminal, then open Unibrow and choose Connect.</p>
-    <p class="or" id="alt-install">or install it as a Claude Code plugin</p>
-    <div class="install alt" role="group" aria-labelledby="alt-install">
-      <code><span class="p">&gt; </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/unibrow</span></code>
-      <button class="btn btn-ghost copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
-    </div>
-    <p class="hint">Run it inside Claude Code. The plugin downloads the app at the next session start; there is nothing to connect.</p>
-
+    <p class="facts">Free and open source. macOS 14 or later. Signed and notarized.</p>
     <div class="stage-wrap">
       <div class="mac" id="mac">
       <div class="lid">
@@ -749,40 +792,58 @@ footer a:hover { color: var(--text); }
 
 <!-- Problem -->
 <div class="problem">
-  <div class="wrap reveal">
-    <p class="big">Five Claude Code sessions. <span class="dim">Three projects.</span> <span class="warm">One has been waiting for you for two minutes.</span></p>
+  <div class="wrap">
+    <p class="big">Five Claude Code sessions. Three projects. <b>One has been waiting for you for two minutes.</b></p>
   </div>
 </div>
 
-<!-- Demo -->
-<section class="demo" id="demo">
-  <div class="wrap center reveal">
-    <div class="eyebrow">See it in action</div>
-    <h2>The one place on screen you always see.</h2>
-    <p class="sub">A number in the notch means Claude needs you. Hover to see what, and answer right there. The terminal keeps working exactly as before.</p>
-    <div class="video">
+<!-- How to read the notch -->
+<section class="sec" id="signals">
+  <div class="wrap">
+    <div class="head">
+      <h2>The one place on screen you always see.</h2>
+      <p class="sub">A number in the notch means Claude needs you. Hover to see what, and answer right there. The terminal keeps working exactly as before.</p>
+    </div>
+    <ul class="signals">
+      <li class="sig">
+        <div class="sig-screen" aria-hidden="true"><div class="sig-notch"><svg class="mascot" width="40" height="46"><use href="#m-ask"/></svg><span class="sig-badge">2</span></div></div>
+        <div class="sig-txt"><h3>An amber number</h3><p>Claude needs you: that many requests are waiting for an answer.</p></div>
+      </li>
+      <li class="sig">
+        <div class="sig-screen" aria-hidden="true"><div class="sig-notch"><svg class="mascot" width="40" height="40"><use href="#m-error"/></svg><span class="sig-badge fail">!</span></div></div>
+        <div class="sig-txt"><h3>A red mark</h3><p>A session stopped on an error.</p></div>
+      </li>
+      <li class="sig">
+        <div class="sig-screen" aria-hidden="true"><div class="sig-notch"><svg class="mascot" width="40" height="40"><use href="#m-done"/></svg><span class="sig-badge done"><svg viewBox="0 0 10 10"><path d="M2 5.2 4.2 7.4 8 2.8" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div></div>
+        <div class="sig-txt"><h3>A green check</h3><p>A session is done. No sound, no number.</p></div>
+      </li>
+      <li class="sig">
+        <div class="sig-screen" aria-hidden="true"><div class="sig-notch"><svg class="mascot" width="56" height="46"><use href="#m-update"/></svg><span class="sig-badge upd"><svg viewBox="0 0 10 10"><circle cx="1.6" cy="5" r="1.25"/><circle cx="5" cy="5" r="1.25"/><circle cx="8.4" cy="5" r="1.25"/></svg></span></div></div>
+        <div class="sig-txt"><h3>Blue dots</h3><p>Claude replied, but background agents or tasks still run.</p></div>
+      </li>
+    </ul>
+    <div class="video" id="demo">
       <video id="video" src="assets/demo.mp4" poster="assets/poster.jpg" muted playsinline loop preload="metadata" controls aria-label="Unibrow demo video, 37 seconds, no sound"></video>
     </div>
+    <p class="cap">The demo as a video: 37 seconds, no sound.</p>
   </div>
 </section>
 
 <!-- Features -->
-<section id="features">
+<section class="sec" id="features">
   <div class="wrap">
-    <div class="center reveal">
-      <div class="eyebrow">What shows up</div>
+    <div class="head">
       <h2>Everything Claude asks you. Nothing else.</h2>
       <p class="sub">Requests from every session, grouped by project, each with the branch, session and app it came from.</p>
     </div>
 
-    <div class="bento">
-      <article class="tile wide reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-terminal"/></svg></div>
-        <h3>Permission requests</h3>
-        <p>The exact command, or a diff of the edit. Allow once, Always, or Deny, which stops Claude’s turn as in the terminal. Long or multi-line input and extra fields are flagged, and <em>Show full …</em> opens all of it.</p>
-        <div class="mock">
+    <div class="exs">
+      <article class="ex s7">
+        <div class="ex-island" aria-hidden="true">
+          <div class="ex-wings"><svg class="mascot" width="20" height="23"><use href="#m-ask"/></svg>Claude Code<span class="count">1</span></div>
+          <div class="proj"><svg class="icon"><use href="#i-folder"/></svg>payments-api</div>
           <div class="req">
-            <div class="req-h"><svg class="mascot" width="20" height="23" aria-hidden="true"><use href="#m-ask"/></svg><b>Bash</b>
+            <div class="req-h"><svg class="mascot" width="20" height="23"><use href="#m-ask"/></svg><b>Bash</b>
               <span class="sp"></span><span class="app">Terminal <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">12s</span></div>
             <div class="req-c"><span class="tool"><svg class="icon"><use href="#i-terminal"/></svg></span><span class="chip"><svg class="icon"><use href="#i-branch"/></svg>main</span><span class="chip"><svg class="icon"><use href="#i-terminal"/></svg>a3f1</span></div>
             <div class="req-body">npm run db:migrate -- --env staging &amp;&amp; \</div>
@@ -791,165 +852,206 @@ footer a:hover { color: var(--text); }
             <div class="acts"><span class="a a-q">Show full command (4 lines) <svg class="icon"><use href="#i-chevron"/></svg></span><span class="sp"></span><span class="a a-deny">Deny</span><span class="a a-q">Always</span><span class="a a-ok">Allow</span></div>
           </div>
         </div>
+        <div class="ex-txt">
+          <h3>Permission requests</h3>
+          <p>The exact command, or a diff of the edit. Allow once, Always, or Deny, which stops Claude’s turn as in the terminal. Long or multi-line input and extra fields are flagged, and <em>Show full …</em> opens all of it.</p>
+        </div>
       </article>
 
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-question"/></svg></div>
-        <h3>Questions</h3>
-        <p>Pick one or more options, or type your own answer.</p>
-        <div class="mock">
-          <div class="opts">
-            <div class="opt"><i></i>Recharts</div>
-            <div class="opt sel"><i></i>visx</div>
-            <div class="opt"><i></i><span>Other…<small>Type your own answer</small></span></div>
+      <article class="ex s5">
+        <div class="ex-island" aria-hidden="true">
+          <div class="ex-wings"><svg class="mascot" width="20" height="23"><use href="#m-ask"/></svg>Claude Code<span class="count">1</span></div>
+          <div class="proj"><svg class="icon"><use href="#i-folder"/></svg>aurora-web</div>
+          <div class="req">
+            <div class="req-h"><svg class="mascot" width="28" height="21"><use href="#m-question"/></svg><b>Claude asks</b>
+              <span class="sp"></span><span class="app">Ghostty <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">now</span></div>
+            <div><span class="chip">Charts</span></div>
+            <div class="q">Which chart library should the dashboard use?</div>
+            <div class="opts">
+              <div class="opt"><i></i><span>Recharts<small>Simple, widely used</small></span></div>
+              <div class="opt sel"><i></i><span>visx<small>Low-level, built on D3</small></span></div>
+              <div class="opt"><i></i><span>Other…<small>Type your own answer</small></span></div>
+            </div>
+            <div class="hr"></div>
+            <div class="acts"><span class="a a-quiet"><svg class="icon"><use href="#i-arrow"/></svg>Answer in Ghostty</span><span class="sp"></span><span class="a a-ok">Submit</span></div>
           </div>
         </div>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-plan"/></svg></div>
-        <h3>Plans</h3>
-        <p>A plan from plan mode is ready. Approve to start, or Keep Planning to ask for changes.</p>
-        <div class="acts" style="justify-content:flex-start;margin-top:22px"><span class="a a-deny">Keep Planning</span><span class="a a-ok">Approve</span></div>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge ok"><svg class="icon"><use href="#i-check-circle"/></svg></div>
-        <h3>Finished</h3>
-        <p>A quiet green row and a green ✓ when a session is done. No sound, no number.</p>
-        <div class="fin">
-          <svg class="mascot" width="20" height="20" aria-hidden="true"><use href="#m-done"/></svg>
-          <div><b>aurora-web</b> <span class="chip">feature/charts</span><div class="s">Added the visx line chart and tests…</div></div>
+        <div class="ex-txt">
+          <h3>Questions</h3>
+          <p>Pick one or more options, or type your own answer.</p>
         </div>
       </article>
 
-      <article class="tile reveal">
-        <div class="ti-badge upd" aria-hidden="true">•••</div>
-        <h3>Updates</h3>
-        <p>Claude replied, but background agents or tasks still run. A blue row says what is still working; the real Finished replaces it.</p>
-        <div class="fin">
-          <svg class="mascot" width="28" height="23" aria-hidden="true"><use href="#m-update"/></svg>
-          <div><b>api</b> <span class="chip">feature/retries</span><div class="u">Claude Code replied · 2 agents still working</div></div>
+      <article class="ex s5">
+        <div class="ex-island" aria-hidden="true">
+          <div class="ex-wings"><svg class="mascot" width="20" height="23"><use href="#m-ask"/></svg>Claude Code<span class="count">1</span></div>
+          <div class="proj"><svg class="icon"><use href="#i-folder"/></svg>ml-pipeline</div>
+          <div class="req">
+            <div class="req-h"><svg class="mascot" width="20" height="23"><use href="#m-ask"/></svg><b>Plan</b>
+              <span class="sp"></span><span class="app">Cursor <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">8s</span></div>
+            <div class="req-c"><span class="tool"><svg class="icon"><use href="#i-plan"/></svg></span><span class="chip"><svg class="icon"><use href="#i-branch"/></svg>perf/eval</span><span class="chip"><svg class="icon"><use href="#i-terminal"/></svg>b40d</span></div>
+            <div class="req-body">Speed up the evaluator</div>
+            <div class="req-sub">Approve the plan and start coding</div>
+            <div class="acts"><span class="a a-q">Show full plan (5 lines) <svg class="icon"><use href="#i-chevron"/></svg></span><span class="sp"></span><span class="a a-deny">Keep Planning</span><span class="a a-ok">Approve</span></div>
+          </div>
+        </div>
+        <div class="ex-txt">
+          <h3>Plans</h3>
+          <p>A plan from plan mode is ready. Approve to start, or Keep Planning to ask for changes.</p>
         </div>
       </article>
 
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-arrow"/></svg></div>
+      <article class="ex s7">
+        <div class="ex-island" aria-hidden="true">
+          <div class="ex-wings"><svg class="mascot" width="20" height="20"><use href="#m-error"/></svg>Claude Code<span class="count fail">!</span></div>
+          <div class="alert fail"><svg class="mascot row" width="20" height="20"><use href="#m-error"/></svg>
+            <div class="al-main"><div class="req-h"><b>ml-pipeline</b><span class="chip"><svg class="icon"><use href="#i-branch"/></svg>perf/eval</span><span class="chip"><svg class="icon"><use href="#i-terminal"/></svg>c72e</span><span class="sp"></span><span class="app">iTerm2 <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">now</span></div>
+              <div class="al-hl">Session stopped: Rate limit reached</div><div class="req-sub">Wait for the limit to reset, then continue.</div>
+              <span class="a a-quiet" aria-expanded="true"><span>Less</span><svg class="icon"><use href="#i-chevron"/></svg></span>
+              <div class="detail">rate_limit_error
+This request would exceed your rate limit.</div></div>
+            <span class="x"><svg class="icon"><use href="#i-x"/></svg></span></div>
+        </div>
+        <div class="ex-txt">
+          <h3>Session stopped</h3>
+          <p>A turn that ends on an API error shows up in red: rate limit, authentication, billing and more, with a hint for what to do next.</p>
+        </div>
+      </article>
+
+      <article class="ex s6">
+        <div class="ex-island" aria-hidden="true">
+          <div class="ex-wings"><svg class="mascot" width="28" height="23"><use href="#m-update"/></svg>Claude Code<span class="count upd"><svg viewBox="0 0 10 10"><circle cx="1.6" cy="5" r="1.25"/><circle cx="5" cy="5" r="1.25"/><circle cx="8.4" cy="5" r="1.25"/></svg></span></div>
+          <div class="fin-h upd"><span>Updates</span><small>still working</small></div>
+          <div class="fin-row"><svg class="mascot row" width="28" height="23"><use href="#m-update"/></svg>
+            <div class="al-main"><div class="req-h"><b>api</b><span class="chip"><svg class="icon"><use href="#i-branch"/></svg>feature/retries</span><span class="sp"></span><span class="app">Terminal <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">now</span></div>
+              <div class="upd-hl">Claude Code replied · 2 agents still working</div></div></div>
+        </div>
+        <div class="ex-txt">
+          <h3>Updates</h3>
+          <p>Claude replied, but background agents or tasks still run. A blue row says what is still working; the real Finished replaces it.</p>
+        </div>
+      </article>
+
+      <article class="ex s6">
+        <div class="ex-island" aria-hidden="true">
+          <div class="ex-wings"><svg class="mascot" width="20" height="20"><use href="#m-done"/></svg>Claude Code<span class="count done"><svg viewBox="0 0 10 10"><path d="M2 5.2 4.2 7.4 8 2.8" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+          <div class="fin-h"><span>Finished</span><small>nothing to do</small></div>
+          <div class="fin-row"><svg class="mascot row" width="20" height="20"><use href="#m-done"/></svg>
+            <div class="al-main"><div class="req-h"><b>aurora-web</b><span class="chip"><svg class="icon"><use href="#i-branch"/></svg>feature/charts</span><span class="sp"></span><span class="app">Ghostty <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">now</span></div>
+              <div class="req-sub">Added the visx line chart and tests…</div></div></div>
+        </div>
+        <div class="ex-txt">
+          <h3>Finished</h3>
+          <p>A quiet green row and a green ✓ when a session is done. No sound, no number.</p>
+        </div>
+      </article>
+    </div>
+
+    <div class="rest">
+      <div>
         <h3>Jump to the session</h3>
         <p>Click <b>Cursor ↗</b>, <b>Terminal ↗</b> or <b>PyCharm ↗</b> to land in the right window, even with ten open.</p>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-form"/></svg></div>
+      </div>
+      <div>
         <h3>MCP forms</h3>
         <p>When an MCP server asks for input, fill in its form right there: text, choices, yes or no. Submit, Decline or Cancel. Links show the full URL with the real host highlighted.</p>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge" style="background:rgba(255,90,82,.12);color:#ff6b63"><svg class="icon"><use href="#i-octagon"/></svg></div>
-        <h3>Session stopped</h3>
-        <p>A turn that ends on an API error shows up in red: rate limit, authentication, billing and more, with a hint for what to do next.</p>
-        <div class="alert fail" style="margin-top:22px"><svg class="mascot row" width="20" height="20" aria-hidden="true"><use href="#m-error"/></svg>
-          <div class="al-main"><div class="al-hl">Session stopped: Rate limit reached</div><div class="req-sub">Wait for the limit to reset, then continue.</div></div></div>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-user-q"/></svg></div>
+      </div>
+      <div>
         <h3>Background agents</h3>
         <p>When a background agent is waiting for your input, a row says so. Click it to open that session.</p>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-terminal"/></svg></div>
+      </div>
+      <div class="wide">
         <h3>Works where Claude Code runs</h3>
         <p>Any terminal, the terminals inside IDEs, and the Claude desktop app.</p>
-        <div class="apps"><span>Terminal</span><span>iTerm2</span><span>Ghostty</span><span>Warp</span><span>tmux</span><span>Cursor</span><span>VS Code</span><span>JetBrains</span><span>Claude app</span></div>
-      </article>
-
-      <article class="tile reveal">
-        <div class="ti-badge"><svg class="icon"><use href="#i-pause"/></svg></div>
+        <ul class="apps"><li>Terminal</li><li>iTerm2</li><li>Ghostty</li><li>Warp</li><li>tmux</li><li>Cursor</li><li>VS Code</li><li>JetBrains</li><li>Claude app</li></ul>
+      </div>
+      <div>
         <h3>Steps aside when you want</h3>
         <p>Pause from the menu bar and every prompt goes back to the terminal. The eyebrow closes its eyes. Works with or without a notch, and on external displays.</p>
-      </article>
+      </div>
     </div>
   </div>
 </section>
 
 <!-- Privacy & trust -->
-<section id="privacy">
-  <div class="wrap">
-    <div class="center reveal">
-      <div class="eyebrow">Built to be trusted</div>
+<section class="sec" id="privacy">
+  <div class="wrap trust">
+    <div class="trust-head">
       <h2>It never decides for you.</h2>
       <p class="sub">Unibrow shows requests and passes your answer back. That’s the whole job.</p>
     </div>
-    <div class="trust">
-      <div class="reveal"><svg class="icon"><use href="#i-user-check"/></svg><h3>No auto-approve</h3><p>There is no mode that approves on its own. Every Allow is your click.</p></div>
-      <div class="reveal"><svg class="icon"><use href="#i-eye"/></svg><h3>Nothing hidden</h3><p>Long or multi-line commands are flagged, invisible and control characters are shown escaped, and a command that would run outside the sandbox says so.</p></div>
-      <div class="reveal"><svg class="icon"><use href="#i-terminal"/></svg><h3>The terminal still works</h3><p>Answer in either place. Quit or pause Unibrow and Claude Code asks in the terminal as always.</p></div>
-      <div class="reveal"><svg class="icon"><use href="#i-lock"/></svg><h3>Nothing leaves your Mac</h3><p>No analytics, no account, no requests on its own. Claude Code talks to it over a private local socket only your user can open.</p></div>
-      <div class="reveal"><svg class="icon"><use href="#i-shield"/></svg><h3>Verified install</h3><p>The app comes from this project’s GitHub Releases, checked by SHA-256 and code signature.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- How -->
-<section id="how">
-  <div class="wrap">
-    <div class="center reveal">
-      <div class="eyebrow">Setup</div>
-      <h2>One line. About a minute.</h2>
-    </div>
-    <div class="steps">
-      <div class="step reveal"><h3>Install with Homebrew</h3><p>Copy the command above and run it in Terminal. The app is signed and notarized, so macOS opens it without warnings.</p></div>
-      <div class="step reveal"><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></div>
-      <div class="step reveal"><h3>Answer from the notch</h3><p>Hover when a number appears in the notch. Read, click, keep working. Restart sessions that were open before you connected.</p></div>
-    </div>
+    <ul class="trust-list">
+      <li><b>No auto-approve.</b> There is no mode that approves on its own. Every Allow is your click.</li>
+      <li><b>Nothing hidden.</b> Long or multi-line commands are flagged, invisible and control characters are shown escaped, and a command that would run outside the sandbox says so.</li>
+      <li><b>The terminal still works.</b> Answer in either place. Quit or pause Unibrow and Claude Code asks in the terminal as always.</li>
+      <li><b>Nothing leaves your Mac.</b> No analytics, no account, no requests on its own. Claude Code talks to it over a private local socket only your user can open.</li>
+      <li><b>Verified install.</b> The app comes from this project’s GitHub Releases, checked by SHA-256 and code signature.</li>
+    </ul>
   </div>
 </section>
 
 <!-- FAQ -->
-<section id="faq">
+<section class="sec" id="faq">
   <div class="wrap">
-    <div class="center reveal"><div class="eyebrow">FAQ</div><h2>Questions, answered.</h2></div>
+    <h2 class="center">Questions, answered.</h2>
     <div class="faq">
-      <details><summary>Is my code sent anywhere?<svg class="icon"><use href="#i-plus"/></svg></summary>
+      <details><summary>Is my code sent anywhere?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>No. Unibrow has no analytics and no account, and makes no network requests on its own. Hook data goes over a private local socket to the app on the same Mac and stays in memory. The only time it goes online is when you choose Check for Updates, which asks GitHub for the latest release.</p></details>
-      <details><summary>Does it need special permissions?<svg class="icon"><use href="#i-plus"/></svg></summary>
+      <details><summary>Does it need special permissions?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>No. It never reads your project files, so macOS never asks about Documents or Desktop. Accessibility is only for the optional Exact Window Focus, which raises the exact window of a session.</p></details>
-      <details><summary>Does it slow Claude Code down?<svg class="icon"><use href="#i-plus"/></svg></summary>
+      <details><summary>Does it slow Claude Code down?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>No. Hooks that only report events run in the background and finish in milliseconds.</p></details>
-      <details><summary>Where does it work?<svg class="icon"><use href="#i-plus"/></svg></summary>
+      <details><summary>Where does it work?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>Wherever Claude Code runs on your Mac. Not in cloud sessions or over SSH, where Claude Code runs on another machine.</p></details>
-      <details><summary>Can I use it only in some projects?<svg class="icon"><use href="#i-plus"/></svg></summary>
+      <details><summary>Can I use it only in some projects?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>Yes. Connect covers every project; for single projects, skip Connect and install the plugin per project with <code>claude plugin install cc-unibrow@cc-unibrow --scope project</code>.</p></details>
-      <details><summary>How much does it cost?<svg class="icon"><use href="#i-plus"/></svg></summary>
+      <details><summary>How much does it cost?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>Nothing. Unibrow is free and open source under the MIT license.</p></details>
     </div>
   </div>
 </section>
 
-<!-- Final CTA -->
-<div class="final">
-  <div class="wrap reveal">
+<!-- Install -->
+<section class="final" id="install">
+  <div class="wrap">
     <img src="assets/icon-256.png" alt="Unibrow app icon" width="128" height="128" loading="lazy">
     <h2>Give your notch a job.</h2>
-    <p class="sub" style="margin-inline:auto">Free, open source, and one line away.</p>
-    <div class="install">
-      <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
-      <button class="btn btn-primary copy" type="button" data-copy><svg class="icon"><use href="#i-copy"/></svg><span>Copy</span></button>
+    <p class="sub">One line. About a minute.</p>
+    <div class="get" data-install>
+      <div class="seg" role="tablist" aria-label="Ways to install">
+        <button type="button" role="tab" id="end-tab-brew" aria-selected="true" aria-controls="end-brew">Homebrew</button>
+        <button type="button" role="tab" id="end-tab-plugin" aria-selected="false" aria-controls="end-plugin" tabindex="-1">Claude Code plugin</button>
+      </div>
+      <div role="tabpanel" id="end-brew" aria-labelledby="end-tab-brew">
+        <div class="install">
+          <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
+          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+      </div>
+      <div role="tabpanel" id="end-plugin" aria-labelledby="end-tab-plugin" hidden>
+        <div class="install">
+          <code><span class="p">&gt; </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/unibrow</span></code>
+          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+        </div>
+        <p class="hint">Run it inside Claude Code. The plugin downloads the app at the next session start; there is nothing to connect.</p>
+      </div>
     </div>
+    <ol class="steps" id="how">
+      <li><h3>Install with Homebrew</h3><p>Copy the command above and run it in Terminal. The app is signed and notarized, so macOS opens it without warnings.</p></li>
+      <li><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></li>
+      <li><h3>Answer from the notch</h3><p>Hover when a number appears in the notch. Read, click, keep working. Restart sessions that were open before you connected.</p></li>
+    </ol>
     <div class="cta-row">
-      <a class="btn btn-ghost" href="https://github.com/andriitk/unibrow"><svg class="icon"><use href="#i-github"/></svg>Star on GitHub</a>
+      <a class="btn btn-ghost" href="https://github.com/andriitk/unibrow"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>Star on GitHub</a>
     </div>
   </div>
-</div>
+</section>
 
 </main>
 
 <footer>
   <div class="wrap">
-    <span>Unibrow · MIT · Made by <a href="https://github.com/andriitk">andriitk</a>. Not affiliated with Anthropic.</span>
+    <span>Unibrow, MIT license. Made by <a href="https://github.com/andriitk">andriitk</a>. Not affiliated with Anthropic.</span>
     <nav aria-label="Footer">
       <a href="https://github.com/andriitk/unibrow">Source</a>
       <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md">Privacy</a>
@@ -958,7 +1060,6 @@ footer a:hover { color: var(--text); }
     </nav>
   </div>
 </footer>
-
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -983,11 +1084,35 @@ footer a:hover { color: var(--text); }
     });
   });
 
-  // Reveal on scroll
+  // Install field: a tab for each way to install. Arrow keys move between the tabs.
+  document.querySelectorAll('[data-install]').forEach(box => {
+    const tabs = [...box.querySelectorAll('[role=tab]')];
+    const pick = (tab, focus) => {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => pick(tab));
+      tab.addEventListener('keydown', e => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        pick(tabs[(to + tabs.length) % tabs.length], true);
+      });
+    });
+  });
+
+  // The lid opens once, when the MacBook comes into view.
+  const mac = document.getElementById('mac');
   const io = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+    if (e.isIntersecting) { mac.classList.add('in'); io.disconnect(); }
   }), { threshold: .15 });
-  document.querySelectorAll('.reveal, #mac').forEach(el => io.observe(el));
+  io.observe(mac);
 
   // Demo video: play only while visible, never under reduced motion
   const video = document.getElementById('video');
