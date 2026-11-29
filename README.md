@@ -254,9 +254,10 @@ and JetBrains IDEs, and the Claude desktop app. Not in cloud sessions
 **Can several sessions wait at once?** Yes, as many as you like. Each request
 gets its own card.
 
-**Is my code sent anywhere?** No. Unibrow has no network code, no analytics
-and no account. Everything stays in a private local socket that only your
-user can open. See the [privacy policy](PRIVACY.md).
+**Is my code sent anywhere?** No. Unibrow has no analytics and no account.
+Requests stay in a private local socket that only your user can open. The
+only thing the app asks the network for is a newer version of itself, from
+GitHub, when you choose **Check for Updates…**. See the [privacy policy](PRIVACY.md).
 
 **Does it need special permissions?** No. The app never reads your project
 files, so macOS never asks about Documents or Desktop; the hook, which runs
