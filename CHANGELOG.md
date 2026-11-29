@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+
+### Fixed
+
+- **Disconnect leaves an untouched settings file alone.** When none of
+  Unibrow's hooks were in `~/.claude/settings.json`, disconnecting (also on
+  `brew uninstall`) rewrote the file with the same content in another key
+  order. Now the file is not written at all unless something changes.
+- The Homebrew cask no longer prints a deprecation warning about the
+  macOS requirement.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
