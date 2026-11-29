@@ -13,8 +13,14 @@ final class AppModel: NotchHost {
     private(set) var serverError: String?
     private(set) var hookStatus: HookLinker.Status = .relayMissing
     private(set) var pluginStatus: ClaudePlugin.Status = .unknown
-    private(set) var isInstallingPlugin = false
     private(set) var isCheckingForUpdates = false
+    /// The app's own hooks are in Claude Code's settings (connected without the plugin).
+    private(set) var hooksConnected = false
+    /// Why the last connect or disconnect did not work; shown in the menu.
+    private(set) var connectionProblem: String?
+
+    /// Hooks reach the app one way or the other.
+    var isConnectedToClaude: Bool { hooksConnected || pluginStatus == .installed }
 
     /// Sessions that finished their turn: an FYI, nothing waits for the user.
     private(set) var finished = FinishedSessions()
@@ -102,9 +108,12 @@ final class AppModel: NotchHost {
 
     func start() {
         hookStatus = HookLinker.link()
+        hooksConnected = ClaudeHooks.isConnected()
         Task {
             pluginStatus = await ClaudePlugin.status()
-            offerPluginOnce()
+            // Both would send every request twice: the plugin, already there, wins.
+            if pluginStatus == .installed, hooksConnected { disconnectClaude() }
+            offerConnectionOnce()
         }
         do {
             try server.start()
@@ -161,34 +170,37 @@ final class AppModel: NotchHost {
 
     // MARK: - User actions
 
-    func installPlugin() {
-        guard !isInstallingPlugin else { return }
-        isInstallingPlugin = true
-        Task {
-            let installed = await ClaudePlugin.install()
-            pluginStatus = installed ? .installed : await ClaudePlugin.status()
-            isInstallingPlugin = false
-        }
-    }
-
     /// A Mac that got only the app (Homebrew, a download) has no hooks yet, so
     /// the notch would stay empty. Asked once, with what it does and how to
-    /// undo it; "Not Now" leaves the menu's Install item.
-    private func offerPluginOnce() {
-        guard pluginStatus == .notInstalled, !defaults.bool(forKey: Keys.offeredPlugin) else { return }
+    /// undo it; "Not Now" leaves the menu's Connect item.
+    private func offerConnectionOnce() {
+        guard !isConnectedToClaude, pluginStatus != .unknown, !defaults.bool(forKey: Keys.offeredPlugin) else { return }
         defaults.set(true, forKey: Keys.offeredPlugin)
         let alert = NSAlert()
         alert.messageText = "Connect Unibrow to Claude Code?"
         alert.informativeText = """
-            Unibrow shows Claude Code's permission prompts in the notch. For that it adds its plugin to \
-            Claude Code (claude plugin install cc-unibrow). Nothing else on your Mac changes.
+            Unibrow shows Claude Code's permission prompts in the notch. For that it adds its hooks to \
+            ~/.claude/settings.json. Your other settings stay as they are, and a copy of the file is kept \
+            beside it (settings.json.before-unibrow).
 
-            Remove it any time: claude plugin uninstall \(ClaudePlugin.id)
+            Undo it any time from Unibrow's menu: Disconnect from Claude Code.
             """
         alert.addButton(withTitle: "Connect")
         alert.addButton(withTitle: "Not Now")
         NSApp.activate()
-        if alert.runModal() == .alertFirstButtonReturn { installPlugin() }
+        if alert.runModal() == .alertFirstButtonReturn { connectClaude() }
+    }
+
+    /// Writes the hooks into Claude Code's settings. Sessions started after
+    /// this show their prompts in the notch.
+    func connectClaude() {
+        connectionProblem = ClaudeHooks.connect()?.text
+        hooksConnected = ClaudeHooks.isConnected()
+    }
+
+    func disconnectClaude() {
+        connectionProblem = ClaudeHooks.disconnect()?.text
+        hooksConnected = ClaudeHooks.isConnected()
     }
 
     /// The menu's "Check for Updates…": asks GitHub for the latest release
@@ -230,8 +242,7 @@ final class AppModel: NotchHost {
                 alert.addButton(withTitle: "Copy Command")
             } else {
                 page = release.page
-                alert.informativeText = "You have \(current). With the Claude Code plugin installed, Unibrow "
-                    + "updates itself when the next session starts."
+                alert.informativeText = "You have \(current)."
                 alert.addButton(withTitle: "Show Release")
             }
             alert.addButton(withTitle: "Later")
@@ -261,7 +272,7 @@ final class AppModel: NotchHost {
 
     /// Any hook event proves the plugin works, even if the CLI check could not tell.
     private func notePluginWorks() {
-        if pluginStatus != .installed { pluginStatus = .installed }
+        if !hooksConnected, pluginStatus != .installed { pluginStatus = .installed }
     }
 
     func decide(_ request: PendingRequest, _ choice: PermissionChoice) {

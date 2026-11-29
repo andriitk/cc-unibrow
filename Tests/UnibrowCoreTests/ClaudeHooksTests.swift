@@ -1,0 +1,82 @@
+import Foundation
+import Testing
+@testable import UnibrowCore
+
+@Suite struct ClaudeHooksTests {
+    private func home() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "claudehooks-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    @Test func withoutClaudeCodeNothingIsCreated() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home)
+        #expect(ClaudeHooks.connect(file: file) == .claudeMissing)
+        #expect(!FileManager.default.fileExists(atPath: home.appending(path: ".claude").path))
+    }
+
+    @Test func connectKeepsACopyThePermissionsAndTheRest() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let original = Data(#"{"model":"opus"}"#.utf8)
+        try original.write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect(ClaudeHooks.isConnected(file: file))
+        let backup = file.deletingLastPathComponent().appending(path: "settings.json.before-unibrow")
+        #expect(try Data(contentsOf: backup) == original)
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
+
+        // A second connect changes nothing, and the first copy is the one kept.
+        let connected = try Data(contentsOf: file)
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect(try Data(contentsOf: file) == connected)
+        #expect(try Data(contentsOf: backup) == original)
+
+        #expect(ClaudeHooks.disconnect(file: file) == nil)
+        #expect(!ClaudeHooks.isConnected(file: file))
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: String]
+        #expect(root == ["model": "opus"])
+    }
+
+    @Test func aSymlinkedSettingsFileStaysASymlink() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let real = home.appending(path: "dotfiles/claude-settings.json")
+        try FileManager.default.createDirectory(at: real.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: real)
+        try FileManager.default.createSymbolicLink(at: file, withDestinationURL: real)
+
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: file.path)) != nil)
+        #expect(HookSettings.isInstalled(in: try Data(contentsOf: real)))
+    }
+
+    @Test func aBrokenSettingsFileIsLeftAlone() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let broken = Data("{ not json".utf8)
+        try broken.write(to: file)
+        #expect(ClaudeHooks.connect(file: file) == .unreadableSettings)
+        #expect(try Data(contentsOf: file) == broken)
+    }
+
+    @Test func aFreshClaudeFolderGetsANewSettingsFile() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect(ClaudeHooks.isConnected(file: file))
+        #expect(ClaudeHooks.disconnect(file: file) == nil)
+    }
+}

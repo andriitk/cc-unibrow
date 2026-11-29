@@ -48,8 +48,10 @@ cask "unibrow" do
   ]
 
   caveats <<~EOS
-    Open Unibrow once. It offers to connect Claude Code (it adds its plugin
-    with "claude plugin install"); after that, permission prompts show in the notch.
+    Open Unibrow once. It offers to connect Claude Code (it adds its hooks to
+    ~/.claude/settings.json and keeps a copy of the file); after that,
+    permission prompts show in the notch. Before removing the app, choose
+    "Disconnect from Claude Code" in its menu.
   EOS
 end
 EOF_CASK

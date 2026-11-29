@@ -51,6 +51,14 @@ The app stores only its own settings (macOS user defaults) and, for the
 plugin-only install, a log of the one-time download in
 `~/Library/Logs/cc-unibrow-bootstrap.log`.
 
+## Files it changes
+
+When you choose **Connect** (or **Connect Claude Code** in the menu), the app
+adds its hooks to `~/.claude/settings.json` and keeps a copy of the file as it
+was (`settings.json.before-unibrow`). **Disconnect from Claude Code** removes
+them. Nothing else outside its own folder
+(`~/Library/Application Support/cc-unibrow`) is written.
+
 ## Network
 
 The app makes no network requests on its own. One menu item does, when you

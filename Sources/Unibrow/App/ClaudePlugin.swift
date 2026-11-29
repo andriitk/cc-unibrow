@@ -1,8 +1,9 @@
 import Foundation
 import os
 
-/// Checks and installs the Claude Code plugin through the `claude` CLI, so a
-/// user who installed only the app is one click away from a working setup.
+/// Tells through the `claude` CLI whether the Claude Code plugin is installed:
+/// then its hooks already reach the app, and the app does not add its own
+/// (`ClaudeHooks`).
 ///
 /// The CLI is run through the user's login shell: a GUI app does not inherit
 /// the PATH where `claude` lives (Homebrew, npm, ~/.local/bin…).
@@ -25,17 +26,6 @@ enum ClaudePlugin {
         if result.status == 127 { return .claudeMissing }
         guard result.status == 0 else { return .unknown }
         return isEnabled(inListJSON: result.output) ? .installed : .notInstalled
-    }
-
-    /// Installs (or re-enables) the plugin. Returns whether it is installed afterwards.
-    static func install() async -> Bool {
-        let command = """
-        export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1
-        claude plugin install cc-unibrow --marketplace \(repository) \
-          || { claude plugin marketplace add \(repository); claude plugin install \(id); }
-        """
-        _ = await run(command)
-        return await status() == .installed
     }
 
     /// `claude plugin list --json` prints an array of `{id, enabled, …}`.

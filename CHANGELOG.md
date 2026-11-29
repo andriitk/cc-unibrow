@@ -11,9 +11,13 @@ All notable changes to this project are documented here. The format follows
 - **Check for Updates.** A menu item asks GitHub for the latest release and
   says whether you have it. It is the only request the app makes, and only
   when you click it.
-- **Connect Claude Code from the app.** An app installed on its own (without
-  the plugin) offers once, on first launch, to add the plugin to Claude Code.
-  "Not Now" leaves the menu's Install item.
+- **Connect Claude Code from the app, without the plugin.** An app installed
+  on its own offers once, on first launch, to add its hooks to
+  `~/.claude/settings.json`. Your other settings and hooks stay as they are,
+  a copy of the file is kept beside it (`settings.json.before-unibrow`), and
+  **Disconnect from Claude Code** in the menu removes exactly what was added.
+  If the app is removed, hooks left behind do nothing. With the plugin
+  installed nothing changes: its hooks are used and the app adds none.
 
 ### Changed
 
