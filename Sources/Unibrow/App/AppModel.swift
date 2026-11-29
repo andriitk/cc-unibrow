@@ -184,17 +184,20 @@ final class AppModel: NotchHost {
         guard !isConnectedToClaude, pluginStatus != .unknown, !defaults.bool(forKey: Keys.offeredPlugin) else { return }
         defaults.set(true, forKey: Keys.offeredPlugin)
         let alert = NSAlert()
-        alert.messageText = "Connect Unibrow to Claude Code?"
+        alert.messageText = "Show Claude Code's prompts in the notch?"
         alert.informativeText = """
-            Unibrow shows Claude Code's permission prompts in the notch. For that it adds its hooks to \
-            ~/.claude/settings.json. Your other settings stay as they are, and a copy of the file is kept \
-            beside it (settings.json.before-unibrow).
+            Connect Unibrow to Claude Code once. After that, when Claude asks for your permission, you \
+            answer right from the notch.
 
-            Undo it any time from Unibrow's menu: Disconnect from Claude Code.
+            Connecting adds a few lines to Claude Code's settings file. Nothing else changes, and a copy \
+            of the file is saved first. You can disconnect any time from Unibrow's menu.
             """
         alert.addButton(withTitle: "Connect")
         alert.addButton(withTitle: "Not Now")
-        NSApp.activate()
+        // A menu-bar app is not the active app when it starts: bring the alert
+        // to the front so it is not lost behind other windows.
+        NSApp.activate(ignoringOtherApps: true)
+        alert.window.level = .floating
         if alert.runModal() == .alertFirstButtonReturn { connectClaude() }
     }
 
