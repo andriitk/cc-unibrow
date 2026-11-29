@@ -17,6 +17,24 @@ body:
     validations:
       required: true
   - type: input
+    id: unibrow
+    attributes:
+      label: Unibrow version
+      description: The last line of the menu, e.g. "Unibrow 0.4.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How is Unibrow set up?
+      options:
+        - Homebrew, connected from the app
+        - Claude Code plugin
+        - Built from source
+        - Not sure
+    validations:
+      required: true
+  - type: input
     id: claude
     attributes:
       label: Claude Code version

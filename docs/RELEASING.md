@@ -33,9 +33,9 @@ commits the new version and checksum there.
 | `HOMEBREW_TAP_TOKEN` | A fine-grained token with Contents read/write on `andriitk/homebrew-unibrow` only. |
 
 Install: `brew install --cask andriitk/unibrow/unibrow`. The cask sets
-`auto_updates true`: with the Claude Code plugin installed, the app also
-updates itself when a session starts, so Homebrew must not treat a newer app
-as a mismatch.
+`auto_updates true`: the app updates itself (**Check for Updates…**, and the
+plugin's bootstrap where the plugin is installed), so Homebrew must not treat
+a newer app as a mismatch.
 
 ## Checking a release by hand
 

@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-29
+
+### Added
+
+- **Update Now.** **Check for Updates…** no longer only tells you about a
+  newer version: it downloads it, checks it and restarts Unibrow. The
+  download must match its published checksum, be signed by the same developer
+  as the app you run and be notarized, or nothing is replaced. From a script:
+  `Unibrow update`.
+
+- **One copy is enough.** The plugin installs the app to `~/Applications`,
+  Homebrew to `/Applications`, so a Mac can end up with two. An installed
+  copy now notices the other at launch and offers, once, to move it to the
+  Trash; if the other one is newer, it tells you to open that instead.
+
+### Changed
+
+- **Copy Install Command** copies the Homebrew command.
+- README, SECURITY, PRIVACY and the architecture notes describe the app as it
+  now installs and connects: Homebrew, Connect, self-update.
+
 ## [0.4.1] - 2026-11-29
 
 ### Fixed

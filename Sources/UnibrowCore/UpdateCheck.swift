@@ -1,3 +1,4 @@
+import CryptoKit
 public import Foundation
 
 /// Tells whether a newer Unibrow was released, from GitHub's "latest release"
@@ -66,5 +67,39 @@ public enum UpdateCheck {
             result.append(number)
         }
         return result
+    }
+
+    // MARK: - Installing an update
+
+    /// Where a release's app and its checksum are: built from the checked
+    /// version, never taken from a server's answer.
+    public static func downloads(version: String) -> (app: URL, checksum: URL)? {
+        guard numbers(version) != nil,
+              let app = URL(string: "https://github.com/andriitk/cc-unibrow/releases/download/v\(version)/Unibrow.zip"),
+              let checksum = URL(string: app.absoluteString + ".sha256")
+        else { return nil }
+        return (app, checksum)
+    }
+
+    /// The checksum in a `shasum -a 256` file: 64 lowercase hex digits first.
+    public static func checksum(inFile text: String) -> String? {
+        guard let first = text.split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).first,
+              first.count == 64, first.allSatisfy({ $0.isASCII && ($0.isNumber || ("a"..."f").contains($0)) })
+        else { return nil }
+        return String(first)
+    }
+
+    public static func sha256(of data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The code requirement an update must meet: signed with a Developer ID
+    /// certificate of `team`, the team that signed the running app. `nil`
+    /// unless `team` looks like a team identifier.
+    public static func developerIDRequirement(team: String) -> String? {
+        guard team.count == 10, team.allSatisfy({ $0.isASCII && ($0.isNumber || $0.isUppercase) }) else { return nil }
+        return "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists "
+            + "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists "
+            + "and certificate leaf[subject.OU] = \"\(team)\""
     }
 }

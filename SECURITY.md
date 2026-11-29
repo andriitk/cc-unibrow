@@ -13,8 +13,23 @@ instead. You will get a reply within a few days.
 
 - **Fail to the terminal.** Any error makes the hook print nothing, so Claude
   Code shows its normal prompt. Unibrow never approves anything on its own.
-- **Local only.** No network code. The socket is in a `0700` directory with
-  mode `0600`, and the app checks that connections come from the same user.
+- **Local only.** Nothing about your sessions leaves your Mac. The socket is in
+  a `0700` directory with mode `0600`, and the app checks that connections
+  come from the same user. The app goes online only when you choose **Check
+  for Updates…**: one request to GitHub for the latest release and, if you
+  choose **Update Now**, the download of that release.
+- **Updates are checked, not trusted.** A downloaded update replaces the app
+  only if it matches the checksum published with the release, is Unibrow in
+  exactly the announced version, is signed with a Developer ID certificate of
+  the same team as the running app, and is accepted by Gatekeeper (notarized).
+  The download address is built from the version number, never taken from a
+  server's answer. A copy built from source has no such signature and never
+  updates itself.
+- **Your settings stay yours.** Connecting rewrites `~/.claude/settings.json`
+  only when the file parses, changes nothing but Unibrow's own hooks, keeps a
+  copy of the file with the same permissions, and writes through a symlink
+  rather than over it. A file with nothing of Unibrow's in it is not written
+  at all. The hooks themselves exit quietly when the app is gone.
 - **Nothing hidden.** When the card cannot show the whole input on one line (a
   long, multi-line or non-ASCII command, an edit or plan, or fields the card
   does not know), it says so and offers "Show full …". A command's known

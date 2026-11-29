@@ -63,8 +63,8 @@ them. Nothing else outside its own folder
 
 The app makes no network requests on its own. One menu item does, when you
 click it: **Check for Updates** asks GitHub’s public API for the latest release
-of this project. The request carries no identifier and nothing from your
-sessions. The plugin makes one kind of request: when
+of this project and, if you choose **Update Now**, downloads that release from
+GitHub. Neither request carries an identifier or anything from your sessions. The plugin makes one kind of request: when
 the app is missing, or older than the plugin, it downloads the app from this
 project’s GitHub Releases (`github.com/andriitk/cc-unibrow/releases`). GitHub may log
 that download under [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).

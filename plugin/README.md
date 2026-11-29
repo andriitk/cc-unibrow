@@ -10,6 +10,10 @@ are in the [main README](https://github.com/andriitk/cc-unibrow#readme).
 
 ## Install
 
+The plugin is one of two ways to set Unibrow up. The other needs no plugin:
+`brew install --cask andriitk/unibrow/unibrow`, then **Connect** in the app
+(see the main README). Use one of them, not both.
+
 In Claude Code:
 
 ```

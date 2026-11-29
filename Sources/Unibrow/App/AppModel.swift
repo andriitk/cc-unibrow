@@ -14,6 +14,8 @@ final class AppModel: NotchHost {
     private(set) var hookStatus: HookLinker.Status = .relayMissing
     private(set) var pluginStatus: ClaudePlugin.Status = .unknown
     private(set) var isCheckingForUpdates = false
+    /// A new version is being downloaded and put in place.
+    private(set) var isUpdating = false
     /// The app's own hooks are in Claude Code's settings (connected without the plugin).
     private(set) var hooksConnected = false
     /// Why the last connect or disconnect did not work; shown in the menu.
@@ -96,6 +98,8 @@ final class AppModel: NotchHost {
         static let showsFinishedSessions = "showsFinishedSessions"
         /// The one-time offer to connect Claude Code was shown.
         static let offeredPlugin = "offeredPlugin"
+        /// The other copies of the app the user was last asked about.
+        static let otherCopiesAsked = "otherCopiesAsked"
     }
 
     init(server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard) {
@@ -116,6 +120,7 @@ final class AppModel: NotchHost {
     func start() {
         hookStatus = HookLinker.link()
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
+        adviseAboutOtherCopies()
         Task {
             pluginStatus = await ClaudePlugin.status()
             // Both would send every request twice: the plugin, already there, wins.
@@ -201,6 +206,69 @@ final class AppModel: NotchHost {
         if alert.runModal() == .alertFirstButtonReturn { connectClaude() }
     }
 
+    /// Two installers, two folders: the plugin puts the app in
+    /// `~/Applications`, Homebrew in `/Applications`. With both on one Mac the
+    /// user is asked once (per set of copies) to keep one. Nothing is removed
+    /// without the click, and only to the Trash.
+    private func adviseAboutOtherCopies() {
+        let running = OtherCopies.Copy(
+            path: Bundle.main.bundleURL.path(percentEncoded: false),
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        // Only an installed copy speaks up: a build folder is nobody's duplicate.
+        let places = OtherCopies.standardLocations(
+            home: FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false))
+        guard places.contains(running.path) else { return }
+        let found: [OtherCopies.Copy] = places.compactMap { path in
+            guard let bundle = Bundle(path: path), bundle.bundleIdentifier == AppUpdater.bundleID else { return nil }
+            return OtherCopies.Copy(
+                path: path, version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        }
+        let advice = OtherCopies.advice(running: running, others: found)
+        let others: [OtherCopies.Copy] =
+            switch advice {
+            case .none: []
+            case .offerToTrash(let copies): copies
+            case .useNewer(let copy): [copy]
+            }
+        guard !others.isEmpty else { return }
+        let signature = OtherCopies.signature(of: [running] + others)
+        guard defaults.string(forKey: Keys.otherCopiesAsked) != signature else { return }
+        defaults.set(signature, forKey: Keys.otherCopiesAsked)
+
+        func label(_ copy: OtherCopies.Copy) -> String {
+            let path = (copy.path as NSString).abbreviatingWithTildeInPath
+            return copy.version.map { "\(path) (\($0))" } ?? path
+        }
+        let alert = NSAlert()
+        switch advice {
+        case .none:
+            return
+        case .useNewer(let newer):
+            alert.messageText = "A newer copy of Unibrow is installed"
+            alert.informativeText = "You opened \(label(running)). A newer one is at \(label(newer)). "
+                + "Quit this one and open that, so only one copy answers Claude Code."
+            alert.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        case .offerToTrash(let copies):
+            alert.messageText = "Unibrow is installed twice"
+            alert.informativeText = "You are running \(label(running)). There is another copy at "
+                + copies.map(label).joined(separator: ", ")
+                + ". One is enough: keep this one and move the other to the Trash?"
+            alert.addButton(withTitle: "Move to Trash")
+            alert.addButton(withTitle: "Keep Both")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            for copy in copies {
+                do {
+                    try FileManager.default.trashItem(at: URL(filePath: copy.path), resultingItemURL: nil)
+                } catch {
+                    logger.error("Cannot move \(copy.path, privacy: .public) to the Trash: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+    }
+
     /// Writes the hooks into Claude Code's settings. Sessions started after
     /// this show their prompts in the notch.
     func connectClaude() {
@@ -214,8 +282,8 @@ final class AppModel: NotchHost {
     }
 
     /// The menu's "Check for Updates…": asks GitHub for the latest release
-    /// (the only request this app ever makes, and only on this click) and
-    /// says what it found.
+    /// (the only request this app makes on its own, and only on this click).
+    /// A newer one can be installed right there: see `AppUpdater`.
     func checkForUpdates() {
         guard !isCheckingForUpdates, let current = Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -223,61 +291,58 @@ final class AppModel: NotchHost {
         isCheckingForUpdates = true
         Task {
             defer { isCheckingForUpdates = false }
-            var request = URLRequest(url: UpdateCheck.latestReleaseURL, timeoutInterval: 15)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.cachePolicy = .reloadIgnoringLocalCacheData
-            let session = URLSession(configuration: .ephemeral)
-            let release: UpdateCheck.Release? =
-                if let (data, response) = try? await session.data(for: request),
-                    (response as? HTTPURLResponse)?.statusCode == 200
-                {
-                    UpdateCheck.release(fromLatestJSON: data)
-                } else {
-                    nil
-                }
-            showUpdateResult(release.map { UpdateCheck.outcome(current: current, latest: $0) }, current: current)
-        }
-    }
-
-    private func showUpdateResult(_ outcome: UpdateCheck.Outcome?, current: String) {
-        let alert = NSAlert()
-        var page: URL?
-        var command: String?
-        switch outcome {
-        case .newer(let release):
-            alert.messageText = "Unibrow \(release.version) is available"
-            if Self.isHomebrewInstall {
-                command = "brew upgrade --cask unibrow"
-                alert.informativeText = "You have \(current). Update with Homebrew:\n\n\(command ?? "")"
-                alert.addButton(withTitle: "Copy Command")
-            } else {
-                page = release.page
-                alert.informativeText = "You have \(current)."
-                alert.addButton(withTitle: "Show Release")
+            let release = await AppUpdater.fetch(
+                UpdateCheck.latestReleaseURL, limit: 1_000_000, accept: "application/vnd.github+json"
+            ).flatMap(UpdateCheck.release(fromLatestJSON:))
+            guard let release else {
+                show("Could not check for updates", "GitHub did not answer. Check your connection and try again.")
+                return
             }
-            alert.addButton(withTitle: "Later")
-        case .upToDate:
-            alert.messageText = "Unibrow is up to date"
-            alert.informativeText = "Version \(current) is the latest release."
-        case nil:
-            alert.messageText = "Could not check for updates"
-            alert.informativeText = "GitHub did not answer. Check your connection and try again."
-        }
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        if let command {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(command, forType: .string)
-        } else if let page {
-            NSWorkspace.shared.open(page)
+            guard case .newer = UpdateCheck.outcome(current: current, latest: release) else {
+                show("Unibrow is up to date", "Version \(current) is the latest release.")
+                return
+            }
+            await offer(release, current: current)
         }
     }
 
-    /// Homebrew keeps a folder per installed cask.
-    private static var isHomebrewInstall: Bool {
-        ["/opt/homebrew/Caskroom/unibrow", "/usr/local/Caskroom/unibrow"].contains {
-            FileManager.default.fileExists(atPath: $0)
+    private func offer(_ release: UpdateCheck.Release, current: String) async {
+        let canUpdateItself = AppUpdater.ownTeam() != nil
+        let alert = NSAlert()
+        alert.messageText = "Unibrow \(release.version) is available"
+        alert.informativeText = canUpdateItself
+            ? "You have \(current). Unibrow downloads the new version, checks it and restarts."
+            : "You have \(current). This copy was built from source, so get the new version from its page."
+        alert.addButton(withTitle: canUpdateItself ? "Update Now" : "Show Release")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard canUpdateItself else {
+            NSWorkspace.shared.open(release.page)
+            return
         }
+        isUpdating = true
+        let failure = await AppUpdater.install(version: release.version, over: Bundle.main.bundleURL)
+        isUpdating = false
+        if let failure {
+            let problem = NSAlert()
+            problem.messageText = "Unibrow was not updated"
+            problem.informativeText = failure.text
+            problem.addButton(withTitle: "Show Release")
+            problem.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            if problem.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(release.page) }
+        } else {
+            AppUpdater.relaunch(Bundle.main.bundleURL)
+        }
+    }
+
+    private func show(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     /// Any hook event proves the plugin works, even if the CLI check could not tell.

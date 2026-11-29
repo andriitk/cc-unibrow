@@ -1,7 +1,8 @@
 # Contributing
 
 Thanks for helping make Unibrow better. Bug reports, ideas and pull requests
-are all welcome.
+are all welcome. Everyone taking part is expected to follow the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 
@@ -62,8 +63,11 @@ maintainers included.
 2. Merge it. The release workflow tests, builds the universal app, tags the
    merge commit `vx.y.z` and publishes the release with that changelog
    section as its notes. Do not push tags by hand.
-3. Check that the release has `Unibrow.zip` and `Unibrow.zip.sha256`. Users
-   get the update through plugin auto-update; see the README.
+3. Check that the release has `Unibrow.zip` and `Unibrow.zip.sha256` and that
+   the cask in `andriitk/homebrew-unibrow` moved to the new version. Signing,
+   notarization and the secrets they need are in
+   [docs/RELEASING.md](docs/RELEASING.md). Users get the update from **Check
+   for Updates…**, Homebrew, or plugin auto-update.
 
 ## Reporting bugs
 
