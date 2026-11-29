@@ -31,6 +31,11 @@ import Testing
         let backup = file.deletingLastPathComponent().appending(path: "settings.json.before-unibrow")
         #expect(try Data(contentsOf: backup) == original)
         #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
+        // The copy can hold the same secrets: it is as private as the original.
+        #expect(try FileManager.default.attributesOfItem(atPath: backup.path)[.posixPermissions] as? Int == 0o600)
+        // No temporary file is left beside them.
+        let names = try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)
+        #expect(Set(names) == ["settings.json", "settings.json.before-unibrow"])
 
         // A second connect changes nothing, and the first copy is the one kept.
         let connected = try Data(contentsOf: file)
@@ -77,6 +82,19 @@ import Testing
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         #expect(ClaudeHooks.connect(file: file) == nil)
         #expect(ClaudeHooks.isConnected(file: file))
+        // A file the app creates is the owner's alone.
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
         #expect(ClaudeHooks.disconnect(file: file) == nil)
+    }
+
+    @Test func aSharedFileKeepsItsOwnPermissions() throws {
+        let home = try home()
+        defer { try? FileManager.default.removeItem(at: home) }
+        let file = ClaudeHooks.settingsFile(home: home)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o644)
     }
 }

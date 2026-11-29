@@ -69,17 +69,58 @@ public enum ClaudeHooks {
             return .unreadableSettings
         }
         guard updated != original else { return nil }
-        do {
-            let backup = target.deletingLastPathComponent().appending(path: "settings.json.before-unibrow")
-            if let original, !manager.fileExists(atPath: backup.path(percentEncoded: false)) {
-                try original.write(to: backup, options: .atomic)
+        // The settings can hold secrets (`env`): the copy and the new file are
+        // created with the original's permissions (owner-only when there is no
+        // original), never looser, not even for a moment.
+        let mode: mode_t
+        if exists {
+            guard let recorded = (try? manager.attributesOfItem(atPath: path))?[.posixPermissions] as? NSNumber else {
+                return .cannotWrite("the file's permissions cannot be read")
             }
-            let permissions = (try? manager.attributesOfItem(atPath: path))?[.posixPermissions]
-            try updated.write(to: target, options: .atomic)
-            if let permissions { try? manager.setAttributes([.posixPermissions: permissions], ofItemAtPath: path) }
-            return nil
-        } catch {
-            return .cannotWrite(error.localizedDescription)
+            mode = mode_t(recorded.uint16Value) & 0o777
+        } else {
+            mode = 0o600
         }
+        let backup = target.deletingLastPathComponent().appending(path: "settings.json.before-unibrow")
+        if let original, !manager.fileExists(atPath: backup.path(percentEncoded: false)) {
+            if let reason = writeNew(original, to: backup, mode: mode) { return .cannotWrite(reason) }
+        }
+        if let reason = writeNew(updated, to: target, mode: mode) { return .cannotWrite(reason) }
+        return nil
+    }
+
+    /// Writes `data` to `url` through a new file beside it that has `mode`
+    /// from its first byte (`O_EXCL`, then `fchmod` past the umask), then
+    /// renames it into place. Returns why it failed, `nil` when done.
+    private static func writeNew(_ data: Data, to url: URL, mode: mode_t) -> String? {
+        let temporary = url.deletingLastPathComponent()
+            .appending(path: ".\(url.lastPathComponent).unibrow-\(UUID().uuidString)")
+        let path = temporary.path(percentEncoded: false)
+        let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard descriptor >= 0 else { return String(cString: strerror(errno)) }
+        var failure: String?
+        if fchmod(descriptor, mode) != 0 {
+            failure = String(cString: strerror(errno))
+        } else {
+            failure = data.withUnsafeBytes { buffer -> String? in
+                var offset = 0
+                while offset < buffer.count {
+                    let written = write(descriptor, buffer.baseAddress?.advanced(by: offset), buffer.count - offset)
+                    if written < 0 {
+                        if errno == EINTR { continue }
+                        return String(cString: strerror(errno))
+                    }
+                    offset += written
+                }
+                return nil
+            }
+            if failure == nil, fsync(descriptor) != 0 { failure = String(cString: strerror(errno)) }
+        }
+        close(descriptor)
+        if failure == nil, rename(path, url.path(percentEncoded: false)) != 0 {
+            failure = String(cString: strerror(errno))
+        }
+        if failure != nil { unlink(path) }
+        return failure
     }
 }
