@@ -75,10 +75,32 @@ jobs:
           security list-keychains -d user -s "$keychain" login.keychain-db
           echo "identity=$IDENTITY" >> "$GITHUB_OUTPUT"
 
+      # The released app shows licensed drawings that cannot be redistributed
+      # (Sources/Unibrow/Art/AppArtwork.swift). With the key they are fetched
+      # for this build only; without it (a fork) the app draws the glyph.
+      - name: Fetch the licensed drawings
+        env:
+          ART_DEPLOY_KEY: ${{ secrets.ART_DEPLOY_KEY }}
+        run: |
+          if [ -z "$ART_DEPLOY_KEY" ]; then
+            echo "No key for the drawings: building with the Claude Code glyph."
+            exit 0
+          fi
+          key="$RUNNER_TEMP/art-key"
+          ( umask 077; printf '%s\n' "$ART_DEPLOY_KEY" > "$key" )
+          trap 'rm -f "$key"' EXIT
+          ART_DEPLOY_KEY_FILE="$key" scripts/fetch-art.sh
+
       - name: Build universal app
         env:
           CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
         run: UNIVERSAL=1 scripts/build-app.sh build
+
+      # The drawings must not travel further than the binary (logs, caches,
+      # uploaded files).
+      - name: Remove the licensed drawings
+        if: always()
+        run: rm -rf Sources/Unibrow/Art/Private
 
       - name: Notarize
         id: notarize

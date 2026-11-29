@@ -6,14 +6,37 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-29
+
 ### Added
 
 - **Connect iPhone (Coming Soon)** in the menu: answering Claude Code's
   requests from an iPhone is on its way. The item does nothing yet.
 
+- **About Unibrow** in the menu opens the website.
+
+- **Activity** in the menu: a square per day for the last half year, coloured
+  by how many prompts you typed that day; point at a day for its prompts,
+  tool calls and sessions. Counted on this Mac from Claude Code's own
+  history; the totals stay in the app's folder and go nowhere.
+
+- **Uninstall Unibrow…** in the menu: disconnects from Claude Code, moves
+  the app's folder and the app to the Trash and removes its settings.
+
+- **Pick the sound.** Under **Play Sound** there is a row of sounds: Tink
+  (as before), Pop, Chime, Drop, HUD and Power Up. A click picks one and
+  plays it.
+
 ### Changed
 
-- The repository is now `andriitk/unibrow` (was `cc-unibrow`). Old links
+- **New app icon.**
+
+- **The menu has sections** (Remote, Notch, Activity), and the eyebrow winks
+  when you open it. **Copy Install Command** is gone. The menu bar shows the eyebrow only; the number of waiting
+  requests is in the notch.
+
+- The repository is now `andriitk/unibrow` (was `cc-unibrow`), and the
+  website is <https://andriitk.github.io/unibrow/>. Old repository links
   redirect; the install command, the plugin and the settings folder keep
   their names.
 

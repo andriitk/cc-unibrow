@@ -22,13 +22,21 @@ if [ "${UNIVERSAL:-0}" = 1 ]; then
     arch_flags="--arch arm64 --arch x86_64"
 fi
 
+# The licensed drawings, when scripts/fetch-art.sh put them there; otherwise
+# the app draws the Claude Code glyph (Sources/Unibrow/Art/AppArtwork.swift).
+art_flags=""
+if [ -f "$root/Sources/Unibrow/Art/Private/Artwork.swift" ]; then
+    art_flags="-Xswiftc -DUNIBROW_ART"
+    echo "› With the licensed drawings"
+fi
+
 echo "› Building release binaries"
-# shellcheck disable=SC2086 # arch_flags is intentionally split into words
-swift build --package-path "$root" -c release $arch_flags --product Unibrow
+# shellcheck disable=SC2086 # arch_flags and art_flags are intentionally split into words
+swift build --package-path "$root" -c release $arch_flags $art_flags --product Unibrow
 # shellcheck disable=SC2086
-swift build --package-path "$root" -c release $arch_flags --product unibrow-hook
+swift build --package-path "$root" -c release $arch_flags $art_flags --product unibrow-hook
 # shellcheck disable=SC2086
-bin=$(swift build --package-path "$root" -c release $arch_flags --show-bin-path)
+bin=$(swift build --package-path "$root" -c release $arch_flags $art_flags --show-bin-path)
 
 # Assemble and sign outside the source tree: folders synced by iCloud Drive
 # (e.g. ~/Documents) get extended attributes that make codesign reject the
@@ -42,6 +50,10 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/Unibrow" "$bin/unibrow-hook" "$app/Contents/MacOS/"
 sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" "$root/Resources/Info.plist" > "$app/Contents/Info.plist"
 [ -f "$root/Resources/AppIcon.icns" ] && cp "$root/Resources/AppIcon.icns" "$app/Contents/Resources/"
+# The notch sounds (scripts/make_sounds.py): looked up by name in the bundle.
+cp "$root"/Resources/Sounds/*.caf "$app/Contents/Resources/"
+# The menu bar glyphs (template PDFs), looked up by name too.
+cp "$root"/Resources/MenuBar/*.pdf "$app/Contents/Resources/"
 
 # Ad-hoc signature by default: enough to run locally. A release sets
 # CODESIGN_IDENTITY to a Developer ID certificate and notarizes the result

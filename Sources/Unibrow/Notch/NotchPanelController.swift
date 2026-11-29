@@ -24,6 +24,7 @@ final class NotchPanelController {
         let root = NotchRootView(model: model, island: state)
             .frame(width: Self.canvasSize.width, height: Self.canvasSize.height, alignment: .top)
             .environment(\.beginTyping, BeginTypingAction { [weak self] in self?.beginTyping() })
+            .environment(\.notchArtwork, AppArtwork.notch)
         panel.contentView = FirstMouseHostingView(rootView: root)
     }
 

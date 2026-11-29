@@ -60,6 +60,59 @@ final class AppModel: NotchHost {
         didSet { defaults.set(playsSound, forKey: Keys.playsSound) }
     }
 
+    /// Which sound "Play Sound" plays; Tink (the system's) unless the user picked another.
+    var sound: NotchSound {
+        didSet { defaults.set(sound.rawValue, forKey: Keys.sound) }
+    }
+
+    @ObservationIgnored private let soundPlayer = NotchSoundPlayer()
+
+    /// Day totals for the menu's activity grid; `nil` until the first count ends.
+    private(set) var activity: ActivitySnapshot?
+
+    /// Counts Claude Code's activity from its transcripts (`ActivityCounter`): the projects folder next to the
+    /// settings file, the totals in the app's own folder.
+    @ObservationIgnored private let activityCounter = ActivityCounter(
+        projects: AppModel.claudeSettings.deletingLastPathComponent().appending(path: "projects"),
+        configuration: ActivityConfiguration(file: Paths.supportDirectory().appending(path: "activity.json")))
+    @ObservationIgnored private var activityTask: Task<Void, Never>?
+
+    /// Counts what is new, off the main thread and at low priority; a count already running covers the request.
+    func refreshActivity() {
+        guard activityTask == nil else { return }
+        activityTask = Task(priority: .utility) { [activityCounter] in
+            let snapshot = await activityCounter.refresh()
+            if let snapshot, snapshot != activity { activity = snapshot }
+            activityTask = nil
+        }
+    }
+
+    @ObservationIgnored private var isUninstalled = false
+
+    /// **Uninstall Unibrow…**: stops serving requests, then removes the hooks, the app's folder and settings, the
+    /// login item and the app (to the Trash). Returns what could not be removed; the caller quits when it is empty.
+    func uninstall() -> [String] {
+        stop(savingActivity: false)
+        let bundle = Bundle.main.bundleURL
+        let removal = AppRemoval(
+            settingsFile: Self.claudeSettings, supportDirectory: Paths.supportDirectory(),
+            appBundle: bundle.pathExtension == "app" ? bundle : nil
+        ) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+        let problems = removal.run()
+        guard problems.isEmpty else { return problems }
+        LoginItem.setEnabled(false)
+        if let domain = Bundle.main.bundleIdentifier { defaults.removePersistentDomain(forName: domain) }
+        // Quitting calls `stop()` once more: nothing may be written after this.
+        isUninstalled = true
+        return []
+    }
+
+    /// Picks the sound from the menu and plays it once, so the choice is heard.
+    func pick(_ sound: NotchSound) {
+        self.sound = sound
+        soundPlayer.play(sound)
+    }
+
     /// Show a quiet "done" notice when a session finishes its turn, and an
     /// "update" when it ends a turn while background work goes on. Alerts (a
     /// failed turn, an agent waiting for input) are not "done" notices and
@@ -94,6 +147,7 @@ final class AppModel: NotchHost {
         /// at launch. Deny now always stops the turn, as in the terminal.
         static let removedDenyStopsTurn = "denyStopsTurn"
         static let playsSound = "playsSound"
+        static let sound = "notchSound"
         static let windowFocusHintDismissed = "windowFocusHintDismissed"
         static let showsFinishedSessions = "showsFinishedSessions"
         /// The one-time offer to connect Claude Code was shown.
@@ -112,6 +166,7 @@ final class AppModel: NotchHost {
         isPaused = defaults.bool(forKey: Keys.paused)
         defaults.removeObject(forKey: Keys.removedDenyStopsTurn)
         playsSound = defaults.bool(forKey: Keys.playsSound)
+        sound = defaults.string(forKey: Keys.sound).flatMap(NotchSound.init(rawValue:)) ?? .system
         showsFinishedSessions = defaults.bool(forKey: Keys.showsFinishedSessions)
     }
 
@@ -121,6 +176,7 @@ final class AppModel: NotchHost {
         hookStatus = HookLinker.link()
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
         adviseAboutOtherCopies()
+        refreshActivity()
         Task {
             pluginStatus = await ClaudePlugin.status()
             // Both would send every request twice: the plugin, already there, wins.
@@ -170,7 +226,10 @@ final class AppModel: NotchHost {
         }
     }
 
-    func stop() {
+    /// `savingActivity: false` for Uninstall: a save after the app's folder went to the Trash would create it again.
+    func stop(savingActivity: Bool = true) {
+        activityTask?.cancel()
+        if savingActivity, !isUninstalled { Task { [activityCounter] in await activityCounter.flush() } }
         if let accessibilityObserver {
             DistributedNotificationCenter.default().removeObserver(accessibilityObserver)
         }
@@ -557,7 +616,7 @@ final class AppModel: NotchHost {
         request.projectRoot = message.projectRoot
         request.impact = message.impact
         queue.append(request)
-        if playsSound { NSSound(named: "Tink")?.play() }
+        if playsSound { soundPlayer.play(sound) }
         showPeek(.request(request))
         if let deadline = request.answerDeadline {
             // The relay gives up at the deadline and closes the socket, which
@@ -604,7 +663,7 @@ final class AppModel: NotchHost {
             // Paused, or the session moved on, while the host app was looked up.
             guard !isPaused, !queue.requests.contains(where: { $0.sessionID == alert.sessionID }) else { return }
             alerts.record(alert)
-            if playsSound { NSSound(named: "Tink")?.play() }
+            if playsSound { soundPlayer.play(sound) }
             showPeek(.alert(alert))
         }
     }

@@ -39,13 +39,24 @@ no analytics, no telemetry and no crash reporting.
 - **Process IDs and window titles**, used only to find and raise the window a
   session runs in. Window titles are read only if you turn on *Exact Window
   Focus* and grant Accessibility access.
+- **Claude Code’s session history** (`~/.claude/projects/*/*.jsonl`), for
+  the **Activity** grid in the menu. The app reads these files on this Mac
+  and takes three numbers per day from them: prompts you typed, tool calls,
+  sessions. No text of a prompt, a reply or a command is kept or shown.
 
 ## Retention
 
 Requests live in the app’s memory until they are answered, or for at most one
 hour. Running-subagent entries are dropped when the agent or session ends, or
 after six hours without news from them. “Update” and “finished” notices are kept in memory for at most 30 minutes. Nothing
-from your sessions is written to disk. Quitting the app clears everything.
+from your sessions is written to disk, except the Activity grid’s daily
+numbers (below). Quitting the app clears everything else.
+
+The Activity grid’s daily numbers are kept for up to three years in
+`~/Library/Application Support/cc-unibrow/activity.json`, readable by you
+only. To tell a line it already counted from a new one, the file also holds
+a number derived from each counted line’s id for the last 60 days, nothing
+of the line itself. Delete the file to start the count again.
 
 The app stores only its own settings (macOS user defaults) and, for the
 plugin-only install, a log of the one-time download in

@@ -17,7 +17,7 @@ in one list that grows out of the notch. Hover, read, click. Never switch window
 ![Signed and notarized](https://img.shields.io/badge/signed-notarized-2ea44f)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Website](https://andriitk.github.io/cc-unibrow/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
+**[Website](https://andriitk.github.io/unibrow/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
 
 </div>
 
@@ -227,7 +227,7 @@ Click the eyebrow in the menu bar:
 | Setting | Default | What it does |
 |---|---|---|
 | Pause (ask in Terminal) | off | Unibrow steps aside: every prompt and MCP request goes to the terminal (including ones already waiting in the notch) and nothing shows in the notch, alerts and finished notices included. The eyebrow closes its eyes. |
-| Play Sound | on | A soft *tink* when Claude needs you. Updates and finished notices are always silent. |
+| Play Sound | on | A short sound when Claude needs you. Pick it in the row under the setting: Tink (the system's), Pop, Chime, Drop, HUD or Power Up; a click plays it. Updates and finished notices are always silent. |
 | Show Finished Sessions | on | The blue “update” and green “done” rows. Alerts (a stopped turn, an agent waiting for input) show either way. |
 | Launch at Login | off | Start Unibrow with your Mac. |
 | Exact Window Focus | off | Jump to the session’s *own* window, not just its app. See below. |
@@ -254,9 +254,10 @@ and JetBrains IDEs, and the Claude desktop app. Not in cloud sessions
 **Can several sessions wait at once?** Yes, as many as you like. Each request
 gets its own card.
 
-**Is my code sent anywhere?** No. Unibrow has no network code, no analytics
-and no account. Everything stays in a private local socket that only your
-user can open. See the [privacy policy](PRIVACY.md).
+**Is my code sent anywhere?** No. Unibrow has no analytics and no account.
+Requests stay in a private local socket that only your user can open. The
+only thing the app asks the network for is a newer version of itself, from
+GitHub, when you choose **Check for Updates…**. See the [privacy policy](PRIVACY.md).
 
 **Does it need special permissions?** No. The app never reads your project
 files, so macOS never asks about Documents or Desktop; the hook, which runs

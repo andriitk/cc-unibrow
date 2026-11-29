@@ -5,3 +5,6 @@ build/
 *.xcodeproj/
 xcuserdata/
 .DS_Store
+
+# Licensed drawings fetched for a release build (scripts/fetch-art.sh): never committed.
+Sources/Unibrow/Art/Private/
