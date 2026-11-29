@@ -67,6 +67,26 @@ final class AppModel: NotchHost {
 
     @ObservationIgnored private let soundPlayer = NotchSoundPlayer()
 
+    /// Day totals for the menu's activity grid; `nil` until the first count ends.
+    private(set) var activity: ActivitySnapshot?
+
+    /// Counts Claude Code's activity from its transcripts (`ActivityCounter`): the projects folder next to the
+    /// settings file, the totals in the app's own folder.
+    @ObservationIgnored private let activityCounter = ActivityCounter(
+        projects: AppModel.claudeSettings.deletingLastPathComponent().appending(path: "projects"),
+        configuration: ActivityConfiguration(file: Paths.supportDirectory().appending(path: "activity.json")))
+    @ObservationIgnored private var activityTask: Task<Void, Never>?
+
+    /// Counts what is new, off the main thread and at low priority; a count already running covers the request.
+    func refreshActivity() {
+        guard activityTask == nil else { return }
+        activityTask = Task(priority: .utility) { [activityCounter] in
+            let snapshot = await activityCounter.refresh()
+            if let snapshot, snapshot != activity { activity = snapshot }
+            activityTask = nil
+        }
+    }
+
     /// Picks the sound from the menu and plays it once, so the choice is heard.
     func pick(_ sound: NotchSound) {
         self.sound = sound
@@ -136,6 +156,7 @@ final class AppModel: NotchHost {
         hookStatus = HookLinker.link()
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
         adviseAboutOtherCopies()
+        refreshActivity()
         Task {
             pluginStatus = await ClaudePlugin.status()
             // Both would send every request twice: the plugin, already there, wins.
@@ -186,6 +207,8 @@ final class AppModel: NotchHost {
     }
 
     func stop() {
+        activityTask?.cancel()
+        Task { [activityCounter] in await activityCounter.flush() }
         if let accessibilityObserver {
             DistributedNotificationCenter.default().removeObserver(accessibilityObserver)
         }

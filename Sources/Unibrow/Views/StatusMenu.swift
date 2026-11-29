@@ -1,9 +1,10 @@
 import AppKit
 import Observation
 import SwiftUI
+import UnibrowCore
 
 /// The menu bar item and its menu, in AppKit: SwiftUI's `MenuBarExtra` menu
-/// cannot hold a custom view, and the sound row is one.
+/// cannot hold a custom view, and the sound row and the activity grid are.
 ///
 /// The menu is described as a list of ``Item`` values and rebuilt only when
 /// that list changes; it is watched with Observation while it is open, so a
@@ -18,6 +19,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case button(Action, title: String, help: String? = nil, isEnabled: Bool = true, key: String = "")
         /// The sound choice under Play Sound (``SoundPickerRow``).
         case sounds(NotchSound)
+        /// The activity grid (``ActivityGridView``).
+        case activity
         case separator
     }
 
@@ -26,7 +29,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case pause, playSound, showFinished, windowFocus, launchAtLogin
         case connectClaude, disconnectClaude
         case connectPhone
-        case checkForUpdates, about, copyInstallCommand, quit
+        case checkForUpdates, about, quit
     }
 
     private let model: AppModel
@@ -39,6 +42,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     /// The sound row: one long-lived hosting view, given the current choice at each rebuild.
     private let soundItem = NSMenuItem()
     private let soundView = NSHostingView(rootView: SoundPickerRow(selected: .system, onPick: { _ in }))
+    /// The grid: one long-lived hosting view that redraws when the totals or the day change.
+    private let activityItem = NSMenuItem()
+    private let activityView = NSHostingView(rootView: ActivityGridView(grid: nil))
+    /// The day the grid was built for (a new day shifts it even without new activity).
+    private var gridDay: ActivityDay?
+    private var gridSnapshot: ActivitySnapshot?
+    /// Half a year: it fits the menu's width at 9 pt squares.
+    static let weeks = 26
     /// The glyph winks for a moment when the menu opens; this ends it.
     private var winkTask: Task<Void, Never>?
     private var isWinking = false
@@ -52,7 +63,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
         soundItem.view = soundView
+        activityItem.view = activityView
         updateButton()
+        observeActivity()
     }
 
     // MARK: Status item
@@ -105,6 +118,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         wink()
         isOpen = true
         opening += 1
+        // What was typed since the last look is counted now; the grid redraws when the count ends.
+        model.refreshActivity()
+        renderGrid()
         watchWhileOpen(opening)
     }
 
@@ -132,6 +148,29 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         built = items
         menu.removeAllItems()
         for item in items { menu.addItem(makeItem(item)) }
+    }
+
+    /// One watch for the whole app run: every new snapshot redraws the grid, open or not.
+    private func observeActivity() {
+        withObservationTracking {
+            renderGrid()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeActivity() }
+        }
+    }
+
+    /// The grid follows the totals and the day (opening the menu checks the day); rebuilt only when one changed.
+    private func renderGrid() {
+        let snapshot = model.activity
+        let calendar = Calendar.autoupdatingCurrent
+        let now = Date()
+        let today = ActivityDay(now, calendar: calendar)
+        guard snapshot != gridSnapshot || today != gridDay || activityView.frame.isEmpty else { return }
+        gridSnapshot = snapshot
+        gridDay = today
+        let grid = snapshot.map { ActivityGrid(snapshot: $0, now: now, calendar: calendar, weeks: Self.weeks) }
+        activityView.rootView = ActivityGridView(grid: grid)
+        activityView.frame = NSRect(origin: .zero, size: activityView.fittingSize)
     }
 
     // MARK: Items
@@ -202,6 +241,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             .separator,
             .toggle(.launchAtLogin, title: "Launch at Login", isOn: state.launchAtLogin),
             .separator,
+            .header("Activity"),
+            .activity,
+            .separator,
         ]
         // Which build is running, so you can tell whether an update arrived.
         if let version = state.version { items.append(.text("Unibrow \(version)")) }
@@ -213,7 +255,6 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         items += [
             .button(.checkForUpdates, title: updateTitle, isEnabled: state.update == .idle && state.version != nil),
             .button(.about, title: "About Unibrow"),
-            .button(.copyInstallCommand, title: "Copy Install Command"),
             .button(.quit, title: "Quit Unibrow", key: "q"),
         ]
         return items
@@ -250,6 +291,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             soundView.rootView = SoundPickerRow(selected: selected) { [weak self] in self?.model.pick($0) }
             soundView.frame = NSRect(origin: .zero, size: soundView.fittingSize)
             return soundItem
+        case .activity:
+            return activityItem
         case .separator:
             return .separator()
         }
@@ -278,9 +321,6 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .connectPhone: break // announced, not here yet: the item is disabled
         case .checkForUpdates: model.checkForUpdates()
         case .about: NSWorkspace.shared.open(Self.website)
-        case .copyInstallCommand:
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(Self.installCommand, forType: .string)
         case .quit: NSApp.terminate(nil)
         }
     }
@@ -289,8 +329,6 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 
     static let website = URL(string: "https://andriitk.github.io/unibrow/")!
-
-    static let installCommand = "brew install --cask andriitk/unibrow/unibrow"
 }
 
 extension StatusMenu.MenuState {

@@ -15,6 +15,11 @@ All notable changes to this project are documented here. The format follows
 
 - **About Unibrow** in the menu opens the website.
 
+- **Activity** in the menu: a square per day for the last half year, coloured
+  by how many prompts you typed that day; point at a day for its prompts,
+  tool calls and sessions. Counted on this Mac from Claude Code's own
+  history; the totals stay in the app's folder and go nowhere.
+
 - **Pick the sound.** Under **Play Sound** there is a row of sounds: Tink
   (as before), Pop, Chime, Drop, HUD and Power Up. A click picks one and
   plays it.
@@ -23,8 +28,8 @@ All notable changes to this project are documented here. The format follows
 
 - **New app icon.**
 
-- **The menu has sections** (Remote, Notch), and the eyebrow winks when you
-  open it. The menu bar shows the eyebrow only; the number of waiting
+- **The menu has sections** (Remote, Notch, Activity), and the eyebrow winks
+  when you open it. **Copy Install Command** is gone. The menu bar shows the eyebrow only; the number of waiting
   requests is in the notch.
 
 - The repository is now `andriitk/unibrow` (was `cc-unibrow`), and the
