@@ -214,9 +214,11 @@ button.mi:hover .kbd, button.mi:focus-visible .kbd { color: rgba(255,255,255,.8)
 .cap[aria-checked="true"] { background: var(--accent); color: #fff; font-weight: 600; }
 .cap[aria-checked="true"] svg { display: block; }
 /* The activity grid (ActivityGridView): 26 weeks of 9 px squares, 2 px apart, the newest week on the right. */
-.mi-a { padding: 4px 14px 4px 24px; overflow-x: auto; scrollbar-width: none; }
-.mi-a::-webkit-scrollbar { display: none; }
-.ag { width: 312px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.mi-a { padding: 4px 14px 4px 24px; }
+.ag { max-width: 312px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.ag-x { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.ag-x::-webkit-scrollbar { display: none; }
+.ag-in { width: 312px; display: grid; gap: 4px; }
 .ag-m { position: relative; height: 11px; font-size: 9px; line-height: 11px; color: rgba(255,255,255,.5); }
 .ag-m span { position: absolute; top: 0; white-space: nowrap; }
 .ag-g { display: flex; gap: 2px; }
@@ -1506,10 +1508,10 @@ footer a:hover { color: var(--text); }
     const headline = `${count(total, 'prompt')} in the last ${WEEKS} weeks`;
     const top = days.reduce((m, x) => x.prompts > m.prompts ? x : m);
     const label = `Activity, the last ${WEEKS} weeks: ${count(total, 'prompt')} on ${count(days.filter(x => x.prompts).length, 'day')}. Busiest: ${detail(top).split(' · ')[0]}.`;
-    return `<div class="mi-a"><div class="ag" role="img" aria-label="${esc(label)}">
+    return `<div class="mi-a"><div class="ag" role="img" aria-label="${esc(label)}"><div class="ag-x"><div class="ag-in">
       <div class="ag-m">${months.map(m => `<span style="left:${28 + m.c * 11}px">${m.t}</span>`).join('')}</div>
       <div class="ag-g"><div class="ag-w"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>${
-        weeks.map(w => `<div>${w.map(x => x ? `<i${x.today ? ' class="today"' : ''} style="background:${color(level(x.prompts))}" data-d="${esc(detail(x))}" title="${esc(detail(x))}"></i>` : '<span></span>').join('')}</div>`).join('')}</div>
+        weeks.map(w => `<div>${w.map(x => x ? `<i${x.today ? ' class="today"' : ''} style="background:${color(level(x.prompts))}" data-d="${esc(detail(x))}" title="${esc(detail(x))}"></i>` : '<span></span>').join('')}</div>`).join('')}</div></div></div>
       <div class="ag-f"><span class="t" data-h="${esc(headline)}">${esc(headline)}</span><span class="lg">Less${[0, 1, 2, 3, 4].map(l => `<i style="background:${color(l)}"></i>`).join('')}More</span></div>
     </div></div>`;
   })();
@@ -1548,7 +1550,7 @@ footer a:hover { color: var(--text); }
     }).join('');
     if (key) mbMenu.querySelector(`[data-k="${key}"]`)?.focus();
     // On a narrow screen the grid scrolls sideways: start at the newest week.
-    const a = mbMenu.querySelector('.mi-a');
+    const a = mbMenu.querySelector('.ag-x');
     if (a) a.scrollLeft = a.scrollWidth;
   }
 
