@@ -6,7 +6,7 @@ reports are taken seriously.
 ## Reporting a vulnerability
 
 Please do **not** open a public issue. Use GitHub's
-[private vulnerability reporting](https://github.com/andriitk/cc-unibrow/security/advisories/new)
+[private vulnerability reporting](https://github.com/andriitk/unibrow/security/advisories/new)
 instead. You will get a reply within a few days.
 
 ## Design principles

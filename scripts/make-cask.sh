@@ -24,10 +24,10 @@ cask "unibrow" do
   version "$version"
   sha256 "$sha256"
 
-  url "https://github.com/andriitk/cc-unibrow/releases/download/v#{version}/Unibrow.zip"
+  url "https://github.com/andriitk/unibrow/releases/download/v#{version}/Unibrow.zip"
   name "Unibrow"
   desc "Approve Claude Code permission prompts from the MacBook notch"
-  homepage "https://github.com/andriitk/cc-unibrow"
+  homepage "https://github.com/andriitk/unibrow"
 
   livecheck do
     url :url

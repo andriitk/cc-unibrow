@@ -17,7 +17,7 @@ enum ClaudePlugin {
     }
 
     static let id = "cc-unibrow@cc-unibrow"
-    static let repository = "andriitk/cc-unibrow"
+    static let repository = "andriitk/unibrow"
 
     private static let logger = Logger(subsystem: "dev.andriitk.unibrow", category: "plugin")
 

@@ -18,7 +18,7 @@ target=""
 if [ "${2:-}" = "--update" ]; then
     target="${3:?$usage}"
 fi
-repo="andriitk/cc-unibrow"
+repo="andriitk/unibrow"
 bundle_id="dev.andriitk.unibrow"
 app_dir="${HOME}/Applications"
 support="${HOME}/Library/Application Support/cc-unibrow"

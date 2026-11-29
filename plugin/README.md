@@ -4,9 +4,9 @@ Approve Claude Code from your MacBook notch. Every permission prompt, question,
 plan, update and “finished” notice from all your Claude Code sessions shows up in one
 list that grows out of the notch. Answer there, or in the terminal as usual.
 
-This plugin is the Claude Code side of [Unibrow](https://github.com/andriitk/cc-unibrow),
+This plugin is the Claude Code side of [Unibrow](https://github.com/andriitk/unibrow),
 a small open-source macOS app. Full documentation, screenshots and a demo video
-are in the [main README](https://github.com/andriitk/cc-unibrow#readme).
+are in the [main README](https://github.com/andriitk/unibrow#readme).
 
 ## Install
 
@@ -17,7 +17,7 @@ The plugin is one of two ways to set Unibrow up. The other needs no plugin:
 In Claude Code:
 
 ```
-/plugin install cc-unibrow --marketplace andriitk/cc-unibrow
+/plugin install cc-unibrow --marketplace andriitk/unibrow
 ```
 
 The next session that starts installs the app (see below). Restart sessions
@@ -55,7 +55,7 @@ usual.
 through a Unix socket in `~/Library/Application Support/cc-unibrow/` that only
 your user can open. Nothing is sent to any server. The app keeps requests in
 memory only (at most one hour) and writes no conversation data to disk. See the
-[privacy policy](https://github.com/andriitk/cc-unibrow/blob/main/PRIVACY.md).
+[privacy policy](https://github.com/andriitk/unibrow/blob/main/PRIVACY.md).
 
 ## App install and updates
 
@@ -65,8 +65,8 @@ session starts without the app, or with an app older than this plugin,
 
 1. Downloads `Unibrow.zip` and `Unibrow.zip.sha256` for exactly this plugin’s
    version from this project’s
-   [GitHub Releases](https://github.com/andriitk/cc-unibrow/releases)
-   (`https://github.com/andriitk/cc-unibrow/releases/download/v<version>/`).
+   [GitHub Releases](https://github.com/andriitk/unibrow/releases)
+   (`https://github.com/andriitk/unibrow/releases/download/v<version>/`).
    These files are built from this repository’s source by a public GitHub
    Actions workflow.
 2. Checks the SHA-256 checksum, the app’s code signature, its bundle ID and
@@ -95,7 +95,7 @@ offline, Claude Code says so once and it retries after an hour.
 To skip automatic updates, set `UNIBROW_NO_AUTO_UPDATE=1`. To skip the
 automatic install and updates, set `UNIBROW_NO_AUTO_INSTALL=1` and install the
 app yourself, for example from source, as described under
-[Install](https://github.com/andriitk/cc-unibrow#install) in the main README.
+[Install](https://github.com/andriitk/unibrow#install) in the main README.
 
 ## Files the plugin writes
 
@@ -104,13 +104,13 @@ app yourself, for example from source, as described under
 - `~/Library/Logs/cc-unibrow-bootstrap.log` (install log)
 
 To remove them all, see
-[Update and uninstall](https://github.com/andriitk/cc-unibrow#update-and-uninstall)
+[Update and uninstall](https://github.com/andriitk/unibrow#update-and-uninstall)
 in the main README.
 
 ## Support
 
-Questions and bugs: [GitHub Issues](https://github.com/andriitk/cc-unibrow/issues).
-Security reports: [private advisory](https://github.com/andriitk/cc-unibrow/security/advisories/new).
+Questions and bugs: [GitHub Issues](https://github.com/andriitk/unibrow/issues).
+Security reports: [private advisory](https://github.com/andriitk/unibrow/security/advisories/new).
 
 MIT licensed. Unofficial community project, not affiliated with or endorsed by
 Anthropic.

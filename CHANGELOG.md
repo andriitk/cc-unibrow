@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Connect iPhone (Coming Soon)** in the menu: answering Claude Code's
+  requests from an iPhone is on its way. The item does nothing yet.
+
+### Changed
+
+- The repository is now `andriitk/unibrow` (was `cc-unibrow`). Old links
+  redirect; the install command, the plugin and the settings folder keep
+  their names.
+
 ## [0.4.2] - 2026-11-29
 
 ### Added

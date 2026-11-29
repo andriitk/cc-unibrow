@@ -19,7 +19,7 @@ import Testing
     }
 
     @Test func gitHubsAnswerBecomesAReleaseOnlyWhenItIsTrustworthy() throws {
-        let page = "https://github.com/andriitk/cc-unibrow/releases/tag/v0.3.3"
+        let page = "https://github.com/andriitk/unibrow/releases/tag/v0.3.3"
         let release = try #require(UpdateCheck.release(fromLatestJSON: json(tag: "v0.3.3", url: page)))
         #expect(release.version == "0.3.3" && release.page.absoluteString == page)
 
@@ -33,7 +33,7 @@ import Testing
     @Test func theOutcomeNamesTheNewerRelease() throws {
         let release = try #require(
             UpdateCheck.release(
-                fromLatestJSON: json(tag: "v0.4.0", url: "https://github.com/andriitk/cc-unibrow/releases/tag/v0.4.0")))
+                fromLatestJSON: json(tag: "v0.4.0", url: "https://github.com/andriitk/unibrow/releases/tag/v0.4.0")))
         #expect(UpdateCheck.outcome(current: "0.3.2", latest: release) == .newer(release))
         #expect(UpdateCheck.outcome(current: "0.4.0", latest: release) == .upToDate)
         #expect(UpdateCheck.outcome(current: "0.5.0", latest: release) == .upToDate)
@@ -41,7 +41,7 @@ import Testing
 
     @Test func downloadsAreBuiltFromTheCheckedVersionOnly() throws {
         let urls = try #require(UpdateCheck.downloads(version: "0.4.1"))
-        #expect(urls.app.absoluteString == "https://github.com/andriitk/cc-unibrow/releases/download/v0.4.1/Unibrow.zip")
+        #expect(urls.app.absoluteString == "https://github.com/andriitk/unibrow/releases/download/v0.4.1/Unibrow.zip")
         #expect(urls.checksum.absoluteString == urls.app.absoluteString + ".sha256")
         for bad in ["", "v0.4.1", "0.4.1/../../evil", "0.4.1?x=1", "latest"] {
             #expect(UpdateCheck.downloads(version: bad) == nil, "\(bad)")
