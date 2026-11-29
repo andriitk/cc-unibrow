@@ -31,7 +31,7 @@ struct NoWrapTests {
     @Test("The session line stays one line and inside its width, from wide to very narrow")
     func sessionLine() {
         let row = SessionPlaceRow(
-            projectName: "unibrow-pro", branch: "feat/island-wake-push", sessionTag: "704a",
+            projectName: "payments-service", branch: "feat/retry-webhooks", sessionTag: "704a",
             sessionID: "704a0000-0000", agents: nil, hostAppName: "Terminal", since: .now, onOpen: {})
         let oneLine = size(row, width: 2_000).height
         #expect(oneLine > 0)
