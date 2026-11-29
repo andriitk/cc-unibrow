@@ -503,10 +503,10 @@ h2 { margin: 0; font-size: clamp(32px, 4.7vw, 58px); line-height: 1.04; letter-s
 
 .video {
   margin-top: 16px; border-radius: var(--radius); overflow: hidden; background: #000;
-  box-shadow: inset 0 0 0 1px var(--line), 0 40px 100px -50px rgba(248,154,34,.4);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .video video { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--radius); }
-.cap { margin: 14px 0 0; font-size: 14px; color: var(--text-3); text-align: center; }
+.vcap { margin: 14px 0 0; font-size: 14px; color: var(--text-3); text-align: center; }
 
 /* What shows up: a piece of screen per request type, with the open notch hanging from its top edge. */
 .exs { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; margin-top: 56px; }
@@ -825,7 +825,7 @@ footer a:hover { color: var(--text); }
     <div class="video" id="demo">
       <video id="video" src="assets/demo.mp4" poster="assets/poster.jpg" muted playsinline loop preload="metadata" controls aria-label="Unibrow demo video, 37 seconds, no sound"></video>
     </div>
-    <p class="cap">The demo as a video: 37 seconds, no sound.</p>
+    <p class="vcap">The demo as a video: 37 seconds, no sound.</p>
   </div>
 </section>
 
