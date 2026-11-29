@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-11-29
+
 ### Added
 
 - **Connect iPhone (Coming Soon)** in the menu: answering Claude Code's
