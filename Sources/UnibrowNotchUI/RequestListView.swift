@@ -25,7 +25,11 @@ struct RequestListView: View {
                 }
                 ForEach(model.queue.groupedByProject, id: \.requests[0].cwd) { group in
                     VStack(alignment: .leading, spacing: 8) {
-                        ProjectHeader(name: group.project, count: group.requests.count)
+                        ProjectHeader(
+                            name: group.project,
+                            projectRoot: group.requests[0].projectRoot,
+                            count: group.requests.count
+                        )
                         ForEach(group.requests) { request in
                             card(for: request)
                                 .transition(.asymmetric(
@@ -104,12 +108,12 @@ struct RequestListView: View {
 
 private struct ProjectHeader: View {
     let name: String
+    let projectRoot: String?
     let count: Int
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "folder.fill")
-                .font(.system(size: 10))
+            ProjectMark(projectRoot: projectRoot)
             Text(name)
                 .font(.system(size: 11, weight: .semibold))
                 .lineLimit(1)
