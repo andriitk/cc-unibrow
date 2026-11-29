@@ -17,7 +17,7 @@ in one list that grows out of the notch. Hover, read, click. Never switch window
 ![Signed and notarized](https://img.shields.io/badge/signed-notarized-2ea44f)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**[Website](https://andriitk.github.io/cc-unibrow/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
+**[Website](https://andriitk.github.io/unibrow/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
 
 </div>
 

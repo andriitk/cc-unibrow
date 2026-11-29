@@ -79,6 +79,7 @@ struct MenuContent: View {
         }
         Button(updateTitle) { model.checkForUpdates() }
             .disabled(model.isCheckingForUpdates || model.isUpdating || Self.appVersion == nil)
+        Button("About Unibrow") { NSWorkspace.shared.open(Self.website) }
         Button("Copy Install Command") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(Self.installCommand, forType: .string)
@@ -89,6 +90,8 @@ struct MenuContent: View {
 
     /// Nil when running unbundled (`swift run`), which has no Info.plist version.
     static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+
+    static let website = URL(string: "https://andriitk.github.io/unibrow/")!
 
     static let installCommand = "brew install --cask andriitk/unibrow/unibrow"
 

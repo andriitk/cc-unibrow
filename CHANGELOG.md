@@ -13,9 +13,14 @@ All notable changes to this project are documented here. The format follows
 - **Connect iPhone (Coming Soon)** in the menu: answering Claude Code's
   requests from an iPhone is on its way. The item does nothing yet.
 
+- **About Unibrow** in the menu opens the website.
+
 ### Changed
 
-- The repository is now `andriitk/unibrow` (was `cc-unibrow`). Old links
+- **New app icon.**
+
+- The repository is now `andriitk/unibrow` (was `cc-unibrow`), and the
+  website is <https://andriitk.github.io/unibrow/>. Old repository links
   redirect; the install command, the plugin and the settings folder keep
   their names.
 
