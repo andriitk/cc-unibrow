@@ -515,6 +515,7 @@ h2 { margin: 12px 0 0; font-size: clamp(34px, 5vw, 56px); line-height: 1.06; let
 }
 .fin .done { display: block; margin-top: 2px; }
 .fin .glyph { margin-top: 5px; }
+.fin .mascot { margin-top: 2px; }
 .fin .u { color: var(--upd); margin-top: 2px; font-size: 13px; }
 .fin b { font-weight: 650; }
 .fin .s { color: rgba(255,255,255,.55); margin-top: 2px; }
@@ -758,7 +759,7 @@ footer a:hover { color: var(--text); }
   <div class="wrap center reveal">
     <div class="eyebrow">See it in action</div>
     <h2>The one place on screen you always see.</h2>
-    <p class="sub">A number beside the Claude Code glyph means Claude needs you. Hover to see what, and answer right there. The terminal keeps working exactly as before.</p>
+    <p class="sub">A number in the notch means Claude needs you. Hover to see what, and answer right there. The terminal keeps working exactly as before.</p>
     <div class="video">
       <video id="video" src="assets/demo.mp4" poster="assets/poster.jpg" muted playsinline loop preload="metadata" controls aria-label="Unibrow demo video, 37 seconds, no sound"></video>
     </div>
@@ -781,7 +782,7 @@ footer a:hover { color: var(--text); }
         <p>The exact command, or a diff of the edit. Allow once, Always, or Deny, which stops Claude’s turn as in the terminal. Long or multi-line input and extra fields are flagged, and <em>Show full …</em> opens all of it.</p>
         <div class="mock">
           <div class="req">
-            <div class="req-h"><svg class="glyph ti" aria-hidden="true"><use href="#g-cc"/></svg><b>Bash</b>
+            <div class="req-h"><svg class="mascot" width="20" height="23" aria-hidden="true"><use href="#m-ask"/></svg><b>Bash</b>
               <span class="sp"></span><span class="app">Terminal <svg class="icon"><use href="#i-arrow"/></svg></span><span class="age">12s</span></div>
             <div class="req-c"><span class="tool"><svg class="icon"><use href="#i-terminal"/></svg></span><span class="chip"><svg class="icon"><use href="#i-branch"/></svg>main</span><span class="chip"><svg class="icon"><use href="#i-terminal"/></svg>a3f1</span></div>
             <div class="req-body">npm run db:migrate -- --env staging &amp;&amp; \</div>
@@ -817,7 +818,7 @@ footer a:hover { color: var(--text); }
         <h3>Finished</h3>
         <p>A quiet green row and a green ✓ when a session is done. No sound, no number.</p>
         <div class="fin">
-          <svg class="glyph" aria-hidden="true"><use href="#g-cc"/></svg>
+          <svg class="mascot" width="20" height="20" aria-hidden="true"><use href="#m-done"/></svg>
           <div><b>aurora-web</b> <span class="chip">feature/charts</span><div class="s">Added the visx line chart and tests…</div></div>
         </div>
       </article>
@@ -827,7 +828,7 @@ footer a:hover { color: var(--text); }
         <h3>Updates</h3>
         <p>Claude replied, but background agents or tasks still run. A blue row says what is still working; the real Finished replaces it.</p>
         <div class="fin">
-          <svg class="glyph" aria-hidden="true"><use href="#g-cc"/></svg>
+          <svg class="mascot" width="28" height="23" aria-hidden="true"><use href="#m-update"/></svg>
           <div><b>api</b> <span class="chip">feature/retries</span><div class="u">Claude Code replied · 2 agents still working</div></div>
         </div>
       </article>
@@ -848,7 +849,7 @@ footer a:hover { color: var(--text); }
         <div class="ti-badge" style="background:rgba(255,90,82,.12);color:#ff6b63"><svg class="icon"><use href="#i-octagon"/></svg></div>
         <h3>Session stopped</h3>
         <p>A turn that ends on an API error shows up in red: rate limit, authentication, billing and more, with a hint for what to do next.</p>
-        <div class="alert fail" style="margin-top:22px"><svg class="glyph row" aria-hidden="true"><use href="#g-cc"/></svg>
+        <div class="alert fail" style="margin-top:22px"><svg class="mascot row" width="20" height="20" aria-hidden="true"><use href="#m-error"/></svg>
           <div class="al-main"><div class="al-hl">Session stopped: Rate limit reached</div><div class="req-sub">Wait for the limit to reset, then continue.</div></div></div>
       </article>
 
@@ -902,7 +903,7 @@ footer a:hover { color: var(--text); }
     <div class="steps">
       <div class="step reveal"><h3>Install with Homebrew</h3><p>Copy the command above and run it in Terminal. The app is signed and notarized, so macOS opens it without warnings.</p></div>
       <div class="step reveal"><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></div>
-      <div class="step reveal"><h3>Answer from the notch</h3><p>Hover when a number appears beside the glyph. Read, click, keep working. Restart sessions that were open before you connected.</p></div>
+      <div class="step reveal"><h3>Answer from the notch</h3><p>Hover when a number appears in the notch. Read, click, keep working. Restart sessions that were open before you connected.</p></div>
     </div>
   </div>
 </section>
