@@ -98,6 +98,8 @@ final class AppModel: NotchHost {
         static let showsFinishedSessions = "showsFinishedSessions"
         /// The one-time offer to connect Claude Code was shown.
         static let offeredPlugin = "offeredPlugin"
+        /// The other copies of the app the user was last asked about.
+        static let otherCopiesAsked = "otherCopiesAsked"
     }
 
     init(server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard) {
@@ -118,6 +120,7 @@ final class AppModel: NotchHost {
     func start() {
         hookStatus = HookLinker.link()
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
+        adviseAboutOtherCopies()
         Task {
             pluginStatus = await ClaudePlugin.status()
             // Both would send every request twice: the plugin, already there, wins.
@@ -201,6 +204,69 @@ final class AppModel: NotchHost {
         NSApp.activate(ignoringOtherApps: true)
         alert.window.level = .floating
         if alert.runModal() == .alertFirstButtonReturn { connectClaude() }
+    }
+
+    /// Two installers, two folders: the plugin puts the app in
+    /// `~/Applications`, Homebrew in `/Applications`. With both on one Mac the
+    /// user is asked once (per set of copies) to keep one. Nothing is removed
+    /// without the click, and only to the Trash.
+    private func adviseAboutOtherCopies() {
+        let running = OtherCopies.Copy(
+            path: Bundle.main.bundleURL.standardizedFileURL.path(percentEncoded: false),
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        // Only an installed copy speaks up: a build folder is nobody's duplicate.
+        let places = OtherCopies.standardLocations(home: FileManager.default.homeDirectoryForCurrentUser)
+        guard places.contains(where: { $0.path(percentEncoded: false) == running.path }) else { return }
+        let found: [OtherCopies.Copy] = places.compactMap { url in
+            guard let bundle = Bundle(url: url), bundle.bundleIdentifier == AppUpdater.bundleID else { return nil }
+            return OtherCopies.Copy(
+                path: url.standardizedFileURL.path(percentEncoded: false),
+                version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+        }
+        let advice = OtherCopies.advice(running: running, others: found)
+        let others: [OtherCopies.Copy] =
+            switch advice {
+            case .none: []
+            case .offerToTrash(let copies): copies
+            case .useNewer(let copy): [copy]
+            }
+        guard !others.isEmpty else { return }
+        let signature = OtherCopies.signature(of: [running] + others)
+        guard defaults.string(forKey: Keys.otherCopiesAsked) != signature else { return }
+        defaults.set(signature, forKey: Keys.otherCopiesAsked)
+
+        func label(_ copy: OtherCopies.Copy) -> String {
+            let path = (copy.path as NSString).abbreviatingWithTildeInPath
+            return copy.version.map { "\(path) (\($0))" } ?? path
+        }
+        let alert = NSAlert()
+        switch advice {
+        case .none:
+            return
+        case .useNewer(let newer):
+            alert.messageText = "A newer copy of Unibrow is installed"
+            alert.informativeText = "You opened \(label(running)). A newer one is at \(label(newer)). "
+                + "Quit this one and open that, so only one copy answers Claude Code."
+            alert.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        case .offerToTrash(let copies):
+            alert.messageText = "Unibrow is installed twice"
+            alert.informativeText = "You are running \(label(running)). There is another copy at "
+                + copies.map(label).joined(separator: ", ")
+                + ". One is enough: keep this one and move the other to the Trash?"
+            alert.addButton(withTitle: "Move to Trash")
+            alert.addButton(withTitle: "Keep Both")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            for copy in copies {
+                do {
+                    try FileManager.default.trashItem(at: URL(filePath: copy.path), resultingItemURL: nil)
+                } catch {
+                    logger.error("Cannot move \(copy.path, privacy: .public) to the Trash: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
     }
 
     /// Writes the hooks into Claude Code's settings. Sessions started after
