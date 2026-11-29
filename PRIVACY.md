@@ -66,12 +66,12 @@ click it: **Check for Updates** asks GitHub’s public API for the latest releas
 of this project and, if you choose **Update Now**, downloads that release from
 GitHub. Neither request carries an identifier or anything from your sessions. The plugin makes one kind of request: when
 the app is missing, or older than the plugin, it downloads the app from this
-project’s GitHub Releases (`github.com/andriitk/cc-unibrow/releases`). GitHub may log
+project’s GitHub Releases (`github.com/andriitk/unibrow/releases`). GitHub may log
 that download under [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 No data from your sessions is sent with it.
 
 ## Contact
 
-[GitHub Issues](https://github.com/andriitk/cc-unibrow/issues), or a
-[private security advisory](https://github.com/andriitk/cc-unibrow/security/advisories/new)
+[GitHub Issues](https://github.com/andriitk/unibrow/issues), or a
+[private security advisory](https://github.com/andriitk/unibrow/security/advisories/new)
 for anything sensitive.

@@ -104,7 +104,7 @@ for app in "${HOME}/Applications/Unibrow.app" "/Applications/Unibrow.app"; do
     fi
 done
 
-manual="see https://github.com/andriitk/cc-unibrow#install"
+manual="see https://github.com/andriitk/unibrow#install"
 
 if recently_failed; then
     say "could not install the app automatically (details in ~/Library/Logs/cc-unibrow-bootstrap.log). To install it, $manual"

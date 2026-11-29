@@ -9,8 +9,8 @@
 Every permission prompt, question, update and “done” from all your Claude Code sessions,
 in one list that grows out of the notch. Hover, read, click. Never switch windows.
 
-[![CI](https://github.com/andriitk/cc-unibrow/actions/workflows/ci.yml/badge.svg)](https://github.com/andriitk/cc-unibrow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/andriitk/cc-unibrow?label=release)](https://github.com/andriitk/cc-unibrow/releases/latest)
+[![CI](https://github.com/andriitk/unibrow/actions/workflows/ci.yml/badge.svg)](https://github.com/andriitk/unibrow/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/andriitk/unibrow?label=release)](https://github.com/andriitk/unibrow/releases/latest)
 [![Homebrew](https://img.shields.io/badge/Homebrew-cask-FBB040?logo=homebrew&logoColor=white)](#install)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -56,7 +56,7 @@ settings stay as they are and a copy of the file is saved first.
 In Claude Code, run:
 
 ```
-/plugin install cc-unibrow --marketplace andriitk/cc-unibrow
+/plugin install cc-unibrow --marketplace andriitk/unibrow
 ```
 
 The next time a session starts, the plugin downloads the Unibrow app, checks
@@ -71,7 +71,7 @@ nothing to connect.
    Claude Code.
 2. In the background, it downloads `Unibrow.zip` of exactly the plugin’s
    version from this repository’s
-   [GitHub Releases](https://github.com/andriitk/cc-unibrow/releases), checks
+   [GitHub Releases](https://github.com/andriitk/unibrow/releases), checks
    its SHA-256 checksum and code signature, installs it to `~/Applications`
    and starts it. Claude Code never waits for this.
 3. If anything fails (say, you are offline), nothing is installed; Claude Code
@@ -94,22 +94,22 @@ over HTTPS.
 needs Apple’s Command Line Tools (`xcode-select --install`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/andriitk/cc-unibrow/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh
 ```
 
 **From a shell instead of a session:**
 
 ```sh
-claude plugin install cc-unibrow --marketplace andriitk/cc-unibrow
+claude plugin install cc-unibrow --marketplace andriitk/unibrow
 ```
 
 **Manually:**
 
 ```sh
-git clone https://github.com/andriitk/cc-unibrow.git
+git clone https://github.com/andriitk/unibrow.git
 cd cc-unibrow
 make install                       # build and start Unibrow.app
-claude plugin install cc-unibrow --marketplace andriitk/cc-unibrow
+claude plugin install cc-unibrow --marketplace andriitk/unibrow
 ```
 
 </details>
@@ -301,7 +301,7 @@ run with your permissions, so install only ones you trust. Details in
 | Connect says the settings file could not be read | `~/.claude/settings.json` is not valid JSON, so Unibrow left it alone. Fix the file (Claude Code reports the same problem), then connect again. |
 | Plugin install: Claude Code says the app could not be installed | See `~/Library/Logs/cc-unibrow-bootstrap.log`, or install with Homebrew. |
 | The wrong window comes forward | Turn on **Exact Window Focus** in the menu. |
-| Anything else | `log stream --predicate 'subsystem == "dev.andriitk.unibrow"'` shows what the app is doing. [Open an issue](https://github.com/andriitk/cc-unibrow/issues) with what you see. |
+| Anything else | `log stream --predicate 'subsystem == "dev.andriitk.unibrow"'` shows what the app is doing. [Open an issue](https://github.com/andriitk/unibrow/issues) with what you see. |
 
 ## Update and uninstall
 
@@ -331,7 +331,7 @@ the install wrote to `~/.claude/settings.json`:
 ```json
 "extraKnownMarketplaces": {
   "cc-unibrow": {
-    "source": { "source": "github", "repo": "andriitk/cc-unibrow" },
+    "source": { "source": "github", "repo": "andriitk/unibrow" },
     "autoUpdate": true
   }
 }
@@ -367,10 +367,10 @@ on but does nothing.
 
 ```sh
 # update an app you built from source
-curl -fsSL https://raw.githubusercontent.com/andriitk/cc-unibrow/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh
 
 # uninstall the app, its data and the plugin
-curl -fsSL https://raw.githubusercontent.com/andriitk/cc-unibrow/main/install.sh | sh -s -- --uninstall
+curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh -s -- --uninstall
 ```
 
 ## For developers

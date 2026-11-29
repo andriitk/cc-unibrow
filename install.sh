@@ -2,7 +2,7 @@
 # Unibrow installer: builds the app from source, installs it and adds the
 # Claude Code plugin. Safe to run again to update.
 #
-#   curl -fsSL https://raw.githubusercontent.com/andriitk/cc-unibrow/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh
 #
 # Options (after `sh -s --` when piped):
 #   --no-plugin   install only the app
@@ -15,7 +15,7 @@
 #   APP_DIR          where Unibrow.app goes (default: ~/Applications)
 set -eu
 
-REPO="andriitk/cc-unibrow"
+REPO="andriitk/unibrow"
 MARKETPLACE="cc-unibrow"
 PLUGIN="cc-unibrow@cc-unibrow"
 REF="${CC_UNIBROW_REF:-main}"

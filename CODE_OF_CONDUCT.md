@@ -8,6 +8,6 @@ not the person, and no harassment of any kind. It applies in issues, pull
 requests, discussions and any other project space.
 
 To report unacceptable behaviour, write to the maintainer privately through
-[a security advisory](https://github.com/andriitk/cc-unibrow/security/advisories/new)
+[a security advisory](https://github.com/andriitk/unibrow/security/advisories/new)
 (it is visible only to the maintainer). Reports are read, kept confidential
 and acted on.

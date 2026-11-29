@@ -6,7 +6,7 @@ public import Foundation
 /// user asks for it.
 public enum UpdateCheck {
     /// GitHub's public API; no token, nothing about the user is sent.
-    public static let latestReleaseURL = URL(string: "https://api.github.com/repos/andriitk/cc-unibrow/releases/latest")!
+    public static let latestReleaseURL = URL(string: "https://api.github.com/repos/andriitk/unibrow/releases/latest")!
 
     public struct Release: Sendable, Equatable {
         /// Dotted version without the tag's `v`, e.g. `0.3.2`.
@@ -75,7 +75,7 @@ public enum UpdateCheck {
     /// version, never taken from a server's answer.
     public static func downloads(version: String) -> (app: URL, checksum: URL)? {
         guard numbers(version) != nil,
-              let app = URL(string: "https://github.com/andriitk/cc-unibrow/releases/download/v\(version)/Unibrow.zip"),
+              let app = URL(string: "https://github.com/andriitk/unibrow/releases/download/v\(version)/Unibrow.zip"),
               let checksum = URL(string: app.absoluteString + ".sha256")
         else { return nil }
         return (app, checksum)
