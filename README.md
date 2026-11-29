@@ -32,7 +32,7 @@ been waiting two minutes for *“Do you want to proceed?”* in a window you are
 not looking at.
 
 Unibrow puts every one of those prompts in the notch, the one place on screen
-you always see. A number beside the Claude Code glyph means *Claude needs
+you always see. A number in the notch means *Claude needs
 you*; hover to see what, and answer right there. The terminal keeps working exactly as before.
 
 ## Install
@@ -103,11 +103,13 @@ curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | 
 claude plugin install cc-unibrow --marketplace andriitk/unibrow
 ```
 
-**Manually:**
+**Manually** (a build from source draws the Claude Code glyph in the notch;
+the drawings in the released app are licensed and not part of this
+repository):
 
 ```sh
 git clone https://github.com/andriitk/unibrow.git
-cd cc-unibrow
+cd unibrow
 make install                       # build and start Unibrow.app
 claude plugin install cc-unibrow --marketplace andriitk/unibrow
 ```
@@ -231,6 +233,17 @@ Click the eyebrow in the menu bar:
 | Show Finished Sessions | on | The blue “update” and green “done” rows. Alerts (a stopped turn, an agent waiting for input) show either way. |
 | Launch at Login | off | Start Unibrow with your Mac. |
 | Exact Window Focus | off | Jump to the session’s *own* window, not just its app. See below. |
+
+The menu also has:
+
+- **Activity**: a square per day for the last half year, coloured by how many
+  prompts you typed that day. Point at a day for its prompts, tool calls and
+  sessions. Counted on this Mac from Claude Code's own history
+  ([what is read and kept](PRIVACY.md)).
+- **Uninstall Unibrow…**: disconnects from Claude Code, moves the app's folder
+  and the app to the Trash and removes its settings.
+- **Check for Updates…** and **About Unibrow** (opens the website).
+- **Connect iPhone (Coming Soon)**: not available yet.
 
 ### Exact Window Focus (optional)
 

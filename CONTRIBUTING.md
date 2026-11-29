@@ -18,7 +18,7 @@ You need macOS 14+ and Swift 6 (Xcode 16+ or the Command Line Tools).
 
 ```sh
 git clone https://github.com/andriitk/unibrow.git
-cd cc-unibrow
+cd unibrow
 swift test
 make install      # build and run your copy
 make demo         # send fake requests to it
