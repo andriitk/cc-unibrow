@@ -11,6 +11,10 @@ enum Launch {
             FileHandle.standardError.write(Data((result.message + "\n").utf8))
             exit(result.code)
         }
+        if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "update" {
+            Task { exit(await AppUpdater.runFromCommandLine()) }
+            dispatchMain()
+        }
         UnibrowApp.main()
     }
 }

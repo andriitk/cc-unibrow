@@ -14,6 +14,8 @@ final class AppModel: NotchHost {
     private(set) var hookStatus: HookLinker.Status = .relayMissing
     private(set) var pluginStatus: ClaudePlugin.Status = .unknown
     private(set) var isCheckingForUpdates = false
+    /// A new version is being downloaded and put in place.
+    private(set) var isUpdating = false
     /// The app's own hooks are in Claude Code's settings (connected without the plugin).
     private(set) var hooksConnected = false
     /// Why the last connect or disconnect did not work; shown in the menu.
@@ -214,8 +216,8 @@ final class AppModel: NotchHost {
     }
 
     /// The menu's "Check for Updates…": asks GitHub for the latest release
-    /// (the only request this app ever makes, and only on this click) and
-    /// says what it found.
+    /// (the only request this app makes on its own, and only on this click).
+    /// A newer one can be installed right there: see `AppUpdater`.
     func checkForUpdates() {
         guard !isCheckingForUpdates, let current = Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -223,61 +225,58 @@ final class AppModel: NotchHost {
         isCheckingForUpdates = true
         Task {
             defer { isCheckingForUpdates = false }
-            var request = URLRequest(url: UpdateCheck.latestReleaseURL, timeoutInterval: 15)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            request.cachePolicy = .reloadIgnoringLocalCacheData
-            let session = URLSession(configuration: .ephemeral)
-            let release: UpdateCheck.Release? =
-                if let (data, response) = try? await session.data(for: request),
-                    (response as? HTTPURLResponse)?.statusCode == 200
-                {
-                    UpdateCheck.release(fromLatestJSON: data)
-                } else {
-                    nil
-                }
-            showUpdateResult(release.map { UpdateCheck.outcome(current: current, latest: $0) }, current: current)
-        }
-    }
-
-    private func showUpdateResult(_ outcome: UpdateCheck.Outcome?, current: String) {
-        let alert = NSAlert()
-        var page: URL?
-        var command: String?
-        switch outcome {
-        case .newer(let release):
-            alert.messageText = "Unibrow \(release.version) is available"
-            if Self.isHomebrewInstall {
-                command = "brew upgrade --cask unibrow"
-                alert.informativeText = "You have \(current). Update with Homebrew:\n\n\(command ?? "")"
-                alert.addButton(withTitle: "Copy Command")
-            } else {
-                page = release.page
-                alert.informativeText = "You have \(current)."
-                alert.addButton(withTitle: "Show Release")
+            let release = await AppUpdater.fetch(
+                UpdateCheck.latestReleaseURL, limit: 1_000_000, accept: "application/vnd.github+json"
+            ).flatMap(UpdateCheck.release(fromLatestJSON:))
+            guard let release else {
+                show("Could not check for updates", "GitHub did not answer. Check your connection and try again.")
+                return
             }
-            alert.addButton(withTitle: "Later")
-        case .upToDate:
-            alert.messageText = "Unibrow is up to date"
-            alert.informativeText = "Version \(current) is the latest release."
-        case nil:
-            alert.messageText = "Could not check for updates"
-            alert.informativeText = "GitHub did not answer. Check your connection and try again."
-        }
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        if let command {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(command, forType: .string)
-        } else if let page {
-            NSWorkspace.shared.open(page)
+            guard case .newer = UpdateCheck.outcome(current: current, latest: release) else {
+                show("Unibrow is up to date", "Version \(current) is the latest release.")
+                return
+            }
+            await offer(release, current: current)
         }
     }
 
-    /// Homebrew keeps a folder per installed cask.
-    private static var isHomebrewInstall: Bool {
-        ["/opt/homebrew/Caskroom/unibrow", "/usr/local/Caskroom/unibrow"].contains {
-            FileManager.default.fileExists(atPath: $0)
+    private func offer(_ release: UpdateCheck.Release, current: String) async {
+        let canUpdateItself = AppUpdater.ownTeam() != nil
+        let alert = NSAlert()
+        alert.messageText = "Unibrow \(release.version) is available"
+        alert.informativeText = canUpdateItself
+            ? "You have \(current). Unibrow downloads the new version, checks it and restarts."
+            : "You have \(current). This copy was built from source, so get the new version from its page."
+        alert.addButton(withTitle: canUpdateItself ? "Update Now" : "Show Release")
+        alert.addButton(withTitle: "Later")
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard canUpdateItself else {
+            NSWorkspace.shared.open(release.page)
+            return
         }
+        isUpdating = true
+        let failure = await AppUpdater.install(version: release.version, over: Bundle.main.bundleURL)
+        isUpdating = false
+        if let failure {
+            let problem = NSAlert()
+            problem.messageText = "Unibrow was not updated"
+            problem.informativeText = failure.text
+            problem.addButton(withTitle: "Show Release")
+            problem.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            if problem.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(release.page) }
+        } else {
+            AppUpdater.relaunch(Bundle.main.bundleURL)
+        }
+    }
+
+    private func show(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     /// Any hook event proves the plugin works, even if the CLI check could not tell.

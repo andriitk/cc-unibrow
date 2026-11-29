@@ -38,4 +38,36 @@ import Testing
         #expect(UpdateCheck.outcome(current: "0.4.0", latest: release) == .upToDate)
         #expect(UpdateCheck.outcome(current: "0.5.0", latest: release) == .upToDate)
     }
+
+    @Test func downloadsAreBuiltFromTheCheckedVersionOnly() throws {
+        let urls = try #require(UpdateCheck.downloads(version: "0.4.1"))
+        #expect(urls.app.absoluteString == "https://github.com/andriitk/cc-unibrow/releases/download/v0.4.1/Unibrow.zip")
+        #expect(urls.checksum.absoluteString == urls.app.absoluteString + ".sha256")
+        for bad in ["", "v0.4.1", "0.4.1/../../evil", "0.4.1?x=1", "latest"] {
+            #expect(UpdateCheck.downloads(version: bad) == nil, "\(bad)")
+        }
+    }
+
+    @Test func aChecksumFileYieldsItsDigestOrNothing() {
+        let digest = String(repeating: "ab12", count: 16)
+        #expect(UpdateCheck.checksum(inFile: "\(digest)  Unibrow.zip\n") == digest)
+        #expect(UpdateCheck.checksum(inFile: digest) == digest)
+        #expect(UpdateCheck.checksum(inFile: digest.uppercased() + "  Unibrow.zip") == nil)
+        #expect(UpdateCheck.checksum(inFile: String(digest.dropLast()) + "  Unibrow.zip") == nil)
+        #expect(UpdateCheck.checksum(inFile: "<html>Not Found</html>") == nil)
+        #expect(UpdateCheck.checksum(inFile: "") == nil)
+        // The digest of known bytes (the SHA-256 of "abc").
+        #expect(
+            UpdateCheck.sha256(of: Data("abc".utf8))
+                == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    @Test func theRequirementNamesTheTeamAndRefusesAnythingElse() throws {
+        let requirement = try #require(UpdateCheck.developerIDRequirement(team: "ABCDE12345"))
+        #expect(requirement.contains("certificate leaf[subject.OU] = \"ABCDE12345\""))
+        #expect(requirement.hasPrefix("anchor apple generic"))
+        for bad in ["", "abcde12345", "ABCDE1234", "ABCDE123456", "ABCDE\" or 1", "ABCDE 1234"] {
+            #expect(UpdateCheck.developerIDRequirement(team: bad) == nil, "\(bad)")
+        }
+    }
 }

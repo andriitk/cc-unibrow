@@ -266,14 +266,21 @@ is only for the optional *Exact Window Focus*.
 the background and finish in milliseconds. A risky shell command (see
 *Impact*) waits at most 0.3 s more for its lookups before the card appears.
 
-**Can I use it only in some projects?** Yes: install the plugin per project
-with `claude plugin install cc-unibrow@cc-unibrow --scope project` instead of
-user-wide.
+**Can I use it only in some projects?** **Connect** covers every project of
+your user. For single projects, skip Connect and install the plugin per
+project instead: `claude plugin install cc-unibrow@cc-unibrow --scope project`.
 
-**Why didn’t a prompt show up?** Claude Code loads plugins when a session
-starts, so restart sessions that were open before you installed Unibrow. In
+**Why didn’t a prompt show up?** Claude Code reads its hooks when a session
+starts, so restart sessions that were open before you connected Unibrow. In
 *auto* and *bypass* permission modes Claude rarely asks at all, so there is
 less to show.
+
+**What exactly does Connect change?** It adds Unibrow’s hooks to
+`~/.claude/settings.json` (or to the folder `CLAUDE_CONFIG_DIR` names) and
+nothing else; the file as it was is saved beside it as
+`settings.json.before-unibrow`. **Disconnect from Claude Code** removes
+exactly those hooks. From a script: `Unibrow connect`, `disconnect`, `status`
+(the binary is `Unibrow.app/Contents/MacOS/Unibrow`).
 
 **Can other plugins or mods get in the way?** Yes. Unibrow is one hook among
 others: another plugin's or your own `PermissionRequest` hook runs at the same
@@ -287,13 +294,33 @@ run with your permissions, so install only ones you trust. Details in
 
 | Problem | Fix |
 |---|---|
-| Nothing appears | Check the eyebrow is in the menu bar. If it isn’t, see `~/Library/Logs/cc-unibrow-bootstrap.log`, or install with the one-line installer above. Then restart the Claude Code session. |
-| Menu says the plugin is not installed | Click **Install Claude Code Plugin** in the menu, or run `/plugin install cc-unibrow --marketplace andriitk/cc-unibrow` in Claude Code. |
-| Claude Code says the app could not be installed | Run the one-line installer from *Other ways to install*. |
+| Nothing appears | Check the eyebrow is in the menu bar; if it isn’t, open Unibrow from Applications. Then restart the Claude Code session. |
+| Menu says **Not connected to Claude Code** | Click **Connect Claude Code** in the menu, then start a new session. |
+| Connect says the settings file could not be read | `~/.claude/settings.json` is not valid JSON, so Unibrow left it alone. Fix the file (Claude Code reports the same problem), then connect again. |
+| Plugin install: Claude Code says the app could not be installed | See `~/Library/Logs/cc-unibrow-bootstrap.log`, or install with Homebrew. |
 | The wrong window comes forward | Turn on **Exact Window Focus** in the menu. |
 | Anything else | `log stream --predicate 'subsystem == "dev.andriitk.unibrow"'` shows what the app is doing. [Open an issue](https://github.com/andriitk/cc-unibrow/issues) with what you see. |
 
 ## Update and uninstall
+
+**Update.** Choose **Check for Updates…** in the menu. When a newer version
+exists, **Update Now** downloads it, checks it and restarts Unibrow. Before
+anything is replaced, the download must match its published checksum, be
+signed by the same developer as the app you run and be accepted by macOS
+(notarized); otherwise nothing changes. `brew upgrade --cask unibrow` does the
+same from a shell.
+
+**Uninstall.**
+
+```sh
+brew uninstall --cask unibrow          # removes the app and its hooks
+brew uninstall --cask --zap unibrow    # also its settings
+```
+
+Without Homebrew: choose **Disconnect from Claude Code** in the menu, quit
+Unibrow and move it to the Trash.
+
+### If you installed the plugin
 
 **Updates.** Claude Code doesn't auto-update third-party plugins by default.
 Turn it on once by adding `"autoUpdate": true` to the `cc-unibrow` entry that

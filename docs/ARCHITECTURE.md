@@ -38,6 +38,40 @@ Unibrow has three parts: a Claude Code **plugin** that registers hooks, a tiny
 | `SubagentStart`, `SubagentStop` | async | Passed through with `agent_id` and `agent_type` (wire version 2). Counts running subagents per session (below). |
 | `SessionStart` | sync, 5 s | Installs a missing app, or updates one older than the plugin (below), unless a compatible host app provides the socket. |
 
+## Connecting without the plugin
+
+The plugin is one way to bring the hooks; the app is the other. **Connect**
+(the first-launch offer, the menu, or `Unibrow connect`) adds the same events
+as entries of the user settings, `~/.claude/settings.json` or the folder
+`CLAUDE_CONFIG_DIR` names. `SessionStart` is left out: it only serves the
+plugin's bootstrap. Each entry runs the relay through its stable link and
+exits 0 after reading its input when the link is gone, so entries left behind
+by a removed app never break a session.
+
+`HookSettings` (UnibrowCore) is the pure transform: it recognises its own
+entries by the relay path, so connecting twice changes nothing and
+disconnecting removes exactly them; a test keeps its list in step with
+`plugin/hooks/hooks.json`. `ClaudeHooks` does the file work: only a file that
+parses is rewritten, and only when its JSON changes; the first rewrite keeps
+a copy (`settings.json.before-unibrow`); the copy and the new file are created
+with the original's permissions and renamed into place; a symlinked file stays
+a symlink. No function that names the file has a default argument: only the
+app passes the real path.
+
+With the plugin installed the app adds nothing, and removes its own entries
+if both are present, so a request never arrives twice.
+
+## Self-update
+
+**Check for Updates…** asks GitHub's API for the latest release. **Update
+Now** (`AppUpdater`, or `Unibrow update`) downloads `Unibrow.zip` and its
+`.sha256` from addresses built from the version, and replaces the running
+bundle only if the checksum matches, the bundle ID and version are the
+announced ones, the code meets a Developer ID requirement for the team that
+signed the running app, and `spctl` accepts it. Then it starts the new app
+and quits. A copy without a Developer ID signature refuses to update itself.
+The Homebrew cask declares `auto_updates true` for this reason.
+
 ## App install and updates (bootstrap)
 
 On `SessionStart` the shim compares the plugin's version with the app it can
@@ -436,7 +470,9 @@ shown escaped, so text cannot hide or overwrite other text; MCP arguments
 are shown as JSON values, so one value cannot pose as another field. Deny is
 always available.
 
-**Local and private.** No network code. The socket lives in a `0700` directory
+**Local and private.** Nothing from a session leaves the Mac; the only network
+code is the update check and download the user starts from the menu
+(*Self-update* above). The socket lives in a `0700` directory
 with mode `0600`, and the server checks the peer's UID. The app never reads
 project files, so macOS never asks for access to Documents or Desktop; the relay,
 which runs inside the user's terminal, reads the git branch instead, and the

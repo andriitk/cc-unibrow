@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-11-29
+
+### Added
+
+- **Update Now.** **Check for Updates…** no longer only tells you about a
+  newer version: it downloads it, checks it and restarts Unibrow. The
+  download must match its published checksum, be signed by the same developer
+  as the app you run and be notarized, or nothing is replaced. From a script:
+  `Unibrow update`.
+
+### Changed
+
+- **Copy Install Command** copies the Homebrew command.
+- README, SECURITY, PRIVACY and the architecture notes describe the app as it
+  now installs and connects: Homebrew, Connect, self-update.
+
 ## [0.4.1] - 2026-11-29
 
 ### Fixed

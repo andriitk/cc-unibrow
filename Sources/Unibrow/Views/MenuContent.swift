@@ -71,10 +71,8 @@ struct MenuContent: View {
         if let version = Self.appVersion {
             Text("Unibrow \(version)")
         }
-        Button(model.isCheckingForUpdates ? "Checking for Updates…" : "Check for Updates…") {
-            model.checkForUpdates()
-        }
-        .disabled(model.isCheckingForUpdates || Self.appVersion == nil)
+        Button(updateTitle) { model.checkForUpdates() }
+            .disabled(model.isCheckingForUpdates || model.isUpdating || Self.appVersion == nil)
         Button("Copy Install Command") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(Self.installCommand, forType: .string)
@@ -86,7 +84,12 @@ struct MenuContent: View {
     /// Nil when running unbundled (`swift run`), which has no Info.plist version.
     static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
 
-    static let installCommand = "curl -fsSL https://raw.githubusercontent.com/andriitk/cc-unibrow/main/install.sh | sh"
+    static let installCommand = "brew install --cask andriitk/unibrow/unibrow"
+
+    private var updateTitle: String {
+        if model.isUpdating { return "Updating…" }
+        return model.isCheckingForUpdates ? "Checking for Updates…" : "Check for Updates…"
+    }
 
     private var statusLine: String {
         if model.isPaused { return "Paused" }
