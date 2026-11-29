@@ -212,16 +212,16 @@ final class AppModel: NotchHost {
     /// without the click, and only to the Trash.
     private func adviseAboutOtherCopies() {
         let running = OtherCopies.Copy(
-            path: Bundle.main.bundleURL.standardizedFileURL.path(percentEncoded: false),
+            path: Bundle.main.bundleURL.path(percentEncoded: false),
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         // Only an installed copy speaks up: a build folder is nobody's duplicate.
-        let places = OtherCopies.standardLocations(home: FileManager.default.homeDirectoryForCurrentUser)
-        guard places.contains(where: { $0.path(percentEncoded: false) == running.path }) else { return }
-        let found: [OtherCopies.Copy] = places.compactMap { url in
-            guard let bundle = Bundle(url: url), bundle.bundleIdentifier == AppUpdater.bundleID else { return nil }
+        let places = OtherCopies.standardLocations(
+            home: FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false))
+        guard places.contains(running.path) else { return }
+        let found: [OtherCopies.Copy] = places.compactMap { path in
+            guard let bundle = Bundle(path: path), bundle.bundleIdentifier == AppUpdater.bundleID else { return nil }
             return OtherCopies.Copy(
-                path: url.standardizedFileURL.path(percentEncoded: false),
-                version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
+                path: path, version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         }
         let advice = OtherCopies.advice(running: running, others: found)
         let others: [OtherCopies.Copy] =

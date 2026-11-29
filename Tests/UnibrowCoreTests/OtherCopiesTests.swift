@@ -33,7 +33,18 @@ import Testing
     }
 
     @Test func theStandardLocationsAreTheTwoApplicationsFolders() {
-        let places = OtherCopies.standardLocations(home: URL(filePath: "/Users/a")).map(\.path)
-        #expect(places == ["/Applications/Unibrow.app", "/Users/a/Applications/Unibrow.app"])
+        #expect(
+            OtherCopies.standardLocations(home: "/Users/a/")
+                == ["/Applications/Unibrow.app", "/Users/a/Applications/Unibrow.app"])
+    }
+
+    /// The bug the first run on a real Mac showed: the running bundle's URL ends in a slash, the standard
+    /// location did not, so the app never recognised itself as installed and never asked.
+    @Test func theSameFolderNamedTwoWaysIsOneCopy() {
+        let fromBundle = OtherCopies.Copy(path: "/Applications/Unibrow.app/", version: "0.4.2")
+        #expect(fromBundle.path == "/Applications/Unibrow.app")
+        #expect(OtherCopies.standardLocations(home: "/Users/a").contains(fromBundle.path))
+        #expect(OtherCopies.advice(running: fromBundle, others: [brew, plugin]) == .offerToTrash([plugin]))
+        #expect(OtherCopies.Copy(path: "/Applications/./Unibrow.app//", version: nil).path == "/Applications/Unibrow.app")
     }
 }

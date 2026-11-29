@@ -9,8 +9,11 @@ public enum OtherCopies {
         /// Dotted version, `nil` when the bundle does not say.
         public let version: String?
 
+        /// `path` is kept in one form (no trailing slash, no `.` or `..`), so
+        /// the same folder named two ways is one copy: a bundle's own URL ends
+        /// in a slash, a path typed by hand does not.
         public init(path: String, version: String?) {
-            self.path = path
+            self.path = OtherCopies.normalized(path)
             self.version = version
         }
     }
@@ -25,9 +28,15 @@ public enum OtherCopies {
         case useNewer(Copy)
     }
 
-    /// The folders an installer puts the app in.
-    public static func standardLocations(home: URL) -> [URL] {
-        [URL(filePath: "/Applications/Unibrow.app"), home.appending(path: "Applications/Unibrow.app")]
+    /// The folders an installer puts the app in, as normalized paths.
+    public static func standardLocations(home: String) -> [String] {
+        ["/Applications/Unibrow.app", normalized(home) + "/Applications/Unibrow.app"]
+    }
+
+    public static func normalized(_ path: String) -> String {
+        var result = (path as NSString).standardizingPath
+        while result.count > 1, result.hasSuffix("/") { result.removeLast() }
+        return result
     }
 
     public static func advice(running: Copy, others: [Copy]) -> Advice {
