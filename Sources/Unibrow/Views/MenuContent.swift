@@ -45,6 +45,12 @@ struct MenuContent: View {
 
         Divider()
 
+        // Announced, not here yet: the item only says so.
+        Button("Connect iPhone (Coming Soon)") {}
+            .disabled(true)
+
+        Divider()
+
         Toggle("Pause (ask in Terminal)", isOn: $model.isPaused)
         Toggle("Play Sound", isOn: $model.playsSound)
         Toggle("Show Finished Sessions", isOn: $model.showsFinishedSessions)
