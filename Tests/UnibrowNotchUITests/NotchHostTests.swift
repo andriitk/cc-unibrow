@@ -147,7 +147,7 @@ struct NotchHostTests {
         #expect(ClaudeCodeGlyph.rows.count == 8)
         #expect(ClaudeCodeGlyph.rows.allSatisfy { $0.count == ClaudeCodeGlyph.columns && $0.allSatisfy { "#.".contains($0) } })
         #expect(ClaudeCodeGlyph.columns == 14)
-        // Same cells as Unibrow Pro's PixelArt.glyph (variant E).
+        // The glyph's cells, row by row (variant E).
         #expect(ClaudeCodeGlyph.rows.joined().filter { $0 == "#" }.count == 72)
 
         let renderer = ImageRenderer(content: ClaudeCodeGlyph(cell: 1.5))
