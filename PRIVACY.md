@@ -58,9 +58,7 @@ only. To tell a line it already counted from a new one, the file also holds
 a number derived from each counted line’s id for the last 60 days, nothing
 of the line itself. Delete the file to start the count again.
 
-The app stores only its own settings (macOS user defaults). The retired
-Claude Code plugin, where a copy is still installed, also left a log of its
-app download in `~/Library/Logs/cc-unibrow-bootstrap.log`.
+The app stores only its own settings (macOS user defaults).
 
 ## Files it changes
 
@@ -82,12 +80,6 @@ answer, in its settings. To turn the daily check off:
 `defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`.
 GitHub may log these requests and downloads under
 [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-
-A copy of the retired Claude Code plugin that is still installed makes one
-more kind of request: when the app is missing, or older than the plugin, it
-downloads the app from this project’s GitHub Releases
-(`github.com/andriitk/unibrow/releases`), with no data from your sessions.
-Removing the plugin (see the README) ends that.
 
 ## Contact
 
