@@ -70,8 +70,8 @@ under the top edge) and without either, and on external displays.
 <summary><b>Without Homebrew</b></summary>
 
 Download
-[Unibrow.zip](https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.zip)
-from the latest release, unzip it and move **Unibrow** to your Applications
+[Unibrow.dmg](https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg)
+from the latest release, open it and drag **Unibrow** to the Applications
 folder. Open it and choose **Connect**. It is the same signed and notarized
 app as the Homebrew one, and it updates itself from the menu.
 
