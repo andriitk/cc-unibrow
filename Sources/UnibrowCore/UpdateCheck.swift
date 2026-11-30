@@ -2,9 +2,20 @@ import CryptoKit
 public import Foundation
 
 /// Tells whether a newer Unibrow was released, from GitHub's "latest release"
-/// answer for this repository. Pure: the app does the request, only when the
-/// user asks for it.
+/// answer for this repository. Pure: the app does the request, once a day on
+/// its own (``isAutomaticCheckDue(lastCheck:now:)``) and when the user asks.
 public enum UpdateCheck {
+    /// How often the app looks for a new release on its own.
+    public static let automaticInterval: TimeInterval = 24 * 60 * 60
+
+    /// Whether the once-a-day check should run now: never checked yet, a day
+    /// has passed, or the clock was set back past the last check.
+    public static func isAutomaticCheckDue(lastCheck: Date?, now: Date) -> Bool {
+        guard let lastCheck else { return true }
+        let elapsed = now.timeIntervalSince(lastCheck)
+        return elapsed >= automaticInterval || elapsed < 0
+    }
+
     /// GitHub's public API; no token, nothing about the user is sent.
     public static let latestReleaseURL = URL(string: "https://api.github.com/repos/andriitk/unibrow/releases/latest")!
 

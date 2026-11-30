@@ -14,6 +14,9 @@ final class AppModel: NotchHost {
     private(set) var hookStatus: HookLinker.Status = .relayMissing
     private(set) var pluginStatus: ClaudePlugin.Status = .unknown
     private(set) var isCheckingForUpdates = false
+    /// A newer release found by the daily check or by Check for Updates: the
+    /// menu bar glyph shows an orange dot and the menu offers it.
+    private(set) var availableUpdate: UpdateCheck.Release?
     /// A new version is being downloaded and put in place.
     private(set) var isUpdating = false
     /// The app's own hooks are in Claude Code's settings (connected without the plugin).
@@ -140,6 +143,7 @@ final class AppModel: NotchHost {
     private var peekTask: Task<Void, Never>?
     private var accessibilityObserver: (any NSObjectProtocol)?
     private var accessibilityPollTask: Task<Void, Never>?
+    private var updateCheckTask: Task<Void, Never>?
 
     private enum Keys {
         static let paused = "paused"
@@ -154,6 +158,10 @@ final class AppModel: NotchHost {
         static let offeredPlugin = "offeredPlugin"
         /// The other copies of the app the user was last asked about.
         static let otherCopiesAsked = "otherCopiesAsked"
+        /// When GitHub last answered an update check (daily or from the menu).
+        static let lastUpdateCheck = "lastUpdateCheck"
+        /// Off: only Check for Updates asks GitHub (no menu item; `defaults write`).
+        static let checksForUpdatesAutomatically = "checksForUpdatesAutomatically"
     }
 
     init(server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard) {
@@ -162,6 +170,7 @@ final class AppModel: NotchHost {
         defaults.register(defaults: [
             Keys.playsSound: true,
             Keys.showsFinishedSessions: true,
+            Keys.checksForUpdatesAutomatically: true,
         ])
         isPaused = defaults.bool(forKey: Keys.paused)
         defaults.removeObject(forKey: Keys.removedDenyStopsTurn)
@@ -204,6 +213,7 @@ final class AppModel: NotchHost {
         }
         // Safety net in case the system notification below never arrives:
         // the check is a single cheap syscall.
+        startDailyUpdateCheck()
         accessibilityPollTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(3))
@@ -236,6 +246,7 @@ final class AppModel: NotchHost {
         eventsTask?.cancel()
         sweepTask?.cancel()
         accessibilityPollTask?.cancel()
+        updateCheckTask?.cancel()
         server.stop()
     }
 
@@ -340,29 +351,75 @@ final class AppModel: NotchHost {
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
     }
 
-    /// The menu's "Check for Updates…": asks GitHub for the latest release
-    /// (the only request this app makes on its own, and only on this click).
-    /// A newer one can be installed right there: see `AppUpdater`.
-    func checkForUpdates() {
-        guard !isCheckingForUpdates, let current = Bundle.main.object(
-            forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    private static var currentVersion: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    }
+
+    /// Once a day, quietly: asks GitHub for the latest release and keeps a
+    /// newer one in `availableUpdate`. No alert, no download; an answer that
+    /// does not come is tried again within the hour. Only a bundled app
+    /// checks (`swift run` has no version).
+    private func startDailyUpdateCheck() {
+        guard Self.currentVersion != nil else { return }
+        updateCheckTask = Task { [weak self] in
+            // Let the launch settle first; a check is never urgent.
+            try? await Task.sleep(for: .seconds(15))
+            while !Task.isCancelled {
+                await self?.checkQuietlyIfDue()
+                try? await Task.sleep(for: .seconds(60 * 60))
+            }
+        }
+    }
+
+    private func checkQuietlyIfDue() async {
+        guard defaults.bool(forKey: Keys.checksForUpdatesAutomatically), !isCheckingForUpdates, !isUpdating,
+              UpdateCheck.isAutomaticCheckDue(
+                  lastCheck: defaults.object(forKey: Keys.lastUpdateCheck) as? Date, now: Date())
         else { return }
+        _ = await fetchLatestRelease()
+    }
+
+    /// One request to GitHub. Records the answer: when it came and whether it is newer than this copy.
+    private func fetchLatestRelease() async -> UpdateCheck.Release? {
+        guard let current = Self.currentVersion else { return nil }
         isCheckingForUpdates = true
+        defer { isCheckingForUpdates = false }
+        let release = await AppUpdater.fetch(
+            UpdateCheck.latestReleaseURL, limit: 1_000_000, accept: "application/vnd.github+json"
+        ).flatMap(UpdateCheck.release(fromLatestJSON:))
+        guard let release else { return nil }
+        defaults.set(Date(), forKey: Keys.lastUpdateCheck)
+        if case .newer = UpdateCheck.outcome(current: current, latest: release) {
+            availableUpdate = release
+        } else {
+            availableUpdate = nil
+        }
+        return release
+    }
+
+    /// The menu's "Check for Updates…": asks GitHub for the latest release
+    /// now. A newer one can be installed right there: see `AppUpdater`.
+    func checkForUpdates() {
+        guard !isCheckingForUpdates, let current = Self.currentVersion else { return }
         Task {
-            defer { isCheckingForUpdates = false }
-            let release = await AppUpdater.fetch(
-                UpdateCheck.latestReleaseURL, limit: 1_000_000, accept: "application/vnd.github+json"
-            ).flatMap(UpdateCheck.release(fromLatestJSON:))
-            guard let release else {
+            guard await fetchLatestRelease() != nil else {
                 show("Could not check for updates", "GitHub did not answer. Check your connection and try again.")
                 return
             }
-            guard case .newer = UpdateCheck.outcome(current: current, latest: release) else {
+            guard let release = availableUpdate else {
                 show("Unibrow is up to date", "Version \(current) is the latest release.")
                 return
             }
             await offer(release, current: current)
         }
+    }
+
+    /// The menu's "Update to …", shown once a newer release is known: the
+    /// click is the consent, so it updates without asking again (a copy built
+    /// from source opens the release page instead).
+    func installAvailableUpdate() {
+        guard let release = availableUpdate, !isUpdating else { return }
+        Task { await install(release) }
     }
 
     private func offer(_ release: UpdateCheck.Release, current: String) async {
@@ -376,7 +433,11 @@ final class AppModel: NotchHost {
         alert.addButton(withTitle: "Later")
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        guard canUpdateItself else {
+        await install(release)
+    }
+
+    private func install(_ release: UpdateCheck.Release) async {
+        guard AppUpdater.ownTeam() != nil else {
             NSWorkspace.shared.open(release.page)
             return
         }
