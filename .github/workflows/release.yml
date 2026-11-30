@@ -2,9 +2,9 @@ name: Release
 
 # Merging a pull request that changes VERSION releases that version: this
 # builds a universal Unibrow.app, tags the merge commit v<VERSION> and attaches
-# the app to the GitHub release, where the plugin downloads it from. Nobody
-# pushes release tags by hand. Run it manually to rebuild the assets of the
-# current VERSION.
+# the app to the GitHub release, where Homebrew, the app's own updater and
+# the README's download link get it from. Nobody pushes release tags by hand.
+# Run it manually to rebuild the assets of the current VERSION.
 on:
   push:
     branches: [main]
@@ -32,8 +32,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(cat VERSION)
-          grep -q "\"version\": \"$version\"" plugin/.claude-plugin/plugin.json \
-            || { echo "plugin.json version does not match VERSION $version"; exit 1; }
           grep -q "^## \[$version\]" CHANGELOG.md \
             || { echo "CHANGELOG.md has no section for $version"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
@@ -50,7 +48,7 @@ jobs:
       # With the Developer ID secrets set (docs/RELEASING.md) the app is signed
       # with that certificate and notarized, which a Homebrew or browser
       # download needs to pass Gatekeeper. Without them the build is ad-hoc
-      # signed, as before: fine for the plugin's own download, not for a cask.
+      # signed: fine for a fork's own use, not for a cask or the updater.
       - name: Import the Developer ID certificate
         id: signing
         env:

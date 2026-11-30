@@ -12,7 +12,7 @@ import UnibrowNotchUI
 @MainActor
 @Observable
 final class NotchInbox {
-    /// Requests older than this are dropped from the notch. Matches the hook timeout in the plugin, after which Claude
+    /// Requests older than this are dropped from the notch. Matches the timeout of the `PermissionRequest` hook, after which Claude
     /// Code stops waiting anyway.
     static let maxRequestAge: TimeInterval = 60 * 60
 

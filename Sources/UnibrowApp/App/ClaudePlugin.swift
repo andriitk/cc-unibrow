@@ -1,9 +1,11 @@
 import Foundation
 import os
 
-/// Tells through the `claude` CLI whether the Claude Code plugin is installed:
-/// then its hooks already reach the app, and the app does not add its own
-/// (`ClaudeHooks`).
+/// Tells through the `claude` CLI whether a copy of the retired Claude Code
+/// plugin is still installed. The plugin is no longer distributed, but an
+/// installed copy keeps delivering hooks from Claude Code's cache: then its
+/// hooks already reach the app, and the app does not add its own
+/// (`ClaudeHooks`), so no request arrives twice.
 ///
 /// The CLI is run through the user's login shell: a GUI app does not inherit
 /// the PATH where `claude` lives (Homebrew, npm, ~/.local/bin…).

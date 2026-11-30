@@ -1,28 +1,27 @@
 # Architecture
 
-Unibrow has three parts: a Claude Code **plugin** that registers hooks, a tiny
-**relay** that each hook runs, and the **app** that draws the notch.
+Unibrow has three parts: the **hooks** the app writes into Claude Code's
+settings, a tiny **relay** that each hook runs, and the **app** that draws the
+notch.
 
 ```
- Claude Code session ──PermissionRequest──▶ plugin shim ─▶ unibrow-hook ──┐
- Claude Code session ──Elicitation────────▶ plugin shim ─▶ unibrow-hook ──┤  Unix socket
- Claude Code session ──PostToolUse/Stop…──▶ plugin shim ─▶ unibrow-hook ──┤  ~/Library/Application Support/cc-unibrow/unibrow.sock
-                                                                            ▼
-                                                              Unibrow.app (notch + menu bar)
+ Claude Code session ──PermissionRequest──▶ unibrow-hook ──┐
+ Claude Code session ──Elicitation────────▶ unibrow-hook ──┤  Unix socket
+ Claude Code session ──PostToolUse/Stop…──▶ unibrow-hook ──┤  ~/Library/Application Support/cc-unibrow/unibrow.sock
+                                                            ▼
+                                              Unibrow.app (notch + menu bar)
 ```
 
 ## Components
 
 | Path | Role |
 |---|---|
-| `plugin/` | The Claude Code plugin: `hooks/hooks.json` and `scripts/unibrow-hook`, a POSIX shell shim. The shim execs the relay that the app links on launch, so the plugin never needs to know where the app is installed. Without the app it is a no-op (and says so once per session). |
 | `Sources/UnibrowHook` | `unibrow-hook`, the relay. Reads the hook JSON from stdin, adds session details (git branch, repository root, process ancestry, and for a risky Bash request an impact note), sends it to the app, and for a permission request waits for the decision and prints it in Claude Code's format. |
 | `Sources/UnibrowCore` | Everything worth testing, with no UI: wire protocol, hook payloads and output, the pending-request queue, update and finished notices (with the background work a `Stop` reports), running subagents, tool summaries, risky-command recognition and impact notes, questions, window-title matching, git and process lookups. |
 | `Sources/UnibrowNotchUI` | The notch's SwiftUI views: the island, request cards, question and MCP forms, alerts, update and finished notices, the Claude Code glyph. A library with no app code: it reads and acts only through `NotchHost` (below). |
-| `Sources/UnibrowApp` | The app as a library: socket server, `NotchInbox` (every way a request or notice ends), `AppModel` (the `NotchHost`), notch panel, menu bar, window focus, plugin and relay setup, and the `AppExtension` seam (below). |
+| `Sources/UnibrowApp` | The app as a library: socket server, `NotchInbox` (every way a request or notice ends), `AppModel` (the `NotchHost`), notch panel, menu bar, window focus, connecting to Claude Code (`ClaudeHooks`), the relay link (`HookLinker`), and the `AppExtension` seam (below). |
 | `Sources/Unibrow` | The executable: starts `UnibrowApp` with no extension and its drawings (`Art`). |
-| `.claude-plugin/marketplace.json` | Makes the repository itself a plugin marketplace. |
-| `install.sh`, `scripts/` | Installer, app bundling, icon rendering, demo requests. |
+| `install.sh`, `scripts/` | Build-from-source installer, app bundling, the Homebrew cask generator, demo requests. |
 
 ## Hooks
 
@@ -37,30 +36,36 @@ Unibrow has three parts: a Claude Code **plugin** that registers hooks, a tiny
 | `UserPromptSubmit`, `SessionEnd` | async | The session moved on: drop its cards, alert and “finished” notice. |
 | `Stop` | async | The turn ended: drop leftover cards, show an “update” notice while background work still runs, else a “finished” one (below). |
 | `SubagentStart`, `SubagentStop` | async | Passed through with `agent_id` and `agent_type` (wire version 2). Counts running subagents per session (below). |
-| `SessionStart` | sync, 5 s | Installs a missing app, or updates one older than the plugin (below), unless a compatible host app provides the socket. |
 
-## Connecting without the plugin
+## Connecting to Claude Code
 
-The plugin is one way to bring the hooks; the app is the other. **Connect**
-(the first-launch offer, the menu, or `Unibrow connect`) adds the same events
-as entries of the user settings, `~/.claude/settings.json` or the folder
-`CLAUDE_CONFIG_DIR` names. `SessionStart` is left out: it only serves the
-plugin's bootstrap. Each entry runs the relay through its stable link and
-exits 0 after reading its input when the link is gone, so entries left behind
-by a removed app never break a session.
+The app brings its own hooks. **Connect** (the first-launch offer, the menu,
+or `Unibrow connect`) adds the events above as entries of the user settings,
+`~/.claude/settings.json` or the folder `CLAUDE_CONFIG_DIR` names. Each entry
+runs the relay through its stable link,
+`~/Library/Application Support/cc-unibrow/bin/unibrow-hook`, which the app
+points at the relay inside its bundle on every launch (`HookLinker`), so the
+app can live anywhere. When the link is gone the entry reads its input to the
+end and exits 0, so entries left behind by a removed app never break a
+session.
 
-`HookSettings` (UnibrowCore) is the pure transform: it recognises its own
-entries by the relay path, so connecting twice changes nothing and
-disconnecting removes exactly them; a test keeps its list in step with
-`plugin/hooks/hooks.json`. `ClaudeHooks` does the file work: only a file that
+`HookSettings` (UnibrowCore) is the pure transform and the only list of the
+hooks (a test pins it): it recognises its own entries by the relay path, so
+connecting twice changes nothing and disconnecting removes exactly them.
+`ClaudeHooks` does the file work: only a file that
 parses is rewritten, and only when its JSON changes; the first rewrite keeps
 a copy (`settings.json.before-unibrow`); the copy and the new file are created
 with the original's permissions and renamed into place; a symlinked file stays
 a symlink. No function that names the file has a default argument: only the
 app passes the real path.
 
-With the plugin installed the app adds nothing, and removes its own entries
-if both are present, so a request never arrives twice.
+**The retired plugin.** Unibrow used to come as a Claude Code plugin
+(`cc-unibrow`) that registered the same hooks. It is no longer in this
+repository, but a copy someone installed keeps delivering hooks from Claude
+Code's cache. The app looks for it (`ClaudePlugin`, through
+`claude plugin list --json`): while it is installed the app adds nothing, and
+removes its own entries if both are present, so a request never arrives
+twice; Uninstall says how to remove it.
 
 ## Self-update
 
@@ -76,85 +81,14 @@ signed the running app, and `spctl` accepts it. Then it starts the new app
 and quits. A copy without a Developer ID signature refuses to update itself.
 The Homebrew cask declares `auto_updates true` for this reason.
 
-## App install and updates (bootstrap)
-
-On `SessionStart` the shim compares the plugin's version with the app it can
-find. With no app, it starts `plugin/scripts/unibrow-bootstrap <version>`; with an
-app older than the plugin (found through the relay link, which points into the
-bundle), it starts `unibrow-bootstrap <version> --update <app>`. Both run
-detached from the hook (new session via `setsid`, output to
-`~/Library/Logs/cc-unibrow-bootstrap.log`), so the hook returns immediately.
-
-The bootstrap downloads `Unibrow.zip` for exactly that version from GitHub
-Releases and installs it only if the SHA-256 published next to it, the code
-signature, the bundle ID and the version all match. A first install never
-writes over an existing app. An update only replaces a bundle with Unibrow's
-bundle ID and a lower version: it quits that copy if it runs (prompts waiting
-in the notch fall back to the terminal), swaps the bundles, puts the old one
-back if the copy fails, clears Unibrow's Accessibility entry (macOS ties it to
-the old ad-hoc build) and starts the new app if the old one was running. A
-lock directory keeps concurrent sessions from racing; a failure marker stops
-retries (and repeated announcements) for an hour. A release that answers 404
-is not a failure: it means the release is still being built, so the bootstrap
-keeps the current app, sets no marker and tries again at the next session.
-`UNIBROW_NO_AUTO_UPDATE` and `UNIBROW_NO_AUTO_INSTALL` opt out.
-
-## Compatible host apps
-
-Another app may serve the Unibrow socket instead of `Unibrow.app`: a
-*compatible host app* that speaks the wire protocol below and links the relay
-path itself. The plugin then must not install, update or start `Unibrow.app`
-on top of it. A host app announces itself with a marker file:
-
-```
-~/Library/Application Support/cc-unibrow/host.json
-{"version": 1, "appPath": "/Applications/Example.app", "bundleID": "com.example.host"}
-```
-
-| Field | Meaning |
-|---|---|
-| `version` | Marker format, `1`. Readers ignore fields they do not know. |
-| `appPath` | Absolute path of the host app's bundle, ending in `.app`. |
-| `bundleID` | The `CFBundleIdentifier` of that bundle. |
-
-`plugin/scripts/unibrow-host` decides whether the marker counts. It counts only if
-all of this holds; otherwise it is ignored as if it were absent:
-
-- `host.json` is a regular file (not a symlink) owned by the user, at most
-  4 KB, valid JSON with both `appPath` and `bundleID` strings;
-- `cc-unibrow/` is a directory (not a symlink) owned by the user, and neither
-  it nor the marker is writable by group or others (`0700` and `0600`
-  recommended);
-- `appPath` is absolute, ends in `.app` and exists, and its `Info.plist` has
-  exactly `bundleID`;
-- `bundleID` is not Unibrow's own (`dev.andriitk.unibrow`), so a marker can
-  never be used to stop Unibrow's updates.
-
-While the marker counts, the `SessionStart` shim exits silently (no install,
-no update, no message), and `unibrow-bootstrap` exits 0 without a failure
-marker; it checks once at start and again right before it writes anything.
-The marker is not signed: anything that can write it already runs as the
-user. Nothing in Unibrow writes or deletes it.
-
-**Uninstall path.** Deleting the host app is enough. Its marker then names an
-app that is gone, so it no longer counts, and the next `SessionStart`
-installs `Unibrow.app` again (or says how, with `UNIBROW_NO_AUTO_INSTALL`).
-A host app may delete its marker when it is uninstalled, but does not have
-to. `scripts/test-host-marker.sh` (run in CI, in a throwaway `HOME`) covers
-valid, stale, mismatched and forged markers.
-
-Host app duties: write the marker atomically (temp file, then rename) with
-mode `0600`; create `cc-unibrow/` with mode `0700` if missing; serve the
-socket under the rules of [Safety guarantees](#safety-guarantees) (peer UID
-check, fail open); and accept every wire version from 1 to its own.
+## Releases
 
 Releases come from `main`. Merging a pull request that changes `VERSION` runs
-the release workflow: it checks that `VERSION`, `plugin.json` and the
-`CHANGELOG.md` section agree, tests, builds the universal app, tags the
-merge commit `v<VERSION>` and attaches the app to the release. CI runs the
-same version checks on every pull request. The plugin reaches users from
-`main` a few minutes before its app is attached; the 404 rule above covers
-that gap.
+the release workflow: it checks that `VERSION` has a `CHANGELOG.md` section,
+tests, builds the universal app, tags the merge commit `v<VERSION>`, attaches
+the app to the release and updates the Homebrew cask
+([RELEASING.md](RELEASING.md)). CI runs the same version check on every pull
+request.
 
 ## Wire protocol
 
@@ -196,8 +130,8 @@ anything else or on an event it does not know, so the relay prints nothing
 and Claude Code asks in the terminal. Bump the version when a message can
 carry something an older reader would not understand; new optional fields
 that an older reader may safely ignore do not need a bump. `impact` is such a
-field: `JSONDecoder` ignores keys a reader does not know, so an older app or
-host app shows the card without it, and a newer app decodes it with `try?`,
+field: `JSONDecoder` ignores keys a reader does not know, so an older app
+shows the card without it, and a newer app decodes it with `try?`,
 so a malformed note drops the note, never the request.
 
 ## Requests decided elsewhere
@@ -379,8 +313,8 @@ Code shows its own dialog. Ending before the timeout keeps it a clean "no
 decision" rather than a hook Claude Code had to cut off. The card shows a
 countdown ("Moves to Terminal in 1:42", orange in the last 20 s), and the
 socket closing at the deadline drops it; the app also drops it two seconds
-after the deadline in case the relay did not. A test checks that `hooks.json`
-and the constants agree. Permission requests keep the one-hour timeout: the
+after the deadline in case the relay did not. A test checks that the hook the app
+writes and the constants agree. Permission requests keep the one-hour timeout: the
 terminal shows its own prompt alongside the card.
 
 ## Updates and finished notices
@@ -486,13 +420,14 @@ read-only impact lookups run there too.
 Unibrow's, and a mod can decide a tool call before any `PermissionRequest`
 hook runs; see [SECURITY.md](../SECURITY.md#other-hooks-plugins-and-mods).
 
-## Claude Code 2.1.299: plugin hooks fail closed
+## Claude Code 2.1.299: hooks that fail closed
 
 Claude Code 2.1.299 changed "actions a plugin hook can block to be refused,
 not let through, when the hook cannot be handed them or cannot hand back its
 answer; a tool that already ran has its result withheld". This note is an
-analysis made on 2.1.296; two changes followed from it (the shim drains
-stdin, and elicitations end before their hook timeout).
+analysis made on 2.1.296; two changes followed from it (a hook without the
+app reads its input to the end, and elicitations end before their hook
+timeout).
 
 **Why Unibrow's fail-open is not "let through".** When the app is absent,
 paused or broken, the relay exits 0 with no output. For `PermissionRequest`
@@ -503,26 +438,25 @@ an unwanted approval. The worst case is the opposite: something gets refused.
 
 **What the change most likely covers.** The surrounding 2.1.299 entries are
 about the plugin hooks worker (JavaScript mods, `next()`, `.catch`). Unibrow
-uses plain command hooks from `hooks.json`, whose contract in the hooks
+uses plain command hooks, whose contract in the hooks
 reference is unchanged. If the rule also reaches command hooks, these are the
 paths that could change from "ask in the terminal" to "refused":
 
-- **Stdin not read** (fixed). Without the app, the shim used to exit for
-  every event but `SessionStart` without reading stdin; a failed write
-  (EPIPE) could count as "could not hand the hook its input" and refuse a
-  permission request or elicitation. The shim now reads its input to the end
-  (`cat >/dev/null`) on every path that does not exec the relay, and the
-  relay always did. `scripts/test-shim.sh` (run in CI) pipes 4 MB into the
-  shim without the app for each event and fails if the writer gets SIGPIPE
-  or the shim prints anything.
+- **Stdin not read** (fixed). A hook that exits without reading stdin can
+  make Claude Code's write fail (EPIPE), which could count as "could not hand
+  the hook its input" and refuse a permission request or elicitation. The
+  hook command reads its input to the end (`cat >/dev/null`) whenever the
+  relay link is missing, and the relay always reads it. `HookSettingsTests`
+  runs the real command without the app and expects exit 0 and no output.
 - **Timeout.** A timed-out hook "cannot hand back its answer": the request
   might be denied or declined instead of falling back to the terminal. An
   elicitation's relay now ends on its own at 110 s, before the 120 s hook
   timeout. A permission request still waits until Claude Code's one-hour
   timeout if nobody answers; there the terminal prompt is visible the whole
   time, so this needs an unanswered prompt for an hour.
-- **Crash or kill.** A relay killed by a signal, or a shim that cannot exec
-  the relay (exit 126/127), is a failed hook rather than "no output".
+- **Crash or kill.** A relay killed by a signal, or a hook command that
+  cannot exec the relay (exit 126/127), is a failed hook rather than "no
+  output".
 - **Async hooks** (`PostToolUse`, `PostToolUseFailure`, `PermissionDenied`,
   `Stop`, `StopFailure`, `Notification`, `UserPromptSubmit`, `SessionEnd`)
   cannot block, so they should be unaffected. "A tool that already ran has
@@ -532,7 +466,7 @@ paths that could change from "ask in the terminal" to "refused":
 **What to test before moving to 2.1.299 or later** (with `claude --debug`
 and the hook log):
 
-1. App quit, plugin enabled: a Bash permission prompt and an MCP elicitation
+1. App quit, hooks connected: a Bash permission prompt and an MCP elicitation
    still show the normal terminal prompt and dialog (not a denial), with and
    without the relay link present.
 2. App paused: same.
@@ -542,7 +476,7 @@ and the hook log):
    extra denial.
 4. Kill the waiting relay (`pkill -f unibrow-hook`): what Claude Code does
    now (prompt, or deny).
-5. A short hook timeout (edit `timeout` in a local copy of `hooks.json`):
+5. A short hook timeout (edit the hook's `timeout` in a test settings file):
    prompt or deny/decline after the timeout.
 6. Tools still return their results with the async `PostToolUse` hooks on,
    including large outputs.

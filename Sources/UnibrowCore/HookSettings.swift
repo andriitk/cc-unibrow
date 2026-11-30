@@ -2,7 +2,7 @@ public import Foundation
 
 /// Unibrow's hooks as entries of Claude Code's user settings
 /// (`~/.claude/settings.json`, key `hooks`): what the app writes when it
-/// connects Claude Code itself, without the plugin.
+/// connects Claude Code (Connect).
 ///
 /// Pure transforms of the file's bytes. Everything that is not ours is kept
 /// as it is; ours are recognised by the relay path in their command, so
@@ -15,9 +15,8 @@ public enum HookSettings {
         public let matcher: String?
     }
 
-    /// The events the relay handles, as in `plugin/hooks/hooks.json` (a test
-    /// keeps the two in step). `SessionStart` is the plugin's alone: it only
-    /// installs and updates the app there.
+    /// The events the relay handles, with the timeout, mode and matcher each
+    /// hook is registered with. The only source of this list (a test pins it).
     public static let hooks: [Hook] = [
         Hook(event: "PermissionRequest", timeout: 3600, isAsync: false, matcher: nil),
         Hook(event: "Elicitation", timeout: 120, isAsync: false, matcher: nil),

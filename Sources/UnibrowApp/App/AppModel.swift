@@ -23,7 +23,7 @@ final class AppModel: NotchHost {
     private(set) var availableUpdate: UpdateCheck.Release?
     /// A new version is being downloaded and put in place.
     private(set) var isUpdating = false
-    /// The app's own hooks are in Claude Code's settings (connected without the plugin).
+    /// The app's own hooks are in Claude Code's settings (Connect).
     private(set) var hooksConnected = false
     /// Why the last connect or disconnect did not work; shown in the menu.
     private(set) var connectionProblem: String?
@@ -35,7 +35,8 @@ final class AppModel: NotchHost {
             home: FileManager.default.homeDirectoryForCurrentUser, environment: ProcessInfo.processInfo.environment)
     }
 
-    /// Hooks reach the app one way or the other.
+    /// Hooks reach the app: its own, or those of a copy of the retired plugin
+    /// that is still installed.
     var isConnectedToClaude: Bool { hooksConnected || pluginStatus == .installed }
 
     /// Sessions that finished their turn: an FYI, nothing waits for the user.
@@ -206,7 +207,8 @@ final class AppModel: NotchHost {
         refreshActivity()
         Task {
             pluginStatus = await ClaudePlugin.status()
-            // Both would send every request twice: the plugin, already there, wins.
+            // Both would send every request twice: a copy of the retired plugin that
+            // is still installed, already there, wins.
             if pluginStatus == .installed, hooksConnected { disconnectClaude() }
             offerConnectionOnce()
         }
@@ -300,8 +302,8 @@ final class AppModel: NotchHost {
         if alert.runModal() == .alertFirstButtonReturn { connectClaude() }
     }
 
-    /// Two installers, two folders: the plugin puts the app in
-    /// `~/Applications`, Homebrew in `/Applications`. With both on one Mac the
+    /// Two installers, two folders: the retired plugin put the app in
+    /// `~/Applications`, Homebrew puts it in `/Applications`. With both on one Mac the
     /// user is asked once (per set of copies) to keep one. Nothing is removed
     /// without the click, and only to the Trash.
     private func adviseAboutOtherCopies() {
@@ -494,7 +496,8 @@ final class AppModel: NotchHost {
         alert.runModal()
     }
 
-    /// Any hook event proves the plugin works, even if the CLI check could not tell.
+    /// Without the app's own hooks, any hook event proves a copy of the retired
+    /// plugin still works, even if the CLI check could not tell.
     private func notePluginWorks() {
         if !hooksConnected, pluginStatus != .installed { pluginStatus = .installed }
     }

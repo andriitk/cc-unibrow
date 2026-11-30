@@ -22,6 +22,12 @@ All notable changes to this project are documented here. The format follows
   the README says how to move over. `install.sh` builds and installs only the
   app.
 
+### Removed
+
+- The plugin's files are no longer in the repository. A copy that is already
+  installed keeps working, but it can no longer be installed or updated from
+  here.
+
 ## [0.4.6] - 2026-11-30
 
 ### Changed

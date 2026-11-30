@@ -29,7 +29,8 @@ body:
       label: How is Unibrow set up?
       options:
         - Homebrew, connected from the app
-        - Claude Code plugin
+        - Downloaded from Releases, connected from the app
+        - The retired Claude Code plugin is still installed
         - Built from source
         - Not sure
     validations:

@@ -28,8 +28,7 @@ public import Foundation
 /// version: `impact` (a Bash `PermissionRequest` only) is one. So is the
 /// event `PostToolBatch`: it is only a hint, and an app that does not know it
 /// drops the message, which changes nothing (the relay and the app come from
-/// one build; a newer plugin only makes an older relay see an event name it
-/// ignores).
+/// one build).
 ///
 /// A message without `version` is read as version 1. A receiver accepts every
 /// version in `supportedVersions` and drops anything newer (the relay then

@@ -22,26 +22,13 @@ jobs:
         run: swift test
       - name: Build app bundle
         run: scripts/build-app.sh
-      - name: Validate plugin
-        run: |
-          python3 -m json.tool plugin/hooks/hooks.json > /dev/null
-          python3 -m json.tool plugin/.claude-plugin/plugin.json > /dev/null
-          python3 -m json.tool .claude-plugin/marketplace.json > /dev/null
       # Merging a VERSION change releases it, so catch a broken release here,
       # before the merge, not in the release workflow after it.
       - name: Check versions
         run: |
           version=$(cat VERSION)
-          grep -q "\"version\": \"$version\"" plugin/.claude-plugin/plugin.json \
-            || { echo "plugin.json version does not match VERSION $version"; exit 1; }
           grep -q "^## \[$version\]" CHANGELOG.md \
             || { echo "CHANGELOG.md has no section for $version"; exit 1; }
-      - name: Bootstrap waits for an unpublished release
-        run: sh scripts/test-bootstrap.sh
-      - name: Hook shim reads its input without the app
-        run: sh scripts/test-shim.sh
-      - name: Bootstrap and shim defer to a compatible host app
-        run: sh scripts/test-host-marker.sh
       - name: Test the disk image
         run: sh scripts/test-make-dmg.sh
       - name: Test the cask generator

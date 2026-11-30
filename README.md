@@ -392,7 +392,9 @@ claude plugin marketplace remove cc-unibrow
 ```
 
 Then quit and open Unibrow again, choose **Connect** in the menu and start a
-new Claude Code session. The app the plugin installed stays where it is and
+new Claude Code session. Sessions that were already open keep the plugin until
+they end, so restart them too: until then each of their prompts shows up
+twice. The app the plugin installed stays where it is and
 updates itself from the menu, as described above.
 
 </details>

@@ -18,21 +18,45 @@ import Testing
         }
         """.utf8)
 
-    @Test func theSwiftListMatchesThePluginsHooksFile() throws {
-        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appending(path: "plugin/hooks/hooks.json")
-        let plugin = try #require(try object(Data(contentsOf: file))["hooks"] as? [String: [[String: Any]]])
-        var expected: [HookSettings.Hook] = []
-        for (event, groups) in plugin where event != "SessionStart" {
-            for group in groups {
-                let entry = try #require((group["hooks"] as? [[String: Any]])?.first)
-                expected.append(HookSettings.Hook(
-                    event: event, timeout: try #require(entry["timeout"] as? Int),
-                    isAsync: entry["async"] as? Bool ?? false, matcher: group["matcher"] as? String))
-            }
+    /// The list is the contract with Claude Code and with every Mac already
+    /// connected: an event, timeout, mode or matcher changes only on purpose,
+    /// here and in `HookSettings.hooks` together.
+    @Test func theHookListIsPinned() throws {
+        // event, timeout in seconds, async, matcher
+        let pinned: [(String, Int, Bool, String?)] = [
+            ("PermissionRequest", 3600, false, nil),
+            ("Elicitation", 120, false, nil),
+            ("PostToolUse", 5, true, nil),
+            ("PostToolUseFailure", 5, true, nil),
+            ("PermissionDenied", 5, true, nil),
+            ("PostToolBatch", 5, true, nil),
+            ("UserPromptSubmit", 5, true, nil),
+            ("Stop", 5, true, nil),
+            ("StopFailure", 5, true, nil),
+            ("Notification", 5, true, "agent_needs_input"),
+            ("SubagentStart", 5, true, nil),
+            ("SubagentStop", 5, true, nil),
+            ("SessionEnd", 5, true, nil),
+        ]
+        let expected = pinned.map { HookSettings.Hook(event: $0.0, timeout: $0.1, isAsync: $0.2, matcher: $0.3) }
+        #expect(HookSettings.hooks == expected)
+        #expect(Set(HookSettings.hooks.map(\.event)) == Set(HookEvent.allCases.map(\.rawValue)))
+
+        // What is written to the settings file says the same, entry by entry.
+        let written = try #require(
+            try object(HookSettings.installing(into: nil))["hooks"] as? [String: [[String: Any]]])
+        #expect(written.count == pinned.count)
+        for (event, timeout, isAsync, matcher) in pinned {
+            let groups = try #require(written[event])
+            #expect(groups.count == 1, "\(event)")
+            let entries = try #require(groups[0]["hooks"] as? [[String: Any]])
+            #expect(entries.count == 1, "\(event)")
+            #expect(entries[0]["type"] as? String == "command", "\(event)")
+            #expect(entries[0]["command"] as? String == HookSettings.command(for: event), "\(event)")
+            #expect(entries[0]["timeout"] as? Int == timeout, "\(event)")
+            #expect(entries[0]["async"] as? Bool == (isAsync ? true : nil), "\(event)")
+            #expect(groups[0]["matcher"] as? String == matcher, "\(event)")
         }
-        let sort: (HookSettings.Hook, HookSettings.Hook) -> Bool = { $0.event < $1.event }
-        #expect(HookSettings.hooks.sorted(by: sort) == expected.sorted(by: sort))
     }
 
     @Test func installingIntoNothingWritesOnlyOurHooks() throws {
@@ -99,6 +123,31 @@ import Testing
         process.standardError = output
         try process.run()
         input.fileHandleForWriting.write(Data(#"{"tool_name":"Bash"}"#.utf8))
+        try input.fileHandleForWriting.close()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0)
+        #expect(output.fileHandleForReading.readDataToEndOfFile().isEmpty)
+    }
+
+    /// Claude Code 2.1.299+ refuses an action when it cannot hand a hook its whole input, so the command must read
+    /// its input to the end even when there is no app to pass it to. 4 MB is far more than a pipe holds: a command
+    /// that exited without reading would break the pipe under the writer.
+    @Test func withoutTheAppTheCommandStillReadsItsWholeInput() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "hooksettings-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        // A broken pipe must be an error of the write below, not the end of the test run.
+        signal(SIGPIPE, SIG_IGN)
+        let process = Process()
+        process.executableURL = URL(filePath: "/bin/sh")
+        process.arguments = ["-c", HookSettings.command(for: "PostToolUse")]
+        process.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin"]
+        let input = Pipe(), output = Pipe()
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = output
+        try process.run()
+        try input.fileHandleForWriting.write(contentsOf: Data(repeating: UInt8(ascii: "x"), count: 4_000_000))
         try input.fileHandleForWriting.close()
         process.waitUntilExit()
         #expect(process.terminationStatus == 0)

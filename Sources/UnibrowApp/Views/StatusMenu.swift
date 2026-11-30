@@ -207,7 +207,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         /// How the app is connected to Claude Code, as far as the menu cares.
         enum Claude: Equatable {
-            /// Connected by the plugin, or not known yet: nothing to offer.
+            /// Connected by a still-installed copy of the retired plugin, or not
+            /// known yet: nothing to offer.
             case nothingToOffer
             /// The app's own hooks are in Claude Code's settings.
             case connectedByApp
