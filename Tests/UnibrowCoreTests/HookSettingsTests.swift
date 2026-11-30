@@ -128,4 +128,29 @@ import Testing
         #expect(process.terminationStatus == 0)
         #expect(output.fileHandleForReading.readDataToEndOfFile().isEmpty)
     }
+
+    /// Claude Code 2.1.299+ refuses an action when it cannot hand a hook its whole input, so the command must read
+    /// its input to the end even when there is no app to pass it to. 4 MB is far more than a pipe holds: a command
+    /// that exited without reading would break the pipe under the writer.
+    @Test func withoutTheAppTheCommandStillReadsItsWholeInput() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "hooksettings-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        // A broken pipe must be an error of the write below, not the end of the test run.
+        signal(SIGPIPE, SIG_IGN)
+        let process = Process()
+        process.executableURL = URL(filePath: "/bin/sh")
+        process.arguments = ["-c", HookSettings.command(for: "PostToolUse")]
+        process.environment = ["HOME": home.path, "PATH": "/usr/bin:/bin"]
+        let input = Pipe(), output = Pipe()
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = output
+        try process.run()
+        try input.fileHandleForWriting.write(contentsOf: Data(repeating: UInt8(ascii: "x"), count: 4_000_000))
+        try input.fileHandleForWriting.close()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0)
+        #expect(output.fileHandleForReading.readDataToEndOfFile().isEmpty)
+    }
 }

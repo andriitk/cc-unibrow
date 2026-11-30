@@ -15,9 +15,10 @@ instead. You will get a reply within a few days.
   Code shows its normal prompt. Unibrow never approves anything on its own.
 - **Local only.** Nothing about your sessions leaves your Mac. The socket is in
   a `0700` directory with mode `0600`, and the app checks that connections
-  come from the same user. The app goes online only when you choose **Check
-  for Updates…**: one request to GitHub for the latest release and, if you
-  choose **Update Now**, the download of that release.
+  come from the same user. The app goes online only for updates: once a day,
+  and when you choose **Check for Updates…**, one request to GitHub for the
+  latest release and, if you choose **Update Now**, the download of that
+  release. The daily check can be turned off (see the README).
 - **Updates are checked, not trusted.** A downloaded update replaces the app
   only if it matches the checksum published with the release, is Unibrow in
   exactly the announced version, is signed with a Developer ID certificate of
