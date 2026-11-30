@@ -19,7 +19,8 @@ Unibrow has three parts: a Claude Code **plugin** that registers hooks, a tiny
 | `Sources/UnibrowHook` | `unibrow-hook`, the relay. Reads the hook JSON from stdin, adds session details (git branch, repository root, process ancestry, and for a risky Bash request an impact note), sends it to the app, and for a permission request waits for the decision and prints it in Claude Code's format. |
 | `Sources/UnibrowCore` | Everything worth testing, with no UI: wire protocol, hook payloads and output, the pending-request queue, update and finished notices (with the background work a `Stop` reports), running subagents, tool summaries, risky-command recognition and impact notes, questions, window-title matching, git and process lookups. |
 | `Sources/UnibrowNotchUI` | The notch's SwiftUI views: the island, request cards, question and MCP forms, alerts, update and finished notices, the Claude Code glyph. A library with no app code: it reads and acts only through `NotchHost` (below). |
-| `Sources/Unibrow` | The app: socket server, `AppModel` (the `NotchHost`), notch panel, menu bar, window focus, plugin and relay setup. Kept thin. |
+| `Sources/UnibrowApp` | The app as a library: socket server, `NotchInbox` (every way a request or notice ends), `AppModel` (the `NotchHost`), notch panel, menu bar, window focus, plugin and relay setup, and the `AppExtension` seam (below). |
+| `Sources/Unibrow` | The executable: starts `UnibrowApp` with no extension and its drawings (`Art`). |
 | `.claude-plugin/marketplace.json` | Makes the repository itself a plugin marketplace. |
 | `install.sh`, `scripts/` | Installer, app bundling, icon rendering, demo requests. |
 
@@ -624,6 +625,34 @@ the menu bar and everything that talks to the socket stay in the app: a
 host brings its own. Inside the library, `CardKind` picks a request's card
 and `CardActions` binds its buttons to the host; `UnibrowNotchUITests`
 covers both.
+
+## App library and extensions
+
+`UnibrowApp` is a library product too: `UnibrowLaunch.main(artwork:extension:)`
+starts the whole app. The executable in this repository passes its drawings
+and no extension. A build that embeds the app may pass an `AppExtension`; it
+can change only what the protocol lists:
+
+| Member | What it changes |
+|---|---|
+| `menuSection`, `perform(_:)` | The menu's first section (`MenuSection.comingSoon` without an extension), as plain `MenuEntry` values. |
+| `decorate(glyph:)` | The menu bar glyph, drawn over the app's own. |
+| `buildNote` | A line under the version in the menu. |
+| `installsUpdates` | Whether Update Now may replace this copy (the check and its dot stay). |
+| `mirror` | A `NotchMirror` (below). |
+| `start()`, `stop()`, `uninstall()` | Lifecycle: quitting waits for `stop()`; Uninstall stops when `uninstall()` reports a problem. |
+
+A `NotchMirror` is told about every request (`opened`, with a `deliver`
+closure) and how it ended without the mirror (`closed`, with a
+`MirrorClose`), and about notices (`recorded`, `retired`, `retiredAll`). Its
+answer counts only when it is first: `NotchInbox` takes a request off the
+list in one place, so the notch, the hook going away, the tool ending and
+the mirror can never all answer. Through `NotchMirrorEndpoint` the mirror may
+show a request with no hook behind it (its answer comes back in `answered`),
+withdraw it, dismiss a notice by its generation, or report that a session's
+dialog was answered in its terminal (the hook is then dropped, never
+answered). `UnibrowAppTests` covers the inbox and the mirror through a real
+socket.
 
 ## Concurrency
 

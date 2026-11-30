@@ -9,7 +9,11 @@ import UnibrowNotchUI
 @MainActor
 @Observable
 final class AppModel: NotchHost {
-    private(set) var queue = ApprovalQueue()
+    /// What another build adds (``AppExtension``); `nil` in this repository's build.
+    @ObservationIgnored let appExtension: (any AppExtension)?
+    /// The requests and notices, and the one way each of them ends.
+    private let inbox: NotchInbox
+    var queue: ApprovalQueue { inbox.queue }
     private(set) var serverError: String?
     private(set) var hookStatus: HookLinker.Status = .relayMissing
     private(set) var pluginStatus: ClaudePlugin.Status = .unknown
@@ -35,11 +39,11 @@ final class AppModel: NotchHost {
     var isConnectedToClaude: Bool { hooksConnected || pluginStatus == .installed }
 
     /// Sessions that finished their turn: an FYI, nothing waits for the user.
-    private(set) var finished = FinishedSessions()
+    var finished: FinishedSessions { inbox.finished }
 
     /// Sessions that need the user without a request to answer: the turn
     /// failed on an API error, or a background agent waits for input.
-    private(set) var alerts = SessionAlerts()
+    var alerts: SessionAlerts { inbox.alerts }
 
     /// Subagents running per session. Shown as a count next to the session;
     /// never a reason to peek, sound or expand.
@@ -94,7 +98,12 @@ final class AppModel: NotchHost {
 
     /// **Uninstall Unibrow…**: stops serving requests, then removes the hooks, the app's folder and settings, the
     /// login item and the app (to the Trash). Returns what could not be removed; the caller quits when it is empty.
-    func uninstall() -> [String] {
+    func uninstall() async -> [String] {
+        if let appExtension {
+            await appExtension.stop()
+            let problems = await appExtension.uninstall()
+            guard problems.isEmpty else { return problems }
+        }
         stop(savingActivity: false)
         let bundle = Bundle.main.bundleURL
         let removal = AppRemoval(
@@ -127,14 +136,6 @@ final class AppModel: NotchHost {
         }
     }
 
-    /// Requests older than this are dropped from the notch. Matches the hook
-    /// timeout in the plugin, after which Claude Code stops waiting anyway.
-    static let maxRequestAge: TimeInterval = 60 * 60
-
-    /// Hard cap on the list. Beyond it requests go to the terminal, so a
-    /// runaway agent can never make the app grow without bound.
-    static let maxPendingRequests = 100
-
     private let server: ApprovalServer
     private let defaults: UserDefaults
     private let logger = Logger(subsystem: "dev.andriitk.unibrow", category: "model")
@@ -164,9 +165,14 @@ final class AppModel: NotchHost {
         static let checksForUpdatesAutomatically = "checksForUpdatesAutomatically"
     }
 
-    init(server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard) {
+    init(
+        server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard,
+        extension: (any AppExtension)? = nil
+    ) {
         self.server = server
         self.defaults = defaults
+        appExtension = `extension`
+        inbox = NotchInbox(server: server)
         defaults.register(defaults: [
             Keys.playsSound: true,
             Keys.showsFinishedSessions: true,
@@ -177,11 +183,23 @@ final class AppModel: NotchHost {
         playsSound = defaults.bool(forKey: Keys.playsSound)
         sound = defaults.string(forKey: Keys.sound).flatMap(NotchSound.init(rawValue:)) ?? .system
         showsFinishedSessions = defaults.bool(forKey: Keys.showsFinishedSessions)
+        inbox.acceptsRequests = { [weak self] in self?.isPaused == false }
+        inbox.showsFinishedSetting = { [weak self] in self?.showsFinishedSessions ?? true }
+        inbox.onRequestClosed = { [weak self] in self?.clearPeek(ifShowing: $0) }
+        inbox.onNoticeDismissedElsewhere = { [weak self] in self?.dropStaleNoticePeek() }
+        // A request the mirror shows arrives like a hook's: same sound, same peek.
+        inbox.onShownRequest = { [weak self] request in
+            guard let self else { return }
+            if playsSound { soundPlayer.play(sound) }
+            showPeek(.request(request))
+        }
     }
 
     // MARK: - Lifecycle
 
     func start() {
+        defer { appExtension?.start() }
+        if let mirror = appExtension?.mirror { inbox.connect(mirror) }
         hookStatus = HookLinker.link()
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
         adviseAboutOtherCopies()
@@ -234,6 +252,12 @@ final class AppModel: NotchHost {
                 }
             }
         }
+    }
+
+    /// Stops the app and then the extension, which may take a moment (quitting waits for it).
+    func stopAll() async {
+        stop()
+        await appExtension?.stop()
     }
 
     /// `savingActivity: false` for Uninstall: a save after the app's folder went to the Trash would create it again.
@@ -423,12 +447,12 @@ final class AppModel: NotchHost {
     }
 
     private func offer(_ release: UpdateCheck.Release, current: String) async {
-        let canUpdateItself = AppUpdater.ownTeam() != nil
+        let canUpdateItself = updatesItself
         let alert = NSAlert()
         alert.messageText = "Unibrow \(release.version) is available"
         alert.informativeText = canUpdateItself
             ? "You have \(current). Unibrow downloads the new version, checks it and restarts."
-            : "You have \(current). This copy was built from source, so get the new version from its page."
+            : "You have \(current). This copy does not update itself, so get the new version from its page."
         alert.addButton(withTitle: canUpdateItself ? "Update Now" : "Show Release")
         alert.addButton(withTitle: "Later")
         NSApp.activate(ignoringOtherApps: true)
@@ -436,8 +460,13 @@ final class AppModel: NotchHost {
         await install(release)
     }
 
+    /// A signed release that no extension holds back.
+    private var updatesItself: Bool {
+        AppUpdater.ownTeam() != nil && appExtension?.installsUpdates != false
+    }
+
     private func install(_ release: UpdateCheck.Release) async {
-        guard AppUpdater.ownTeam() != nil else {
+        guard updatesItself else {
             NSWorkspace.shared.open(release.page)
             return
         }
@@ -471,30 +500,17 @@ final class AppModel: NotchHost {
     }
 
     func decide(_ request: PendingRequest, _ choice: PermissionChoice) {
-        guard queue.remove(id: request.id) != nil else { return }
-        clearPeek(ifShowing: request)
-
-        let decision: Decision = switch choice {
-        case .allow: .allow
-        case .allowAlways: .allowAlways(updatedPermissions: request.suggestions)
-        case .deny: .deny(request)
-        }
-        server.respond(to: request.id, with: decision)
+        inbox.decide(request, choice)
     }
 
     /// Answers an `AskUserQuestion` request: chosen labels per question text.
     func answer(_ request: PendingRequest, with answers: [String: [String]]) {
-        guard queue.remove(id: request.id) != nil else { return }
-        clearPeek(ifShowing: request)
-        let input = UserQuestion.answeredInput(request.toolInput, answers: answers)
-        server.respond(to: request.id, with: .allowWithInput(updatedInput: input))
+        inbox.answer(request, with: answers)
     }
 
     /// Answers an MCP elicitation from its card.
     func answerElicitation(_ request: PendingRequest, _ answer: ElicitationAnswer) {
-        guard request.elicitation != nil, queue.remove(id: request.id) != nil else { return }
-        clearPeek(ifShowing: request)
-        server.respond(to: request.id, with: .answerElicitation(answer))
+        inbox.answerElicitation(request, answer)
     }
 
     /// URL mode: opens the link in the browser, then accepts. Claude Code
@@ -511,9 +527,7 @@ final class AppModel: NotchHost {
 
     /// Hands the request back to the terminal prompt.
     func sendToTerminal(_ request: PendingRequest) {
-        guard queue.remove(id: request.id) != nil else { return }
-        clearPeek(ifShowing: request)
-        server.respond(to: request.id, with: .passthrough)
+        guard inbox.sendToTerminal(request) else { return }
         bringToFront(request)
     }
 
@@ -524,7 +538,7 @@ final class AppModel: NotchHost {
     }
 
     func dismiss(_ notice: FinishedSession) {
-        finished.remove(sessionID: notice.sessionID)
+        inbox.dismiss(notice)
         clearPeek(ifShowing: notice)
     }
 
@@ -535,23 +549,18 @@ final class AppModel: NotchHost {
     }
 
     func dismiss(_ alert: SessionAlert) {
-        alerts.remove(sessionID: alert.sessionID)
+        inbox.dismiss(alert)
         clearPeek(ifShowing: alert)
     }
 
     /// Hands every waiting request back to the terminal and clears the notch.
     private func stepAside() {
-        for request in queue.requests {
-            server.respond(to: request.id, with: .passthrough)
-            _ = queue.remove(id: request.id)
-        }
-        clearFinished()
-        alerts.removeAll()
+        inbox.stepAside()
         peek = nil
     }
 
     func clearFinished() {
-        finished.removeAll()
+        inbox.clearFinished()
         if case .finished = peek { peek = nil }
     }
 
@@ -617,81 +626,25 @@ final class AppModel: NotchHost {
     // MARK: - Server events
 
     private func handle(_ event: ApprovalServer.Event) {
-        switch event {
-        case .message(let id, let message, let peerPID):
-            notePluginWorks()
-            let payload = HookPayload(raw: message.payload)
-            subagents.handle(message.event, payload: payload)
-            if let sessionID = payload.sessionID {
-                // Any sign of life in a session retires its "finished" notice.
-                if let notice = finished.items.first(where: { $0.sessionID == sessionID }) {
-                    finished.handle(message.event, sessionID: sessionID)
-                    if finished.items.first(where: { $0.sessionID == sessionID }) == nil {
-                        clearPeek(ifShowing: notice)
-                    }
-                }
-                // The session moved on: its alert is stale.
-                if let alert = alerts.handle(message.event, sessionID: sessionID) {
-                    clearPeek(ifShowing: alert)
-                }
-            }
-            if message.event == .stop {
-                recordFinished(payload, message: message, hookPID: peerPID)
-            }
-            if let alert = SessionAlert(event: message.event, payload: payload) {
-                recordAlert(alert, message: message, hookPID: peerPID)
-            }
-            if message.event.expectsDecision {
-                enqueue(payload, message: message, connection: id, hookPID: peerPID)
-            } else {
-                for request in queue.resolve(after: message.event, payload: payload) {
-                    server.drop(request.id)
-                    clearPeek(ifShowing: request)
-                }
-            }
-
-        case .closed(let id):
-            if let request = queue.remove(id: id) {
-                clearPeek(ifShowing: request)
-            }
+        guard let arrival = inbox.receive(event, accepting: !isPaused) else { return }
+        notePluginWorks()
+        let message = arrival.message
+        subagents.handle(message.event, payload: arrival.payload)
+        if let notice = arrival.retiredFinished { clearPeek(ifShowing: notice) }
+        if let alert = arrival.retiredAlert { clearPeek(ifShowing: alert) }
+        if message.event == .stop {
+            recordFinished(arrival.payload, message: message, hookPID: arrival.hookPID)
         }
-    }
-
-    private func enqueue(
-        _ payload: HookPayload,
-        message: HookMessage,
-        connection id: ApprovalServer.ConnectionID,
-        hookPID: pid_t?
-    ) {
-        let parsed = message.event == .elicitation
-            ? PendingRequest(elicitationPayload: payload, propertyOrder: message.propertyOrder, id: id)
-            : PendingRequest(payload: payload, id: id)
-        guard !isPaused,
-              queue.count < Self.maxPendingRequests,
-              var request = parsed
-        else {
-            server.respond(to: id, with: .passthrough)
-            return
+        if let alert = SessionAlert(event: message.event, payload: arrival.payload) {
+            recordAlert(alert, message: message, hookPID: arrival.hookPID)
         }
-        request.branch = message.branch
-        request.projectRoot = message.projectRoot
-        request.impact = message.impact
-        queue.append(request)
-        if playsSound { soundPlayer.play(sound) }
-        showPeek(.request(request))
-        if let deadline = request.answerDeadline {
-            // The relay gives up at the deadline and closes the socket, which
-            // drops the card; this catches a relay that did not.
-            Task { [weak self] in
-                try? await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow) + 2))
-                guard let self, self.queue.remove(id: request.id) != nil else { return }
-                self.server.drop(request.id)
-                self.clearPeek(ifShowing: request)
+        if let request = arrival.request {
+            if playsSound { soundPlayer.play(sound) }
+            showPeek(.request(request))
+            Task {
+                guard let app = await Self.hostApp(for: message, hookPID: arrival.hookPID) else { return }
+                inbox.setHostPID(app.processIdentifier, of: request.id)
             }
-        }
-        Task {
-            guard let app = await Self.hostApp(for: message, hookPID: hookPID) else { return }
-            queue.update(id: request.id) { $0.hostPID = app.processIdentifier }
         }
     }
 
@@ -704,7 +657,7 @@ final class AppModel: NotchHost {
             notice.hostPID = app?.processIdentifier
             // Paused while the host app was being looked up.
             guard !isPaused else { return }
-            finished.record(notice)
+            inbox.record(notice)
             // No peek if you are already looking at that session's app: you
             // can see it is done. No sound either way; this is just an FYI.
             if app?.isActive != true {
@@ -723,7 +676,7 @@ final class AppModel: NotchHost {
             alert.hostPID = app?.processIdentifier
             // Paused, or the session moved on, while the host app was looked up.
             guard !isPaused, !queue.requests.contains(where: { $0.sessionID == alert.sessionID }) else { return }
-            alerts.record(alert)
+            inbox.record(alert)
             if playsSound { soundPlayer.play(sound) }
             showPeek(.alert(alert))
         }
@@ -745,14 +698,13 @@ final class AppModel: NotchHost {
 
     private func sweepExpired() {
         subagents.removeExpired(now: .now)
-        finished.removeExpired(now: .now)
+        inbox.sweep(now: .now)
+        dropStaleNoticePeek()
+    }
+
+    private func dropStaleNoticePeek() {
         if case .finished(let notice) = peek, !finished.items.contains(notice) { peek = nil }
-        alerts.removeExpired(now: .now)
         if case .alert(let alert) = peek, !alerts.items.contains(alert) { peek = nil }
-        for request in queue.removeExpired(now: .now, maxAge: Self.maxRequestAge) {
-            server.drop(request.id)
-            clearPeek(ifShowing: request)
-        }
     }
 
     // MARK: - Peek

@@ -18,14 +18,14 @@ final class NotchPanelController {
     private static let canvasSize = CGSize(width: 620, height: 600)
     private static let hitSlop: CGFloat = 6
 
-    init(model: AppModel) {
+    init(model: AppModel, artwork: NotchArtwork) {
         self.model = model
         panel = NotchPanel(contentRect: CGRect(origin: .zero, size: Self.canvasSize))
 
         let root = NotchRootView(model: model, island: state)
             .frame(width: Self.canvasSize.width, height: Self.canvasSize.height, alignment: .top)
             .environment(\.beginTyping, BeginTypingAction { [weak self] in self?.beginTyping() })
-            .environment(\.notchArtwork, AppArtwork.notch)
+            .environment(\.notchArtwork, artwork)
         panel.contentView = FirstMouseHostingView(rootView: root)
     }
 

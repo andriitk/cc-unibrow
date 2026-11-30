@@ -23,6 +23,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case activity
         /// "Update to <version>" with an orange dot: a newer release is known.
         case update(version: String, isEnabled: Bool)
+        /// An entry of the first section (``MenuSection``).
+        case entry(MenuEntry)
         case separator
     }
 
@@ -30,7 +32,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     enum Action: Hashable {
         case pause, playSound, showFinished, windowFocus, launchAtLogin
         case connectClaude, disconnectClaude
-        case connectPhone
+        case section(String)
         case uninstall, checkForUpdates, installUpdate, about, quit
     }
 
@@ -91,7 +93,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private func applyGlyph(to button: NSStatusBarButton) {
         let mood: MenuBarIcon.Mood = model.isPaused ? .paused : (isWinking ? .winking : .watching)
-        button.image = MenuBarIcon.image(mood, updateAvailable: model.availableUpdate != nil)
+        let glyph = MenuBarIcon.image(mood, updateAvailable: model.availableUpdate != nil)
+        button.image = model.appExtension?.decorate(glyph: glyph) ?? glyph
     }
 
     /// One wink: the left eye closes for ``winkDuration``, then opens. Skipped
@@ -197,6 +200,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         var update: Update
         /// The newer release's version, once the daily check or the menu found one.
         var availableVersion: String? = nil
+        /// The first section: an extension's, or "Coming Soon".
+        var section: MenuSection = .comingSoon
+        /// The extension's line under the version.
+        var buildNote: String? = nil
 
         /// How the app is connected to Claude Code, as far as the menu cares.
         enum Claude: Equatable {
@@ -214,9 +221,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     /// The menu for `state`, top to bottom.
     static func items(for state: MenuState) -> [Item] {
-        var items: [Item] = [
-            .header("Remote"),
-            .button(.connectPhone, title: "Connect iPhone (Coming Soon)", isEnabled: false),
+        var items: [Item] = [.header(state.section.title)]
+        items += state.section.entries.map(Item.entry)
+        items += [
             .separator,
             .header("Notch"),
             .text(notchStatus(state)),
@@ -256,6 +263,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         ]
         // Which build is running, so you can tell whether an update arrived.
         if let version = state.version { items.append(.text("Unibrow \(version)")) }
+        if let note = state.buildNote { items.append(.text(note)) }
         if let available = state.availableVersion, state.update != .updating {
             // Replaces Check for Updates: there is nothing left to check.
             items.append(.update(version: available, isEnabled: state.update == .idle))
@@ -314,6 +322,28 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             entry.toolTip = "Unibrow \(version) is out. Downloads it, checks its signature and restarts Unibrow."
             entry.isEnabled = isEnabled
             return entry
+        case .entry(let entry):
+            return makeEntry(entry)
+        case .separator:
+            return .separator()
+        }
+    }
+
+    private func makeEntry(_ entry: MenuEntry) -> NSMenuItem {
+        switch entry {
+        case .text(let title):
+            return makeItem(.text(title))
+        case .button(let id, let title, let help, let isEnabled):
+            return makeItem(.button(.section(id), title: title, help: help, isEnabled: isEnabled))
+        case .toggle(let id, let title, let isOn, let help):
+            return makeItem(.toggle(.section(id), title: title, isOn: isOn, help: help))
+        case .submenu(let title, let entries):
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let submenu = NSMenu(title: title)
+            submenu.autoenablesItems = false
+            for entry in entries { submenu.addItem(makeEntry(entry)) }
+            item.submenu = submenu
+            return item
         case .separator:
             return .separator()
         }
@@ -339,7 +369,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             built = [] // the checkmark follows the system's answer at the next open
         case .connectClaude: model.connectClaude()
         case .disconnectClaude: model.disconnectClaude()
-        case .connectPhone: break // announced, not here yet: the item is disabled
+        case .section(let id): model.appExtension?.perform(id)
         case .uninstall: confirmUninstall()
         case .checkForUpdates: model.checkForUpdates()
         case .installUpdate: model.installAvailableUpdate()
@@ -367,15 +397,17 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         alert.addButton(withTitle: "Uninstall")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        let problems = model.uninstall()
-        guard problems.isEmpty else {
-            let failed = NSAlert()
-            failed.messageText = "Unibrow could not be removed completely"
-            failed.informativeText = problems.joined(separator: "\n")
-            failed.runModal()
-            return
+        Task {
+            let problems = await model.uninstall()
+            guard problems.isEmpty else {
+                let failed = NSAlert()
+                failed.messageText = "Unibrow could not be removed completely"
+                failed.informativeText = problems.joined(separator: "\n")
+                failed.runModal()
+                return
+            }
+            NSApp.terminate(nil)
         }
-        NSApp.terminate(nil)
     }
 
     /// "Update to <version> ●": the menu's own font and colour, the dot in the menu bar glyph's orange.
@@ -430,7 +462,8 @@ extension StatusMenu.MenuState {
             showsFinishedSessions: model.showsFinishedSessions, windowFocusEnabled: model.windowFocusEnabled,
             launchAtLogin: launchAtLogin, version: version,
             update: model.isUpdating ? .updating : (model.isCheckingForUpdates ? .checking : .idle),
-            availableVersion: model.availableUpdate?.version)
+            availableVersion: model.availableUpdate?.version,
+            section: model.appExtension.section, buildNote: model.appExtension?.buildNote)
     }
 }
 
