@@ -766,7 +766,7 @@ footer a:hover { color: var(--text); }
     <div class="get" data-install>
       <div class="seg" role="tablist" aria-label="Ways to install">
         <button type="button" role="tab" id="hero-tab-brew" aria-selected="true" aria-controls="hero-brew">Homebrew</button>
-        <button type="button" role="tab" id="hero-tab-plugin" aria-selected="false" aria-controls="hero-plugin" tabindex="-1">Claude Code plugin</button>
+        <button type="button" role="tab" id="hero-tab-download" aria-selected="false" aria-controls="hero-download" tabindex="-1">Download</button>
       </div>
       <div role="tabpanel" id="hero-brew" aria-labelledby="hero-tab-brew">
         <div class="install">
@@ -775,12 +775,12 @@ footer a:hover { color: var(--text); }
         </div>
         <p class="hint">Run it in Terminal, then open Unibrow and choose Connect.</p>
       </div>
-      <div role="tabpanel" id="hero-plugin" aria-labelledby="hero-tab-plugin" hidden>
+      <div role="tabpanel" id="hero-download" aria-labelledby="hero-tab-download" hidden>
         <div class="install">
-          <code><span class="p">&gt; </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/unibrow</span></code>
-          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <code><span class="cmd">Unibrow.zip</span> <span class="p">· the latest release</span></code>
+          <a class="btn btn-primary copy" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.zip">Download</a>
         </div>
-        <p class="hint">Run it inside Claude Code. The plugin downloads the app at the next session start; there is nothing to connect.</p>
+        <p class="hint">Unzip it, move Unibrow to Applications, open it and choose Connect. The same signed and notarized app; it updates itself from the menu.</p>
       </div>
     </div>
     <p class="facts">Free and open source. macOS 14 or later. Signed and notarized.</p>
@@ -1071,7 +1071,7 @@ This request would exceed your rate limit.</div></div>
       <details><summary>Where does it work?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>Wherever Claude Code runs on your Mac. Not in cloud sessions or over SSH, where Claude Code runs on another machine.</p></details>
       <details><summary>Can I use it only in some projects?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
-        <p>Yes. Connect covers every project; for single projects, skip Connect and install the plugin per project with <code>claude plugin install cc-unibrow@cc-unibrow --scope project</code>.</p></details>
+        <p>No. Connect covers every project of your user. To keep prompts in the terminal for a while, choose Pause in the menu.</p></details>
       <details><summary>How much does it cost?<svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
         <p>Nothing. Unibrow is free and open source under the MIT license.</p></details>
     </div>
@@ -1087,7 +1087,7 @@ This request would exceed your rate limit.</div></div>
     <div class="get" data-install>
       <div class="seg" role="tablist" aria-label="Ways to install">
         <button type="button" role="tab" id="end-tab-brew" aria-selected="true" aria-controls="end-brew">Homebrew</button>
-        <button type="button" role="tab" id="end-tab-plugin" aria-selected="false" aria-controls="end-plugin" tabindex="-1">Claude Code plugin</button>
+        <button type="button" role="tab" id="end-tab-download" aria-selected="false" aria-controls="end-download" tabindex="-1">Download</button>
       </div>
       <div role="tabpanel" id="end-brew" aria-labelledby="end-tab-brew">
         <div class="install">
@@ -1095,16 +1095,16 @@ This request would exceed your rate limit.</div></div>
           <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
         </div>
       </div>
-      <div role="tabpanel" id="end-plugin" aria-labelledby="end-tab-plugin" hidden>
+      <div role="tabpanel" id="end-download" aria-labelledby="end-tab-download" hidden>
         <div class="install">
-          <code><span class="p">&gt; </span><span class="cmd">/plugin install cc-unibrow --marketplace andriitk/unibrow</span></code>
-          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <code><span class="cmd">Unibrow.zip</span> <span class="p">· the latest release</span></code>
+          <a class="btn btn-primary copy" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.zip">Download</a>
         </div>
-        <p class="hint">Run it inside Claude Code. The plugin downloads the app at the next session start; there is nothing to connect.</p>
+        <p class="hint">Unzip it, move Unibrow to Applications, open it and choose Connect. The same signed and notarized app; it updates itself from the menu.</p>
       </div>
     </div>
     <ol class="steps" id="how">
-      <li><h3>Install with Homebrew</h3><p>Copy the command above and run it in Terminal. The app is signed and notarized, so macOS opens it without warnings.</p></li>
+      <li><h3>Install</h3><p>Copy the Homebrew command above and run it in Terminal, or download the app. It is signed and notarized, so macOS opens it without warnings.</p></li>
       <li><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></li>
       <li><h3>Answer from the notch</h3><p>Hover when a number appears in the notch. Read, click, keep working. Restart sessions that were open before you connected.</p></li>
     </ol>
