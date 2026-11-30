@@ -40,7 +40,7 @@ quit:
 uninstall:
 	@$(MAKE) --no-print-directory quit
 	rm -rf "$(APP_DIR)/Unibrow.app" "$(HOME)/Library/Application Support/cc-unibrow"
-	@echo "Removed. If the retired Claude Code plugin is still installed, also run: claude plugin uninstall cc-unibrow@cc-unibrow"
+	@echo "Removed."
 
 ## Runs a debug build straight from SwiftPM (no bundle).
 run: build

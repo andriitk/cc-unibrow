@@ -30,7 +30,6 @@ body:
       options:
         - Homebrew, connected from the app
         - Downloaded from Releases, connected from the app
-        - The retired Claude Code plugin is still installed
         - Built from source
         - Not sure
     validations:
