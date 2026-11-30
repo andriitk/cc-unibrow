@@ -1,12 +1,17 @@
 import AppKit
 import SwiftUI
 import UnibrowCore
+public import UnibrowNotchUI
 
-/// `Unibrow connect | disconnect | status | update | screen` do that one thing and exit, without
+/// Starts the app. `Unibrow connect | disconnect | status | update | screen` do that one thing and exit, without
 /// starting the app (scripts, Homebrew's uninstall). Anything else starts it.
-@main
-enum Launch {
-    static func main() {
+public enum UnibrowLaunch {
+    /// `artwork`: the drawings the notch shows. `extension`: what another build adds (``AppExtension``); this
+    /// repository's build has none. Never returns.
+    @MainActor
+    public static func main(artwork: NotchArtwork, extension: (any AppExtension)? = nil) -> Never {
+        AppDelegate.artwork = artwork
+        AppDelegate.appExtension = `extension`
         if let result = ClaudeHooks.command(CommandLine.arguments, file: AppModel.claudeSettings) {
             FileHandle.standardError.write(Data((result.message + "\n").utf8))
             exit(result.code)
@@ -26,6 +31,7 @@ enum Launch {
             dispatchMain()
         }
         UnibrowApp.main()
+        exit(0)
     }
 }
 
@@ -41,22 +47,43 @@ struct UnibrowApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let model = AppModel()
+    /// Set by ``UnibrowLaunch/main(artwork:extension:)`` before the app starts.
+    static var artwork: NotchArtwork = .claudeCodeGlyph
+    static var appExtension: (any AppExtension)?
+
+    let model = AppModel(extension: AppDelegate.appExtension)
     private var notch: NotchPanelController?
     private var statusMenu: StatusMenu?
+    private var isTerminating = false
+    private var hasStopped = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // A menu-bar utility: no Dock icon, no app switcher entry.
         NSApp.setActivationPolicy(.accessory)
         model.start()
 
-        let notch = NotchPanelController(model: model)
+        let notch = NotchPanelController(model: model, artwork: Self.artwork)
         notch.show()
         self.notch = notch
         statusMenu = StatusMenu(model: model)
     }
 
-    func applicationWillTerminate(_ notification: Notification) {
-        model.stop()
+    /// Without an extension the app stops at once. An extension may need time to stop (work it runs must not outlive
+    /// the app), so quitting waits for ``AppModel/stopAll()``.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Already stopped (Uninstall stops everything before it quits): nothing to wait for. Answering
+        // `.terminateLater` then would wait for a reply from a task that a nested run loop may never run.
+        if hasStopped || model.appExtension == nil {
+            if !hasStopped { model.stop() }
+            return .terminateNow
+        }
+        guard !isTerminating else { return .terminateLater }
+        isTerminating = true
+        Task {
+            await model.stopAll()
+            hasStopped = true
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }

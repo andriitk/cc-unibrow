@@ -15,6 +15,8 @@ let package = Package(
         // For other apps that show the same notch (pin a commit or tag).
         .library(name: "UnibrowCore", targets: ["UnibrowCore"]),
         .library(name: "UnibrowNotchUI", targets: ["UnibrowNotchUI"]),
+        // The whole app as a library, for a build that adds to it through `AppExtension`.
+        .library(name: "UnibrowApp", targets: ["UnibrowApp"]),
     ],
     targets: [
         // Pure, UI-free logic shared by the app and the hook relay: wire protocol,
@@ -30,10 +32,18 @@ let package = Package(
             dependencies: ["UnibrowCore"],
             swiftSettings: strictSettings
         ),
-        // The notch app (SwiftUI + AppKit): socket server, panel, menu bar.
+        // The notch app (SwiftUI + AppKit): socket server, panel, menu bar. A
+        // library, so another build can start the same app with an `AppExtension`.
+        .target(
+            name: "UnibrowApp",
+            dependencies: ["UnibrowCore", "UnibrowNotchUI"],
+            swiftSettings: strictSettings
+        ),
+        // The app's entry point and its drawings (`Art`): starts `UnibrowApp`
+        // with no extension.
         .executableTarget(
             name: "Unibrow",
-            dependencies: ["UnibrowCore", "UnibrowNotchUI"],
+            dependencies: ["UnibrowApp", "UnibrowNotchUI"],
             swiftSettings: strictSettings
         ),
         // The tiny relay Claude Code runs as a hook. Must stay fast and must never
@@ -46,6 +56,11 @@ let package = Package(
         .testTarget(
             name: "UnibrowCoreTests",
             dependencies: ["UnibrowCore"],
+            swiftSettings: strictSettings
+        ),
+        .testTarget(
+            name: "UnibrowAppTests",
+            dependencies: ["UnibrowApp", "UnibrowCore", "UnibrowNotchUI"],
             swiftSettings: strictSettings
         ),
         .testTarget(
