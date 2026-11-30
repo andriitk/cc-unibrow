@@ -63,7 +63,10 @@ if both are present, so a request never arrives twice.
 
 ## Self-update
 
-**Check for Updates…** asks GitHub's API for the latest release. **Update
+Once a day (`UpdateCheck.isAutomaticCheckDue`, the last answer's time in
+the app's settings) and on **Check for Updates…** the app asks GitHub's API
+for the latest release. A newer one shows as an orange dot on the menu bar
+glyph and as **Update to <version>** in the menu. **Update to …**, **Update
 Now** (`AppUpdater`, or `Unibrow update`) downloads `Unibrow.zip` and its
 `.sha256` from addresses built from the version, and replaces the running
 bundle only if the checksum matches, the bundle ID and version are the
@@ -471,8 +474,8 @@ are shown as JSON values, so one value cannot pose as another field. Deny is
 always available.
 
 **Local and private.** Nothing from a session leaves the Mac; the only network
-code is the update check and download the user starts from the menu
-(*Self-update* above). The socket lives in a `0700` directory
+code is the daily update check and the download the user starts from the
+menu (*Self-update* above). The socket lives in a `0700` directory
 with mode `0600`, and the server checks the peer's UID. The app never reads
 project files, so macOS never asks for access to Documents or Desktop; the relay,
 which runs inside the user's terminal, reads the git branch instead, and the

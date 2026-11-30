@@ -71,3 +71,19 @@ import Testing
         }
     }
 }
+
+@Suite struct AutomaticUpdateCheckTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func runsOnceADay() {
+        #expect(UpdateCheck.isAutomaticCheckDue(lastCheck: nil, now: now))
+        #expect(!UpdateCheck.isAutomaticCheckDue(lastCheck: now.addingTimeInterval(-60), now: now))
+        #expect(!UpdateCheck.isAutomaticCheckDue(lastCheck: now.addingTimeInterval(-23 * 3600), now: now))
+        #expect(UpdateCheck.isAutomaticCheckDue(lastCheck: now.addingTimeInterval(-24 * 3600), now: now))
+        #expect(UpdateCheck.isAutomaticCheckDue(lastCheck: now.addingTimeInterval(-30 * 24 * 3600), now: now))
+    }
+
+    @Test func aClockSetBackDoesNotSilenceTheCheck() {
+        #expect(UpdateCheck.isAutomaticCheckDue(lastCheck: now.addingTimeInterval(3600), now: now))
+    }
+}

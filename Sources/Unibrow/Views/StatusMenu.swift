@@ -21,6 +21,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case sounds(NotchSound)
         /// The activity grid (``ActivityGridView``).
         case activity
+        /// "Update to <version>" with an orange dot: a newer release is known.
+        case update(version: String, isEnabled: Bool)
         case separator
     }
 
@@ -29,7 +31,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case pause, playSound, showFinished, windowFocus, launchAtLogin
         case connectClaude, disconnectClaude
         case connectPhone
-        case uninstall, checkForUpdates, about, quit
+        case uninstall, checkForUpdates, installUpdate, about, quit
     }
 
     private let model: AppModel
@@ -79,7 +81,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             button.imagePosition = .imageOnly
             button.title = ""
             let pending = model.queue.count
-            let name = model.isPaused ? "Unibrow, paused" : "Unibrow"
+            var name = model.isPaused ? "Unibrow, paused" : "Unibrow"
+            if model.availableUpdate != nil { name += ", update available" }
             button.setAccessibilityLabel(pending == 0 ? name : "\(name), \(pending) pending")
         } onChange: { [weak self] in
             Task { @MainActor in self?.updateButton() }
@@ -88,7 +91,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private func applyGlyph(to button: NSStatusBarButton) {
         let mood: MenuBarIcon.Mood = model.isPaused ? .paused : (isWinking ? .winking : .watching)
-        button.image = MenuBarIcon.image(mood)
+        button.image = MenuBarIcon.image(mood, updateAvailable: model.availableUpdate != nil)
     }
 
     /// One wink: the left eye closes for ``winkDuration``, then opens. Skipped
@@ -192,6 +195,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         var launchAtLogin: Bool
         var version: String?
         var update: Update
+        /// The newer release's version, once the daily check or the menu found one.
+        var availableVersion: String? = nil
 
         /// How the app is connected to Claude Code, as far as the menu cares.
         enum Claude: Equatable {
@@ -251,13 +256,19 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         ]
         // Which build is running, so you can tell whether an update arrived.
         if let version = state.version { items.append(.text("Unibrow \(version)")) }
-        let updateTitle = switch state.update {
-        case .idle: "Check for Updates…"
-        case .checking: "Checking for Updates…"
-        case .updating: "Updating…"
+        if let available = state.availableVersion, state.update != .updating {
+            // Replaces Check for Updates: there is nothing left to check.
+            items.append(.update(version: available, isEnabled: state.update == .idle))
+        } else {
+            let updateTitle = switch state.update {
+            case .idle: "Check for Updates…"
+            case .checking: "Checking for Updates…"
+            case .updating: "Updating…"
+            }
+            items.append(
+                .button(.checkForUpdates, title: updateTitle, isEnabled: state.update == .idle && state.version != nil))
         }
         items += [
-            .button(.checkForUpdates, title: updateTitle, isEnabled: state.update == .idle && state.version != nil),
             .button(.about, title: "About Unibrow"),
             .button(.quit, title: "Quit Unibrow", key: "q"),
         ]
@@ -297,6 +308,12 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             return soundItem
         case .activity:
             return activityItem
+        case .update(let version, let isEnabled):
+            let entry = actionItem(.installUpdate, title: "Update to \(version)")
+            entry.attributedTitle = Self.updateTitle(version)
+            entry.toolTip = "Unibrow \(version) is out. Downloads it, checks its signature and restarts Unibrow."
+            entry.isEnabled = isEnabled
+            return entry
         case .separator:
             return .separator()
         }
@@ -325,6 +342,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .connectPhone: break // announced, not here yet: the item is disabled
         case .uninstall: confirmUninstall()
         case .checkForUpdates: model.checkForUpdates()
+        case .installUpdate: model.installAvailableUpdate()
         case .about: NSWorkspace.shared.open(Self.website)
         case .quit: NSApp.terminate(nil)
         }
@@ -358,6 +376,21 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             return
         }
         NSApp.terminate(nil)
+    }
+
+    /// "Update to <version> ●": the menu's own font and colour, the dot in the menu bar glyph's orange.
+    static func updateTitle(_ version: String) -> NSAttributedString {
+        let font = NSFont.menuFont(ofSize: 0)
+        let title = NSMutableAttributedString(string: "Update to \(version) ", attributes: [.font: font])
+        title.append(
+            NSAttributedString(
+                string: "●",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: font.pointSize * 0.7),
+                    .foregroundColor: MenuBarIcon.updateDotColor,
+                    .baselineOffset: font.pointSize * 0.12,
+                ]))
+        return title
     }
 
     /// Homebrew keeps a cask's record in its Caskroom (Apple silicon and Intel prefixes).
@@ -396,7 +429,8 @@ extension StatusMenu.MenuState {
             playsSound: model.playsSound, sound: model.sound,
             showsFinishedSessions: model.showsFinishedSessions, windowFocusEnabled: model.windowFocusEnabled,
             launchAtLogin: launchAtLogin, version: version,
-            update: model.isUpdating ? .updating : (model.isCheckingForUpdates ? .checking : .idle))
+            update: model.isUpdating ? .updating : (model.isCheckingForUpdates ? .checking : .idle),
+            availableVersion: model.availableUpdate?.version)
     }
 }
 

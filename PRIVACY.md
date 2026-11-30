@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-11-30_
 
 Unibrow (the macOS app and the `cc-unibrow` Claude Code plugin) is built to keep
 everything on your Mac.
@@ -72,10 +72,14 @@ them. Nothing else outside its own folder
 
 ## Network
 
-The app makes no network requests on its own. One menu item does, when you
-click it: **Check for Updates** asks GitHub’s public API for the latest release
-of this project and, if you choose **Update Now**, downloads that release from
-GitHub. Neither request carries an identifier or anything from your sessions. The plugin makes one kind of request: when
+The app makes one kind of request on its own: once a day it asks GitHub’s
+public API for the latest release of this project, to show an orange dot when
+a newer version is out. **Check for Updates** in the menu asks the same right
+away. Only when you choose **Update Now** or **Update to 0.x.y** is that
+release downloaded from GitHub. None of these requests carries an identifier
+or anything from your sessions; the app keeps only the time of the last
+answer, in its settings. To turn the daily check off:
+`defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`. The plugin makes one kind of request: when
 the app is missing, or older than the plugin, it downloads the app from this
 project’s GitHub Releases (`github.com/andriitk/unibrow/releases`). GitHub may log
 that download under [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
