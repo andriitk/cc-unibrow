@@ -30,6 +30,9 @@ jobs:
           grep -q "^## \[$version\]" CHANGELOG.md \
             || { echo "CHANGELOG.md has no section for $version"; exit 1; }
       - name: Test the disk image
-        run: sh scripts/test-make-dmg.sh
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dmg-tools"
+          "$RUNNER_TEMP/dmg-tools/bin/pip" install --quiet --require-hashes -r scripts/dmg/requirements.txt
+          DMGBUILD="$RUNNER_TEMP/dmg-tools/bin/dmgbuild" REQUIRE_DMGBUILD=1 sh scripts/test-make-dmg.sh
       - name: Test the cask generator
         run: sh scripts/test-make-cask.sh
