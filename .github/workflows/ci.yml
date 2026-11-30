@@ -42,5 +42,7 @@ jobs:
         run: sh scripts/test-shim.sh
       - name: Bootstrap and shim defer to a compatible host app
         run: sh scripts/test-host-marker.sh
+      - name: Test the disk image
+        run: sh scripts/test-make-dmg.sh
       - name: Test the cask generator
         run: sh scripts/test-make-cask.sh
