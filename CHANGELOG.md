@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-11-30
+
 ### Added
 
 - MacBook Pros with a Dynamic Island: Unibrow tells the island from a notch
