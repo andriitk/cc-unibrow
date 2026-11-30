@@ -663,7 +663,7 @@ footer a:hover { color: var(--text); }
 }
 .cutout button:hover, .cutout button[aria-checked="true"] { color: var(--text); }
 .cutout button:focus-visible { outline-offset: 1px; border-radius: 999px; }
-/* Tiny picture of each cutout: the top of a screen and the black shape in it. */
+/* Tiny picture of each cutout: a MacBook display, its base and the black shape at the top. */
 .cg { width: 24px; height: 15px; flex: none; }
 .cg .edge { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .55; }
 .cg .cut { fill: currentColor; transition: fill .25s; }
@@ -788,9 +788,9 @@ footer a:hover { color: var(--text); }
       <div class="cutout" role="radiogroup" aria-label="Top of the MacBook screen">
         <span class="cutout-thumb" aria-hidden="true"></span>
         <button type="button" role="radio" aria-checked="true" data-cutout="notch">
-          <svg class="cg" viewBox="0 0 24 15" aria-hidden="true"><path class="edge" d="M1.7 14V5.2a4.2 4.2 0 0 1 4.2-4.2h12.2a4.2 4.2 0 0 1 4.2 4.2V14"/><path class="cut" d="M7.6 1h8.8v2.4a2.2 2.2 0 0 1-2.2 2.2H9.8a2.2 2.2 0 0 1-2.2-2.2Z"/></svg>Notch</button>
+          <svg class="cg" viewBox="0 0 24 15" aria-hidden="true"><rect class="edge" x="2.7" y="1" width="18.6" height="11.4" rx="1.8"/><path class="edge" d="M1 14.2h22"/><path class="cut" d="M9.3 1h5.4v1.5a1 1 0 0 1-1 1h-3.4a1 1 0 0 1-1-1Z"/></svg>Notch</button>
         <button type="button" role="radio" aria-checked="false" data-cutout="island" tabindex="-1">
-          <svg class="cg" viewBox="0 0 24 15" aria-hidden="true"><path class="edge" d="M1.7 14V5.2a4.2 4.2 0 0 1 4.2-4.2h12.2a4.2 4.2 0 0 1 4.2 4.2V14"/><rect class="cut" x="7.6" y="3.4" width="8.8" height="3.6" rx="1.8"/></svg>Island</button>
+          <svg class="cg" viewBox="0 0 24 15" aria-hidden="true"><rect class="edge" x="2.7" y="1" width="18.6" height="11.4" rx="1.8"/><path class="edge" d="M1 14.2h22"/><rect class="cut" x="9.3" y="2.6" width="5.4" height="1.9" rx=".95"/></svg>Island</button>
       </div>
       <div class="mac" id="mac">
       <div class="lid">
