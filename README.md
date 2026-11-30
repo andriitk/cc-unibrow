@@ -18,13 +18,9 @@ in one list that grows out of the notch. Hover, read, click. Never switch window
 
 **[Website](https://getunibrow.app/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
 
-```sh
-brew install --cask andriitk/unibrow/unibrow
-```
-
 </div>
 
-https://github.com/user-attachments/assets/23551e4e-5d86-4e30-af82-cbbb08ba135e
+https://github.com/user-attachments/assets/bd267ef5-2e9b-4c98-a944-dddaf7b67ff7
 
 ## Why
 
