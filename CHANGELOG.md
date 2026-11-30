@@ -19,13 +19,16 @@ All notable changes to this project are documented here. The format follows
 - Uninstall: Return no longer confirms; it cancels, like Esc. Click
   **Uninstall** to remove the app.
 - A second copy of the app no longer holds up the notch at launch while its
-  question is open.
+  question is open. When the other copy is newer, the dialog offers **Quit
+  This Copy**.
 
 ### Fixed
 
 - On a Mac without Claude Code, Unibrow creates nothing: no settings file and
-  no folder. It says once that Claude Code was not found, the menu says the
-  same, and Connect is offered as soon as Claude Code is there.
+  no folder. It says once that Claude Code was not found, the menu says so
+  for as long as it is missing, and Connect is offered as soon as Claude Code
+  is there. `Unibrow connect` does the same from a script: it changes nothing
+  and exits with code 4.
 - A failed Connect or Disconnect is shown in a dialog, not only as a line in
   the menu.
 

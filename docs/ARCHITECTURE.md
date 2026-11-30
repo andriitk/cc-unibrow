@@ -66,6 +66,12 @@ tested) decides what follows: with Claude Code, the Connect offer, once; without
 it, nothing is written (no settings file, no folder), Connect is not offered,
 and a note and two disabled menu lines say that Claude Code was not found.
 Hooks that are already connected are left alone whatever the check says.
+The menu's lines follow the check at every launch, so they stay for as long
+as Claude Code is missing; only the note is shown once. `Unibrow connect`
+follows the same rule (`ClaudeSetup.mayConnect`, through `ClaudeCommand`): it
+writes nothing, prints one line and exits with 4 (1 is a failed write, 3 is
+`status` answering "not connected"). `disconnect` and `status` never look for
+Claude Code, so Homebrew's uninstall is unaffected.
 
 ## Self-update
 
@@ -605,10 +611,12 @@ app code.
 
 ```swift
 let dialog = UnibrowDialog(
-    mark: .asking,                      // the face: .asking, .pleased, .working, .worried
+    mark: .asking,                      // .asking, .pleased, .working, .problem
     title: "Remove the old logs?",
     message: "They go to the Trash.",
     detail: "~/Library/Logs/Example",   // optional: a file, a path, a command
+    code: nil,                          // optional: a short code, e.g. "493 027"
+    footnote: nil,                      // optional: one line of small text
     primary: .init("Remove", emphasis: .destructive),   // or .init("Connect")
     secondary: "Cancel")
 
@@ -623,8 +631,19 @@ UnibrowDialogs.shared.dismiss(id: "example.sync")
 ```
 
 - `UnibrowDialog` is plain data (`Equatable`, `Sendable`): a mark, a title, a
-  message, an optional detail line, optional progress steps, a first button
-  (suggested or destructive) and an optional second one.
+  message, an optional detail line, an optional code and footnote, optional
+  progress steps, a first button (suggested or destructive) and an optional
+  second one. A dialog may have only the second button.
+- The mark sets the face in the island at the top: eyes open (`.asking`,
+  `.problem`), a wink (`.pleased`), eyes closed (`.working`). These are the
+  menu bar glyph's three faces and there are no others; `.problem` adds a red
+  dot before the title.
+- `code` is a short code to read or compare. It is drawn large and centred in
+  digits of one width, as passed: the caller groups it (`"493 027"`). It can
+  be selected, and VoiceOver reads it character by character with a pause
+  between groups (`spokenCode`). A code too long for the line is scaled down.
+- `footnote` is one line of small text: centred under the code, or under the
+  message and detail when there is no code.
 - One dialog per `id`. Asking for an open one again brings it to the front and
   answers `.dismissed`; `replacing: true` puts new content in the same window.
   A dialog shown from an answer under the same id reuses the window. Prefix
@@ -640,6 +659,16 @@ UnibrowDialogs.shared.dismiss(id: "example.sync")
 - The app's own dialogs and their wording are in `AppDialogs`.
   `DialogRenderTests` draws all of them; with `UNIBROW_DIALOG_SHOTS=<folder>`
   it saves them as PNG files to look at.
+
+### The face
+
+`UnibrowFace` holds the face's shapes once: the brow, the eyes, the closed
+lids, on a 22 × 16 grid. `MenuBarIcon` (the glyph drawn when the app runs
+outside a bundle) and `DialogFace` both draw from it; `Fit.inNotch` places it
+as it sits in the bundled glyph (`Resources/MenuBar/*.pdf`). `MenuBarFaceTests`
+checks that the drawn glyph is pixel for pixel what it was before the shapes
+were shared, that the three PDF files are unchanged, and that the shared
+shapes cover the face in those files.
 
 ## Concurrency
 

@@ -72,8 +72,8 @@ them. Nothing else outside its own folder
 
 The app makes one kind of request on its own: once a day it asks GitHub’s
 public API for the latest release of this project, to show an orange dot when
-a newer version is out. **Check for Updates** in the menu asks the same right
-away. Only when you choose **Update Now** or **Update to 0.x.y** is that
+a newer version is out. **Check for Updates…** in the menu asks the same right
+away. Only when you choose **Install Update** or **Update to 0.x.y** is that
 release downloaded from GitHub. None of these requests carries an identifier
 or anything from your sessions; the app keeps only the time of the last
 answer, in its settings. To turn the daily check off:
