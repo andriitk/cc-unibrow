@@ -33,7 +33,7 @@ commits the new version and checksum there.
 | `HOMEBREW_TAP_TOKEN` | A fine-grained token with Contents read/write on `andriitk/homebrew-unibrow` only. |
 
 Install: `brew install --cask andriitk/unibrow/unibrow`. The cask sets
-`auto_updates true`: the app updates itself (**Update Now**, offered after the
+`auto_updates true`: the app updates itself (**Install Update**, offered after the
 daily check or **Check for Updates…**), so Homebrew must not treat a newer app as a mismatch.
 
 ## Checking a release by hand
