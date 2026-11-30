@@ -135,6 +135,30 @@ jobs:
           cat Unibrow.zip.sha256
           echo "sha256=$(cut -d' ' -f1 Unibrow.zip.sha256)" >> "$GITHUB_OUTPUT"
 
+      # The browser download: the same app in a disk image with a link to
+      # /Applications. The zip stays: Homebrew and the app's own update use it.
+      # A signed build's image is signed and notarized too, so it opens without
+      # a warning, online or offline.
+      - name: Disk image
+        env:
+          CODESIGN_IDENTITY: ${{ steps.signing.outputs.identity }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          scripts/make-dmg.sh build/Unibrow.app build/Unibrow.dmg
+          if [ "$CODESIGN_IDENTITY" != "-" ]; then
+            printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+            trap 'rm -f "$RUNNER_TEMP/notary.p8"' EXIT
+            xcrun notarytool submit build/Unibrow.dmg --key "$RUNNER_TEMP/notary.p8" --key-id "$NOTARY_KEY_ID" \
+              --issuer "$NOTARY_ISSUER_ID" --wait --timeout 15m
+            xcrun stapler staple build/Unibrow.dmg
+            spctl --assess --type open --context context:primary-signature --verbose build/Unibrow.dmg
+          fi
+          cd build
+          shasum -a 256 Unibrow.dmg > Unibrow.dmg.sha256
+          cat Unibrow.dmg.sha256
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -148,10 +172,12 @@ jobs:
             found { print }
           ' CHANGELOG.md > notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" build/Unibrow.zip build/Unibrow.zip.sha256 --clobber
+            gh release upload "$TAG" build/Unibrow.zip build/Unibrow.zip.sha256 \
+              build/Unibrow.dmg build/Unibrow.dmg.sha256 --clobber
           else
             # Creates the tag on the commit that was built.
             gh release create "$TAG" build/Unibrow.zip build/Unibrow.zip.sha256 \
+              build/Unibrow.dmg build/Unibrow.dmg.sha256 \
               --target "$GITHUB_SHA" --title "Unibrow $VERSION" --notes-file notes.md
           fi
 

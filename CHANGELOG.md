@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-11-30
+
+### Added
+
+- A disk image, `Unibrow.dmg`, in every release: open it and drag Unibrow to
+  Applications. It is signed and notarized like the zip, which stays for
+  Homebrew and for the app's own update.
+
 ### Deprecated
 
 - The Claude Code plugin is retired. Unibrow connects to Claude Code by
