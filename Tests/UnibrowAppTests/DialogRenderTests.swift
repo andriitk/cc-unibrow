@@ -30,7 +30,7 @@ struct DialogRenderTests {
         var withFootnote = withCode
         withFootnote.footnote = "Expires in 2:00"
         var withDetail = withFootnote
-        withDetail.detail = "office-display.local"
+        withDetail.detail = "~/Documents/Example"
         let heights = [plain, withCode, withFootnote, withDetail].map { size($0).height }
         #expect(heights[1] > heights[0] + 50, "the code is large")
         #expect(heights[2] > heights[1] + 15)

@@ -13,21 +13,21 @@ enum DialogGallery {
     static let other = OtherCopies.Copy(path: "/Users/sam/Applications/Unibrow.app", version: "0.4.6")
     static let newer = OtherCopies.Copy(path: "/Users/sam/Applications/Unibrow.app", version: "0.4.9")
 
-    /// Dialogs another build might show with the same component: a short code, with the pieces it can sit next to.
+    /// Made-up dialogs with a short code and the pieces it can sit next to.
     static var withCode: [(name: String, dialog: UnibrowDialog)] {
         [
             ("21-code-cancel", UnibrowDialog(
-                title: "Enter this code on the other device",
-                message: "Type the six digits there. This window closes by itself when it is done.",
+                title: "Your code",
+                message: "Type these six digits where you were asked for them. This window closes by itself afterwards.",
                 code: "493 027", footnote: "Expires in 2:00", primary: nil, secondary: "Cancel")),
             ("22-code-question", UnibrowDialog(
                 title: "Do the codes match?",
-                message: "Compare this code with the one the other device shows.",
+                message: "Compare this code with the one you were shown.",
                 code: "493 027", primary: .init("They Match"), secondary: "Cancel")),
             ("23-code-detail-footnote", UnibrowDialog(
                 title: "Do the codes match?",
-                message: "Compare this code with the one shown for:",
-                detail: "office-display.local", code: "8214", footnote: "Expires in 0:45",
+                message: "Compare this code with the one you were shown for:",
+                detail: "~/Documents/Example", code: "8214", footnote: "Expires in 0:45",
                 primary: .init("They Match"), secondary: "Cancel")),
             ("24-footnote-without-code", UnibrowDialog(
                 title: "Remove the old logs?", message: "They go to the Trash.",
