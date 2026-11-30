@@ -12,9 +12,15 @@ public enum UnibrowLaunch {
     public static func main(artwork: NotchArtwork, extension: (any AppExtension)? = nil) -> Never {
         AppDelegate.artwork = artwork
         AppDelegate.appExtension = `extension`
-        if let result = ClaudeHooks.command(CommandLine.arguments, file: AppModel.claudeSettings) {
-            FileHandle.standardError.write(Data((result.message + "\n").utf8))
-            exit(result.code)
+        if ClaudeCommand.isVerb(CommandLine.arguments) {
+            Task {
+                let result = await ClaudeCommand.run(CommandLine.arguments, file: AppModel.claudeSettings) {
+                    await ClaudePlugin.isClaudeFound(home: FileManager.default.homeDirectoryForCurrentUser)
+                }
+                FileHandle.standardError.write(Data(((result?.message ?? "") + "\n").utf8))
+                exit(result?.code ?? 1)
+            }
+            dispatchMain()
         }
         if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "screen" {
             // What the notch is drawn around on this Mac, for checking a model it was never tried on.

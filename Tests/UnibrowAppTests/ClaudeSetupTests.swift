@@ -67,6 +67,25 @@ struct ClaudeSetupTests {
         #expect(StatusMenu.items(for: state).contains(.button(.connectClaude, title: "Connect Claude Code")))
     }
 
+    /// The note is shown once, but the notice cannot be missed: the menu's lines come from what the check finds at
+    /// every launch, not from whether the note was shown, and go when Claude Code is found.
+    @MainActor @Test func theMenuLinesStayForAsLongAsClaudeCodeIsMissing() {
+        let alreadyTold = ClaudeSetup.Shown(connectOffer: false, claudeNotFound: true)
+        // A later launch, still without Claude Code: no dialog again, the lines are there.
+        #expect(ClaudeSetup.offer(status: .claudeMissing, hooksConnected: false, shown: alreadyTold) == .none)
+        var state = MenuStates.plain
+        state.claude = ClaudeSetup.menu(status: .claudeMissing, hooksConnected: false)
+        let missing = StatusMenu.items(for: state)
+        #expect(missing.contains(.text("⚠︎ Claude Code was not found on this Mac")))
+        #expect(missing.contains(.text("Unibrow needs Claude Code to work")))
+        // Found: the lines are gone and Connect is offered.
+        state.claude = ClaudeSetup.menu(status: .notInstalled, hooksConnected: false)
+        let found = StatusMenu.items(for: state)
+        #expect(!found.contains(.text("⚠︎ Claude Code was not found on this Mac")))
+        #expect(!found.contains(.text("Unibrow needs Claude Code to work")))
+        #expect(found.contains(.button(.connectClaude, title: "Connect Claude Code")))
+    }
+
     // MARK: The CLI's answer
 
     @Test func theExitCodeSaysWhetherClaudeCodeIsThere() {

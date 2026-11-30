@@ -41,9 +41,15 @@ enum ClaudeSetup {
     }
 
     /// Whether Connect may write Claude Code's settings. Not without Claude Code: the file and its folder would be
-    /// created for nothing.
+    /// created for nothing. The one rule for the menu's Connect, the first-run offer and `Unibrow connect`.
+    static func mayConnect(claudeFound: Bool) -> Bool {
+        claudeFound
+    }
+
+    /// The same rule from what the app's check found. "Could not tell" counts as found: it is not known to be
+    /// missing.
     static func mayConnect(status: ClaudePlugin.Status) -> Bool {
-        status != .claudeMissing
+        mayConnect(claudeFound: status != .claudeMissing)
     }
 
     /// Whether to look for Claude Code again (at launch, and when the menu opens): only while the app could not
