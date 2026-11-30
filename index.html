@@ -108,22 +108,45 @@ h1, h2, .big { font-weight: 700; text-wrap: balance; }
 h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); line-height: 1; letter-spacing: -.03em; }
 .lede { margin: 20px auto 0; max-width: 33em; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
 
-/* The install field: one box, the two ways to install. The download on top, the Homebrew line under it. */
-.get {
-  margin: 30px auto 0; max-width: 620px; text-align: left;
-  background: rgba(10,7,5,.82); border-radius: 18px;
+/* The install pill: the download and the Homebrew button; Homebrew turns the same pill into the command line.
+   Without the script both rows simply stack, so the link and the command are always there. */
+.get { margin: 30px auto 0; max-width: 620px; }
+.pill {
+  min-height: 68px; padding: 6px; text-align: left;
+  background: rgba(10,7,5,.82); border-radius: 34px;
   box-shadow: inset 0 0 0 1px var(--line-hi), 0 26px 70px -26px rgba(248,154,34,.45);
 }
-.dl { display: flex; align-items: center; gap: 12px 18px; padding: 12px 18px 12px 12px; box-shadow: inset 0 -1px var(--line); }
-.dl p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.pill-main { display: flex; align-items: center; gap: 8px; min-height: 56px; padding-left: 20px; }
+.pill-label { flex: 1; min-width: 0; font: 600 15px/1.3 var(--sans); color: var(--text); }
+.btn-dl, .btn-brew { flex: none; min-height: 56px; gap: 10px; }
 .btn-dl {
-  flex: none; gap: 10px; min-height: 56px; padding: 0 24px 0 20px; border-radius: 12px; font-size: 17px; letter-spacing: -.01em;
+  padding: 0 24px 0 20px; font-size: 17px; letter-spacing: -.01em;
   background: linear-gradient(#ffb04a, var(--brand) 55%, var(--brand-deep));
   box-shadow: inset 0 1px rgba(255,255,255,.45), 0 12px 28px -12px rgba(248,154,34,.75);
 }
 .btn-dl:hover { background: linear-gradient(#ffc068, #ffa634 55%, #f08a1f); box-shadow: inset 0 1px rgba(255,255,255,.5), 0 0 0 5px rgba(248,154,34,.16), 0 12px 28px -12px rgba(248,154,34,.75); }
-.btn-dl:focus-visible { border-radius: 12px; }
 .btn-dl .icon { font-size: 21px; stroke-width: 2.4; }
+.btn-brew { padding: 0 20px 0 16px; font-size: 16px; }
+.btn-brew .icon { font-size: 19px; stroke-width: 2.4; color: var(--brand); }
+.btn-dl:focus-visible, .btn-brew:focus-visible, .pill-x:focus-visible, .pill .copy:focus-visible { border-radius: 999px; }
+.pill .pill-brew { align-items: center; min-height: 56px; padding: 0 0 0 20px; }
+.pill .copy { min-height: 48px; padding: 0 18px; border-radius: 999px; }
+.pill-x {
+  display: grid; place-items: center; flex: none; width: 48px; height: 48px; margin-right: 4px; padding: 0; border: 0; border-radius: 999px;
+  background: rgba(255,236,214,.07); color: var(--text-2); font-size: 18px; cursor: pointer; transition: background .2s, color .2s;
+}
+.pill-x:hover { background: rgba(255,236,214,.14); color: var(--text); }
+.get .hint { margin: 14px 0 0; padding: 0; text-align: center; }
+.get:not(.js) .btn-brew, .get:not(.js) .pill-x { display: none; }
+.get:not(.js) .pill-brew { margin-top: 6px; }
+/* With the script: the two rows share one place and swap, so nothing under the pill moves. */
+.get.js .pill, .get.js .hint { display: grid; }
+.get.js .pill > *, .get.js .hint > * { grid-area: 1 / 1; transition: opacity .22s, transform .4s var(--ease-out), visibility 0s; }
+.get.js:not(.brew) .pill-brew, .get.js:not(.brew) .h-brew, .get.js.brew .pill-main, .get.js.brew .h-dl {
+  opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, 0s, .22s;
+}
+.get.js:not(.brew) .pill-brew { transform: translateX(14px); }
+.get.js.brew .pill-main { transform: translateX(-14px); }
 .install { display: flex; align-items: center; gap: 8px; padding: 9px 9px 9px 18px; }
 .install code {
   flex: 1; min-width: 0; font: 14.5px/1.45 var(--mono); color: var(--text);
@@ -627,8 +650,14 @@ footer a:hover { color: var(--text); }
 }
 @media (max-width: 640px) {
   .hero { padding-top: 96px; }
-  .dl { flex-direction: column; align-items: stretch; padding: 12px 12px 14px; }
-  .dl p { padding-inline: 2px; }
+  .pill { min-height: 92px; border-radius: 24px; align-items: center; }
+  .pill-main { padding-left: 0; }
+  .pill-label { display: none; }
+  .btn-dl { flex: 1.6; padding: 0 12px; font-size: 15.5px; gap: 8px; }
+  .btn-brew { flex: 1; padding: 0 12px; font-size: 15px; gap: 6px; }
+  .pill .pill-brew { padding-left: 12px; gap: 6px; }
+  .pill .copy { padding: 0 14px; }
+  .pill-x { width: 44px; height: 44px; margin-right: 2px; }
   .install { align-items: flex-end; padding-left: 14px; }
   /* The whole command stays readable: it wraps instead of scrolling out of sight. */
   .install code { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; }
@@ -742,6 +771,8 @@ footer a:hover { color: var(--text); }
   <symbol id="i-user-check" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5"/><path d="m6.5 10 5.5 5.5L17.5 10"/><path d="M4.5 20.5h15"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><path d="m5 7.5 4.5 4.5L5 16.5"/><path d="M12.5 17H19"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
@@ -786,18 +817,22 @@ footer a:hover { color: var(--text); }
     <h1>Approve Claude Code from your notch.</h1>
     <p class="lede">Every permission prompt, question, plan, update and “done” from all your Claude Code sessions, in one list that grows out of the MacBook notch.</p>
 
-    <div class="get">
-      <div class="dl">
-        <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
-        <p>Open the disk image and drag Unibrow to Applications. Then open it and choose Connect.</p>
+    <div class="get" data-get>
+      <div class="pill">
+        <div class="pill-main">
+          <span class="pill-label">Free and open source</span>
+          <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
+          <button class="btn btn-ghost btn-brew" type="button" aria-expanded="false" aria-controls="hero-brew" data-brew-open><svg class="icon" aria-hidden="true"><use href="#i-prompt"/></svg>Homebrew</button>
+        </div>
+        <div class="pill-brew install" id="hero-brew">
+          <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
+          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <button class="pill-x" type="button" aria-label="Close the Homebrew command" data-brew-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
       </div>
-      <div class="install">
-        <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
-        <button class="btn btn-ghost copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
-      </div>
-      <p class="hint">Or use Homebrew: run this in Terminal, then open Unibrow and choose Connect.</p>
+      <p class="hint"><span class="h-dl">Open the disk image, drag Unibrow to Applications, then open it and choose Connect.</span> <span class="h-brew">With Homebrew: run the command in Terminal, then open Unibrow and choose Connect.</span></p>
     </div>
-    <p class="facts">Free and open source. macOS 14 or later, Apple silicon and Intel. Signed and notarized.</p>
+    <p class="facts">macOS 14 or later, Apple silicon and Intel. Signed and notarized.</p>
     <div class="stage-wrap">
       <div class="cutout" role="radiogroup" aria-label="Top of the MacBook screen">
         <span class="cutout-thumb" aria-hidden="true"></span>
@@ -1109,20 +1144,24 @@ This request would exceed your rate limit.</div></div>
     <img src="assets/icon-256.png" alt="Unibrow app icon" width="128" height="128" loading="lazy">
     <h2>Give your notch a job.</h2>
     <p class="sub">One line. About a minute.</p>
-    <div class="get">
-      <div class="dl">
-        <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
-        <p>Open the disk image and drag Unibrow to Applications. Then open it and choose Connect.</p>
+    <div class="get" data-get>
+      <div class="pill">
+        <div class="pill-main">
+          <span class="pill-label">Free and open source</span>
+          <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
+          <button class="btn btn-ghost btn-brew" type="button" aria-expanded="false" aria-controls="end-brew" data-brew-open><svg class="icon" aria-hidden="true"><use href="#i-prompt"/></svg>Homebrew</button>
+        </div>
+        <div class="pill-brew install" id="end-brew">
+          <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
+          <button class="btn btn-primary copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <button class="pill-x" type="button" aria-label="Close the Homebrew command" data-brew-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
       </div>
-      <div class="install">
-        <code><span class="p">$ </span><span class="cmd">brew install --cask andriitk/unibrow/unibrow</span></code>
-        <button class="btn btn-ghost copy" type="button" data-copy><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
-      </div>
-      <p class="hint">Or use Homebrew: run this in Terminal, then open Unibrow and choose Connect.</p>
+      <p class="hint"><span class="h-dl">Open the disk image, drag Unibrow to Applications, then open it and choose Connect.</span> <span class="h-brew">With Homebrew: run the command in Terminal, then open Unibrow and choose Connect.</span></p>
     </div>
-    <p class="facts">Free and open source. macOS 14 or later, Apple silicon and Intel. Signed and notarized.</p>
+    <p class="facts">macOS 14 or later, Apple silicon and Intel. Signed and notarized.</p>
     <ol class="steps" id="how">
-      <li><h3>Install</h3><p>Copy the Homebrew command above and run it in Terminal, or download the app. It is signed and notarized, so macOS opens it without warnings.</p></li>
+      <li><h3>Install</h3><p>Download the app above, or choose Homebrew and run the command in Terminal. It is signed and notarized, so macOS opens it without warnings.</p></li>
       <li><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></li>
       <li><h3>Answer from the notch</h3><p>Hover when a number appears in the notch. Read, click, keep working. Restart sessions that were open before you connected.</p></li>
     </ol>
@@ -1190,6 +1229,22 @@ This request would exceed your rate limit.</div></div>
       const label = btn.querySelector('span');
       btn.dataset.done = ''; label.textContent = 'Copied';
       setTimeout(() => { delete btn.dataset.done; label.textContent = 'Copy'; }, 1800);
+    });
+  });
+
+  // Install pill: Homebrew turns the pill into the command line; the cross or Esc turns it back.
+  document.querySelectorAll('[data-get]').forEach(box => {
+    const opener = box.querySelector('[data-brew-open]'), copy = box.querySelector('[data-copy]');
+    const set = (v, focus) => {
+      box.classList.toggle('brew', v);
+      opener.setAttribute('aria-expanded', String(v));
+      if (focus) (v ? copy : opener).focus();
+    };
+    box.classList.add('js');
+    opener.addEventListener('click', () => set(true, true));
+    box.querySelector('[data-brew-close]').addEventListener('click', () => set(false, true));
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && box.classList.contains('brew')) { e.preventDefault(); set(false, true); }
     });
   });
 
