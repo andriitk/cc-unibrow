@@ -11,7 +11,7 @@
     {
       "name": "cc-unibrow",
       "source": "./plugin",
-      "description": "Approve Claude Code from your MacBook notch: prompts, questions, updates and finished turns from every session. Installs the Unibrow app on first run.",
+      "description": "Retired: install the Unibrow app with Homebrew instead (brew install --cask andriitk/unibrow/unibrow) and choose Connect. Approve Claude Code from your MacBook notch.",
       "category": "productivity"
     }
   ]

@@ -1,12 +1,12 @@
 #!/bin/sh
-# Unibrow installer: builds the app from source, installs it and adds the
-# Claude Code plugin. Safe to run again to update.
+# Unibrow installer: builds the app from source and installs it. Safe to run
+# again to update. Connecting Claude Code is one click in the app's menu.
 #
 #   curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh
 #
 # Options (after `sh -s --` when piped):
-#   --no-plugin   install only the app
-#   --uninstall   remove the app, its data and the plugin
+#   --uninstall   remove the app and its data (and the retired Claude Code
+#                 plugin, if it is still installed)
 #   --help
 #
 # Environment:
@@ -16,7 +16,7 @@
 set -eu
 
 REPO="andriitk/unibrow"
-MARKETPLACE="cc-unibrow"
+# The retired Claude Code plugin; only ever removed here.
 PLUGIN="cc-unibrow@cc-unibrow"
 REF="${CC_UNIBROW_REF:-main}"
 SRC="${CC_UNIBROW_SRC:-$HOME/.local/share/cc-unibrow/src}"
@@ -28,14 +28,14 @@ warn() { printf '\033[1;33m!\033[0m %s\n' "$*" >&2; }
 fail() { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
 usage() {
-    sed -n '2,17p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true
+    sed -n '2,15p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true
 }
 
-with_plugin=1
 action=install
 for arg in "$@"; do
     case "$arg" in
-        --no-plugin) with_plugin=0 ;;
+        # Accepted for old command lines: the plugin is no longer installed.
+        --no-plugin) ;;
         --uninstall) action=uninstall ;;
         -h|--help) usage; exit 0 ;;
         *) fail "Unknown option: $arg (see --help)" ;;
@@ -113,39 +113,5 @@ step "Building and installing the app (about a minute the first time)"
 make -C "$SRC" --no-print-directory install
 ok "Unibrow.app installed and running — look for the eyebrow in the menu bar"
 
-# ── Claude Code plugin ───────────────────────────────────────────────────────
-
-if [ "$with_plugin" = 0 ]; then
-    exit 0
-fi
-
-if [ "$have_claude" = 0 ]; then
-    warn "Claude Code (the \`claude\` command) was not found, so the plugin was not installed."
-    warn "Install Claude Code, then run:"
-    printf '\n    claude plugin marketplace add %s\n    claude plugin install %s\n\n' "$REPO" "$PLUGIN" >&2
-    exit 0
-fi
-
-step "Installing the Claude Code plugin"
-# HTTPS works without a GitHub SSH key; the owner/repo shorthand tries SSH first.
-export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1
-# One step on Claude Code 2.1.292+; otherwise add the marketplace, then install.
-if claude plugin install "$MARKETPLACE" --marketplace "$REPO" >/dev/null 2>&1; then
-    installed=1
-else
-    claude plugin marketplace add "$REPO" >/dev/null 2>&1 \
-        || claude plugin marketplace update "$MARKETPLACE" >/dev/null 2>&1 \
-        || true
-    installed=0
-    claude plugin install "$PLUGIN" >/dev/null 2>&1 && installed=1
-fi
-if [ "$installed" = 1 ]; then
-    ok "Plugin $PLUGIN installed"
-else
-    warn "Could not install the plugin automatically. Run:"
-    printf '\n    claude plugin marketplace add %s\n    claude plugin install %s\n\n' "$REPO" "$PLUGIN" >&2
-fi
-
 printf '\n'
-bold "Done. Restart running Claude Code sessions so they pick up the plugin."
-printf 'Try it without Claude: make -C "%s" demo\n' "$SRC"
+bold "Done. Choose Connect in Unibrow's menu, then start a new Claude Code session."
