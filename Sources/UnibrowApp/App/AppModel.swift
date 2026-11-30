@@ -496,10 +496,11 @@ final class AppModel: NotchHost {
         alert.runModal()
     }
 
-    /// Without the app's own hooks, any hook event proves a copy of the retired
-    /// plugin still works, even if the CLI check could not tell.
+    /// A hook event proves a copy of the retired plugin still works, but only when the CLI check could not tell
+    /// (``ClaudePlugin/afterHookEvent``).
     private func notePluginWorks() {
-        if !hooksConnected, pluginStatus != .installed { pluginStatus = .installed }
+        let status = ClaudePlugin.afterHookEvent(pluginStatus, hooksConnected: hooksConnected)
+        if status != pluginStatus { pluginStatus = status }
     }
 
     func decide(_ request: PendingRequest, _ choice: PermissionChoice) {

@@ -21,6 +21,18 @@ enum ClaudePlugin {
     static let id = "cc-unibrow@cc-unibrow"
     static let repository = "andriitk/unibrow"
 
+    /// What a hook event says about the plugin while the app's own hooks are not connected. Only when the CLI could
+    /// not tell: an event then proves that something delivers hooks, and that can only be the plugin. A definite "not
+    /// installed" stays: sessions started before the plugin was removed keep sending its hooks until they end, and
+    /// taking those for an installed plugin would hide Connect from the very user who has to connect.
+    static func afterHookEvent(_ status: Status, hooksConnected: Bool) -> Status {
+        guard !hooksConnected else { return status }
+        switch status {
+        case .unknown, .claudeMissing: return .installed
+        case .installed, .notInstalled: return status
+        }
+    }
+
     private static let logger = Logger(subsystem: "dev.andriitk.unibrow", category: "plugin")
 
     static func status() async -> Status {
