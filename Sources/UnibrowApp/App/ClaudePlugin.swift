@@ -35,11 +35,48 @@ enum ClaudePlugin {
 
     private static let logger = Logger(subsystem: "dev.andriitk.unibrow", category: "plugin")
 
-    static func status() async -> Status {
-        guard let result = await run("claude plugin list --json") else { return .unknown }
-        if result.status == 127 { return .claudeMissing }
-        guard result.status == 0 else { return .unknown }
-        return isEnabled(inListJSON: result.output) ? .installed : .notInstalled
+    /// Asks the CLI. `home`: the user's home folder, where two installers put `claude` outside the login shell's PATH.
+    static func status(home: URL) async -> Status {
+        var result = await run("claude plugin list --json")
+        // Not on the PATH, but installed where some installers put it (reached through an alias in interactive
+        // shells only): ask that copy.
+        if result?.status == 127, let path = installedExecutable(home: home) {
+            result = await run("\(quoted(path)) plugin list --json")
+        }
+        return status(exitCode: result?.status, output: result?.output ?? "")
+    }
+
+    /// What the CLI's answer means; `exitCode` is `nil` when it could not be run or did not end in time.
+    static func status(exitCode: Int32?, output: String) -> Status {
+        switch exitCode {
+        case 127: .claudeMissing
+        case 0: isEnabled(inListJSON: output) ? .installed : .notInstalled
+        default: .unknown
+        }
+    }
+
+    /// Whether Claude Code is on this Mac, without starting it: the command in the login shell's PATH, or a copy
+    /// where its installers put one. The cheap check that runs when the menu opens.
+    static func isClaudeFound(home: URL) async -> Bool {
+        if installedExecutable(home: home) != nil { return true }
+        return await run("command -v claude >/dev/null 2>&1", timeout: .seconds(15))?.status == 0
+    }
+
+    /// Where Claude Code's installers put `claude` that a login shell's PATH may not cover.
+    static func knownExecutables(home: URL) -> [String] {
+        [".local/bin/claude", ".claude/local/claude"].map { home.appending(path: $0).path(percentEncoded: false) }
+    }
+
+    /// The first of ``knownExecutables(home:)`` that is there and can be run.
+    static func installedExecutable(
+        home: URL, isExecutable: (String) -> Bool = { FileManager.default.isExecutableFile(atPath: $0) }
+    ) -> String? {
+        knownExecutables(home: home).first(where: isExecutable)
+    }
+
+    /// `path` as one shell word.
+    static func quoted(_ path: String) -> String {
+        "'" + path.replacing("'", with: "'\\''") + "'"
     }
 
     /// `claude plugin list --json` prints an array of `{id, enabled, …}`.

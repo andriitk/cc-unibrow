@@ -126,12 +126,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         opening += 1
         // What was typed since the last look is counted now; the grid redraws when the count ends.
         model.refreshActivity()
+        // A Mac that got Claude Code since the last look: the menu offers Connect as soon as the check ends.
+        model.checkClaude()
         renderGrid()
         watchWhileOpen(opening)
     }
 
     func menuDidClose(_ menu: NSMenu) {
         isOpen = false
+        model.offerSetupAfterMenu()
     }
 
     /// Re-reads the state the menu shows whenever it changes, while this opening of the menu lasts.
@@ -207,12 +210,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
         /// How the app is connected to Claude Code, as far as the menu cares.
         enum Claude: Equatable {
-            /// Connected by a still-installed copy of the retired plugin, or not
-            /// known yet: nothing to offer.
+            /// Hooks already arrive another way, or it is not known yet: nothing to offer.
             case nothingToOffer
             /// The app's own hooks are in Claude Code's settings.
             case connectedByApp
             case notConnected
+            /// The `claude` command is not on this Mac: nothing to connect to.
+            case claudeNotFound
         }
 
         enum Update: Equatable {
@@ -237,6 +241,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         case .notConnected:
             items.append(.text("⚠︎ Not connected to Claude Code"))
             items.append(.button(.connectClaude, title: "Connect Claude Code"))
+        case .claudeNotFound:
+            items.append(.text("⚠︎ Claude Code was not found on this Mac"))
+            items.append(.text("Unibrow needs Claude Code to work"))
         }
         items += [
             .toggle(.pause, title: "Pause (ask in Terminal)", isOn: state.isPaused),
@@ -380,34 +387,18 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     private func confirmUninstall() {
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.messageText = "Uninstall Unibrow?"
-        var text =
-            "Unibrow disconnects from Claude Code, its settings and activity history are removed, and the app moves "
-            + "to the Trash. Permission prompts go back to the terminal."
-        if model.pluginStatus == .installed {
-            text += "\n\nThe Claude Code plugin stays and would install Unibrow again. Remove it too: "
-                + "claude plugin uninstall \(ClaudePlugin.id)"
-        }
-        if Self.isInstalledByHomebrew {
-            text += "\n\nHomebrew still lists Unibrow afterwards. To clear that: brew uninstall --cask unibrow"
-        }
-        alert.informativeText = text
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Uninstall")
-        alert.addButton(withTitle: "Cancel")
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        Task {
-            let problems = await model.uninstall()
-            guard problems.isEmpty else {
-                let failed = NSAlert()
-                failed.messageText = "Unibrow could not be removed completely"
-                failed.informativeText = problems.joined(separator: "\n")
-                failed.runModal()
-                return
+        let dialog = AppDialogs.confirmUninstall(
+            oldPlugin: model.pluginStatus == .installed, homebrew: Self.isInstalledByHomebrew)
+        model.dialogs.show(dialog, id: AppDialogs.ID.uninstall) { [model] choice in
+            guard choice == .primary else { return }
+            Task {
+                let problems = await model.uninstall()
+                guard problems.isEmpty else {
+                    model.dialogs.show(AppDialogs.uninstallProblems(problems), id: AppDialogs.ID.uninstall)
+                    return
+                }
+                NSApp.terminate(nil)
             }
-            NSApp.terminate(nil)
         }
     }
 
@@ -449,14 +440,7 @@ extension StatusMenu.MenuState {
         case .failed(let reason): problems.append("Cannot link hook relay: \(reason)")
         }
         if let problem = model.connectionProblem { problems.append(problem) }
-        let claude: Claude =
-            if model.hooksConnected {
-                .connectedByApp
-            } else if model.pluginStatus != .installed, model.pluginStatus != .unknown {
-                .notConnected
-            } else {
-                .nothingToOffer
-            }
+        let claude = ClaudeSetup.menu(status: model.pluginStatus, hooksConnected: model.hooksConnected)
         self.init(
             isPaused: model.isPaused, pending: model.queue.count, problems: problems, claude: claude,
             playsSound: model.playsSound, sound: model.sound,
