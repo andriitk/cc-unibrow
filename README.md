@@ -67,7 +67,8 @@ Claude Code session show up in the notch.
 > `brew uninstall --cask unibrow`.
 
 **Requirements:** macOS 14 Sonoma or later and [Claude Code](https://code.claude.com).
-Works on MacBooks with and without a notch, and on external displays.
+Works on MacBooks with a notch, with a Dynamic Island (the island floats as a pill
+under the top edge) and without either, and on external displays.
 
 <details>
 <summary><b>Or as a Claude Code plugin</b></summary>

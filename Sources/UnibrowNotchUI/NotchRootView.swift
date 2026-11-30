@@ -64,14 +64,21 @@ public struct NotchRootView: View {
 
 
     private func island(_ content: some View) -> some View {
-        let shoulder = Metrics.shoulder
-        let radius: CGFloat = mode == .expanded ? 22 : (mode == .peek ? 18 : island.notchSize.height / 2.4)
+        // On a Mac with a Dynamic Island the island is a pill under the top edge, rounded all round;
+        // under a notch it hangs from the edge, with shoulders where it meets the menu bar.
+        let floats = island.cutout == .island
+        let shoulder = floats ? 0 : Metrics.shoulder
+        let radius: CGFloat =
+            mode == .expanded ? 22 : (mode == .peek ? 18 : (floats ? island.bandHeight / 2 : island.notchSize.height / 2.4))
+        let shape = floats
+            ? AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            : AnyShape(IslandShape(shoulderRadius: shoulder, bottomRadius: radius))
 
         return content
             .frame(width: width - 2 * shoulder)
             .padding(.horizontal, shoulder)
-            .background(.black, in: IslandShape(shoulderRadius: shoulder, bottomRadius: radius))
-            .clipShape(IslandShape(shoulderRadius: shoulder, bottomRadius: radius))
+            .background(.black, in: shape)
+            .clipShape(shape)
             .shadow(color: .black.opacity(mode == .expanded ? 0.45 : 0), radius: 18, y: 8)
             .opacity(mode == .hidden ? 0 : 1)
             .onGeometryChange(for: CGRect.self) { proxy in
@@ -82,13 +89,14 @@ public struct NotchRootView: View {
             .onChange(of: mode == .hidden) { _, hidden in
                 if hidden { island.isExpanded = false }
             }
+            .padding(.top, floats ? ScreenCutout.islandTopGap : 0)
     }
 
     @ViewBuilder
     private var content: some View {
         VStack(spacing: 0) {
             wings
-                .frame(height: island.notchSize.height)
+                .frame(height: island.bandHeight)
 
             switch mode {
             case .peek:

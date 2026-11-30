@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UnibrowCore
 import UnibrowNotchUI
 
 /// Owns the notch panel: positions it on the right screen, makes it
@@ -64,6 +65,7 @@ final class NotchPanelController {
         guard let screen = NotchGeometry.preferredScreen() else { return }
         let geometry = NotchGeometry(screen: screen)
         state.notchSize = geometry.notchRect.size
+        state.cutout = geometry.cutout
 
         let size = Self.canvasSize
         let origin = CGPoint(x: geometry.notchRect.midX - size.width / 2, y: geometry.screenFrame.maxY - size.height)
