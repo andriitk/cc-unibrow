@@ -10,6 +10,7 @@ Every permission prompt, question, update and “done” from all your Claude Co
 in one list that grows out of the notch. Hover, read, click. Never switch windows.
 
 [![Release](https://img.shields.io/github/v/release/andriitk/unibrow?label=release&color=F28C28)](https://github.com/andriitk/unibrow/releases/latest)
+[![Download for macOS](https://img.shields.io/badge/Download-for%20macOS-F28C28?logo=apple&logoColor=white)](https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg)
 [![Homebrew](https://img.shields.io/badge/Homebrew-cask-FBB040?logo=homebrew&logoColor=white)](#install)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -47,11 +48,17 @@ what, and answer right there. The terminal keeps working exactly as before.
 
 ## Install
 
-With [Homebrew](https://brew.sh):
+**[Download for macOS](https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg)**: open the disk image and drag
+**Unibrow** to Applications.
+
+Or with [Homebrew](https://brew.sh):
 
 ```sh
 brew install --cask andriitk/unibrow/unibrow
 ```
+
+Either way it is the same signed and notarized app, for Apple silicon and
+Intel, and it updates itself from the menu.
 
 Open Unibrow once and choose **Connect**. From then on, prompts from every new
 Claude Code session show up in the notch.
@@ -65,17 +72,6 @@ Claude Code session show up in the notch.
 **Requirements:** macOS 14 Sonoma or later and [Claude Code](https://code.claude.com).
 Works on MacBooks with a notch, with a Dynamic Island (the island floats as a pill
 under the top edge) and without either, and on external displays.
-
-<details>
-<summary><b>Without Homebrew</b></summary>
-
-Download
-[Unibrow.dmg](https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg)
-from the latest release, open it and drag **Unibrow** to the Applications
-folder. Open it and choose **Connect**. It is the same signed and notarized
-app as the Homebrew one, and it updates itself from the menu.
-
-</details>
 
 <details>
 <summary><b>Build from source</b></summary>
@@ -424,7 +420,8 @@ make demo           # five fake requests from three "sessions"
 Swift 6 with strict concurrency, SwiftPM only (no Xcode project needed). The
 design, the wire protocol and the safety guarantees are described in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), including how another app can
-reuse the notch views (the `UnibrowNotchUI` library). Contributions are welcome: see
+reuse the notch views (the `UnibrowNotchUI` library) or start the whole app
+and add to it (the `UnibrowApp` library). Contributions are welcome: see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Roadmap
