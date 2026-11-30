@@ -11,7 +11,7 @@ set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 home=$(mktemp -d "${TMPDIR:-/tmp}/unibrow-bootstrap-test.XXXXXX")
 trap 'rm -rf "$home"' EXIT
-support="$home/Library/Application Support/cc-unibrow"
+support="$home/Library/Application Support/Unibrow"
 
 # v0.0.0 is never released, so GitHub answers 404.
 if ! HOME="$home" UNIBROW_BOOTSTRAP_NO_LAUNCH=1 sh "$root/plugin/scripts/unibrow-bootstrap" 0.0.0 >"$home/log" 2>&1; then

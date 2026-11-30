@@ -1,12 +1,16 @@
 #!/bin/sh
-# Claude Code hook entry point for cc-unibrow.
+# Claude Code hook entry point for Unibrow.
 #
 # Forwards each hook to the relay that the Unibrow app links on launch.
 # Without the app, every event is a no-op so Claude Code behaves as usual.
 # Only SessionStart acts: it installs the app once, or updates an app older
 # than this plugin, in the background, unless a compatible host app provides
 # the socket.
-relay="${HOME}/Library/Application Support/cc-unibrow/bin/unibrow-hook"
+support="${HOME}/Library/Application Support/Unibrow"
+# Until an app of 0.4.7 or later has run (it moves the folder), the folder has its old name.
+legacy="${HOME}/Library/Application Support/cc-unibrow"
+[ -e "$support" ] || [ ! -d "$legacy" ] || support="$legacy"
+relay="${support}/bin/unibrow-hook"
 
 # Hot path: every hook except SessionStart goes straight to the relay.
 if [ -x "$relay" ] && [ "${1:-}" != "SessionStart" ]; then
@@ -21,7 +25,7 @@ fi
 [ -t 0 ] || cat >/dev/null 2>/dev/null || :
 
 here=$(cd "$(dirname "$0")" && pwd)
-failed="${HOME}/Library/Application Support/cc-unibrow/bootstrap-failed"
+failed="${support}/bootstrap-failed"
 
 # Prints the hook's whole answer, one JSON line, with one command. Callers
 # pass only fixed text and checked version numbers, so nothing needs escaping.
@@ -65,8 +69,8 @@ recently_failed() {
 start_bootstrap() {
     mkdir -p "${HOME}/Library/Logs"
     perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' sh "$here/unibrow-bootstrap" "$@" \
-        </dev/null >>"${HOME}/Library/Logs/cc-unibrow-bootstrap.log" \
-        2>>"${HOME}/Library/Logs/cc-unibrow-bootstrap.log" &
+        </dev/null >>"${HOME}/Library/Logs/unibrow-bootstrap.log" \
+        2>>"${HOME}/Library/Logs/unibrow-bootstrap.log" &
 }
 
 [ "${1:-}" = "SessionStart" ] || exit 0
@@ -107,7 +111,7 @@ done
 manual="see https://github.com/andriitk/unibrow#install"
 
 if recently_failed; then
-    say "could not install the app automatically (details in ~/Library/Logs/cc-unibrow-bootstrap.log). To install it, $manual"
+    say "could not install the app automatically (details in ~/Library/Logs/unibrow-bootstrap.log). To install it, $manual"
     exit 0
 fi
 

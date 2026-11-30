@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-30_
 
-Unibrow (the macOS app and the `cc-unibrow` Claude Code plugin) is built to keep
+Unibrow (the macOS app and the `unibrow` Claude Code plugin) is built to keep
 everything on your Mac.
 
 ## What it collects
@@ -53,14 +53,14 @@ from your sessions is written to disk, except the Activity grid’s daily
 numbers (below). Quitting the app clears everything else.
 
 The Activity grid’s daily numbers are kept for up to three years in
-`~/Library/Application Support/cc-unibrow/activity.json`, readable by you
+`~/Library/Application Support/Unibrow/activity.json`, readable by you
 only. To tell a line it already counted from a new one, the file also holds
 a number derived from each counted line’s id for the last 60 days, nothing
 of the line itself. Delete the file to start the count again.
 
 The app stores only its own settings (macOS user defaults) and, for the
 plugin-only install, a log of the one-time download in
-`~/Library/Logs/cc-unibrow-bootstrap.log`.
+`~/Library/Logs/unibrow-bootstrap.log`.
 
 ## Files it changes
 
@@ -68,7 +68,7 @@ When you choose **Connect** (or **Connect Claude Code** in the menu), the app
 adds its hooks to `~/.claude/settings.json` and keeps a copy of the file as it
 was (`settings.json.before-unibrow`). **Disconnect from Claude Code** removes
 them. Nothing else outside its own folder
-(`~/Library/Application Support/cc-unibrow`) is written.
+(`~/Library/Application Support/Unibrow`) is written.
 
 ## Network
 

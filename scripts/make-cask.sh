@@ -48,7 +48,9 @@ cask "unibrow" do
             quit:         "dev.andriitk.unibrow"
 
   zap trash: [
+    "~/Library/Application Support/Unibrow",
     "~/Library/Application Support/cc-unibrow",
+    "~/Library/Logs/unibrow-bootstrap.log",
     "~/Library/Logs/cc-unibrow-bootstrap.log",
     "~/Library/Preferences/dev.andriitk.unibrow.plist",
   ]

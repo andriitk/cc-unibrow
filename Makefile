@@ -39,8 +39,8 @@ quit:
 
 uninstall:
 	@$(MAKE) --no-print-directory quit
-	rm -rf "$(APP_DIR)/Unibrow.app" "$(HOME)/Library/Application Support/cc-unibrow"
-	@echo "Removed. Also run: claude plugin uninstall cc-unibrow@cc-unibrow"
+	rm -rf "$(APP_DIR)/Unibrow.app" "$(HOME)/Library/Application Support/Unibrow" "$(HOME)/Library/Application Support/cc-unibrow"
+	@echo "Removed. Also run: claude plugin uninstall unibrow@unibrow"
 
 ## Runs a debug build straight from SwiftPM (no bundle).
 run: build

@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-11-30
+
+### Changed
+
+- The plugin and its marketplace are called `unibrow` (they were
+  `cc-unibrow`): `claude plugin install unibrow --marketplace
+  andriitk/unibrow`. A plugin installed under the old name keeps working;
+  the README says how to move to the new one, and `install.sh` does it.
+- The app's folder is `~/Library/Application Support/Unibrow`. The app moves
+  the old `cc-unibrow` folder there once at launch and leaves a link under
+  the old name, so hooks written for the old path keep working; Connect
+  rewrites them to the new path. The bootstrap log is
+  `~/Library/Logs/unibrow-bootstrap.log`.
+- The Swift package is called `unibrow`.
+
 ## [0.4.6] - 2026-11-30
 
 ### Changed

@@ -6,7 +6,7 @@ Unibrow has three parts: a Claude Code **plugin** that registers hooks, a tiny
 ```
  Claude Code session ──PermissionRequest──▶ plugin shim ─▶ unibrow-hook ──┐
  Claude Code session ──Elicitation────────▶ plugin shim ─▶ unibrow-hook ──┤  Unix socket
- Claude Code session ──PostToolUse/Stop…──▶ plugin shim ─▶ unibrow-hook ──┤  ~/Library/Application Support/cc-unibrow/unibrow.sock
+ Claude Code session ──PostToolUse/Stop…──▶ plugin shim ─▶ unibrow-hook ──┤  ~/Library/Application Support/Unibrow/unibrow.sock
                                                                             ▼
                                                               Unibrow.app (notch + menu bar)
 ```
@@ -83,7 +83,7 @@ find. With no app, it starts `plugin/scripts/unibrow-bootstrap <version>`; with 
 app older than the plugin (found through the relay link, which points into the
 bundle), it starts `unibrow-bootstrap <version> --update <app>`. Both run
 detached from the hook (new session via `setsid`, output to
-`~/Library/Logs/cc-unibrow-bootstrap.log`), so the hook returns immediately.
+`~/Library/Logs/unibrow-bootstrap.log`), so the hook returns immediately.
 
 The bootstrap downloads `Unibrow.zip` for exactly that version from GitHub
 Releases and installs it only if the SHA-256 published next to it, the code
@@ -107,7 +107,7 @@ path itself. The plugin then must not install, update or start `Unibrow.app`
 on top of it. A host app announces itself with a marker file:
 
 ```
-~/Library/Application Support/cc-unibrow/host.json
+~/Library/Application Support/Unibrow/host.json
 {"version": 1, "appPath": "/Applications/Example.app", "bundleID": "com.example.host"}
 ```
 
@@ -122,7 +122,7 @@ all of this holds; otherwise it is ignored as if it were absent:
 
 - `host.json` is a regular file (not a symlink) owned by the user, at most
   4 KB, valid JSON with both `appPath` and `bundleID` strings;
-- `cc-unibrow/` is a directory (not a symlink) owned by the user, and neither
+- `Unibrow/` is a directory (not a symlink) owned by the user, and neither
   it nor the marker is writable by group or others (`0700` and `0600`
   recommended);
 - `appPath` is absolute, ends in `.app` and exists, and its `Info.plist` has
@@ -144,7 +144,7 @@ to. `scripts/test-host-marker.sh` (run in CI, in a throwaway `HOME`) covers
 valid, stale, mismatched and forged markers.
 
 Host app duties: write the marker atomically (temp file, then rename) with
-mode `0600`; create `cc-unibrow/` with mode `0700` if missing; serve the
+mode `0600`; create `Unibrow/` with mode `0700` if missing; serve the
 socket under the rules of [Safety guarantees](#safety-guarantees) (peer UID
 check, fail open); and accept every wire version from 1 to its own.
 

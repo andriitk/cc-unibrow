@@ -1,4 +1,5 @@
 import AppKit
+import os
 import SwiftUI
 import UnibrowCore
 public import UnibrowNotchUI
@@ -29,6 +30,12 @@ public enum UnibrowLaunch {
         if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "update" {
             Task { exit(await AppUpdater.runFromCommandLine()) }
             dispatchMain()
+        }
+        // Before the app's model touches its folder (the activity file, the relay link, the socket).
+        let move = SupportFolderMove.run()
+        if move != .nothing && move != .alreadyMoved {
+            Logger(subsystem: "dev.andriitk.unibrow", category: "folder")
+                .notice("Support folder move: \(String(describing: move), privacy: .public)")
         }
         UnibrowApp.main()
         exit(0)

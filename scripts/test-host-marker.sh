@@ -11,7 +11,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 bin="$root/plugin/scripts"
 home=$(mktemp -d "${TMPDIR:-/tmp}/unibrow-host-test.XXXXXX")
 trap 'rm -rf "$home"' EXIT
-support="$home/Library/Application Support/cc-unibrow"
+support="$home/Library/Application Support/Unibrow"
 marker="$support/host.json"
 # Never start an app, whatever happens.
 export UNIBROW_BOOTSTRAP_NO_LAUNCH=1
@@ -88,7 +88,7 @@ echo "ok: markers others could write, or links, are ignored"
 write_marker "$host" "com.example.host"
 out=$(echo '{}' | HOME="$home" sh "$bin/unibrow-hook" SessionStart)
 [ -z "$out" ] || fail "shim printed with a host app present: $out"
-[ ! -e "$home/Library/Logs/cc-unibrow-bootstrap.log" ] || fail "shim started the bootstrap with a host app present"
+[ ! -e "$home/Library/Logs/unibrow-bootstrap.log" ] || fail "shim started the bootstrap with a host app present"
 # Also with a relay link into the host app (no update attempt).
 mkdir -p "$support/bin" "$host/Contents/MacOS"
 printf '#!/bin/sh\nexit 0\n' >"$host/Contents/MacOS/unibrow-hook"

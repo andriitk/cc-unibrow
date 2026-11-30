@@ -72,7 +72,7 @@ under the top edge) and without either, and on external displays.
 In Claude Code, run:
 
 ```
-/plugin install cc-unibrow --marketplace andriitk/unibrow
+/plugin install unibrow --marketplace andriitk/unibrow
 ```
 
 The next time a session starts, the plugin downloads the Unibrow app, checks
@@ -91,7 +91,7 @@ nothing to connect.
    and starts it. Claude Code never waits for this.
 3. If anything fails (say, you are offline), nothing is installed; Claude Code
    tells you once and works as usual. The log is in
-   `~/Library/Logs/cc-unibrow-bootstrap.log`.
+   `~/Library/Logs/unibrow-bootstrap.log`.
 
 Prefer to install the app yourself? Set `UNIBROW_NO_AUTO_INSTALL=1` and use
 another way below.
@@ -115,7 +115,7 @@ curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | 
 **From a shell instead of a session:**
 
 ```sh
-claude plugin install cc-unibrow --marketplace andriitk/unibrow
+claude plugin install unibrow --marketplace andriitk/unibrow
 ```
 
 **Manually** (a build from source draws the Claude Code glyph in the notch;
@@ -126,7 +126,7 @@ repository):
 git clone https://github.com/andriitk/unibrow.git
 cd unibrow
 make install                       # build and start Unibrow.app
-claude plugin install cc-unibrow --marketplace andriitk/unibrow
+claude plugin install unibrow --marketplace andriitk/unibrow
 ```
 
 </details>
@@ -341,7 +341,7 @@ the background and finish in milliseconds. A risky shell command (see
 
 **Connect** covers every project of
 your user. For single projects, skip Connect and install the plugin per
-project instead: `claude plugin install cc-unibrow@cc-unibrow --scope project`.
+project instead: `claude plugin install unibrow@unibrow --scope project`.
 
 </details>
 
@@ -387,7 +387,7 @@ run with your permissions, so install only ones you trust. Details in
 | Nothing appears | Check the eyebrow is in the menu bar; if it isn’t, open Unibrow from Applications. Then restart the Claude Code session. |
 | Menu says **Not connected to Claude Code** | Click **Connect Claude Code** in the menu, then start a new session. |
 | Connect says the settings file could not be read | `~/.claude/settings.json` is not valid JSON, so Unibrow left it alone. Fix the file (Claude Code reports the same problem), then connect again. |
-| Plugin install: Claude Code says the app could not be installed | See `~/Library/Logs/cc-unibrow-bootstrap.log`, or install with Homebrew. |
+| Plugin install: Claude Code says the app could not be installed | See `~/Library/Logs/unibrow-bootstrap.log`, or install with Homebrew. |
 | The wrong window comes forward | Turn on **Exact Window Focus** in the menu. |
 | Anything else | `log stream --predicate 'subsystem == "dev.andriitk.unibrow"'` shows what the app is doing. [Open an issue](https://github.com/andriitk/unibrow/issues) with what you see. |
 
@@ -416,20 +416,34 @@ Unibrow and move it to the Trash.
 <details>
 <summary><b>If you installed the plugin</b></summary>
 
+**Installed before 0.4.7?** The plugin was called `cc-unibrow` then. It keeps
+working, but it gets no updates under that name. Move to the new name once:
+
+```sh
+claude plugin uninstall cc-unibrow@cc-unibrow
+claude plugin marketplace remove cc-unibrow
+claude plugin install unibrow --marketplace andriitk/unibrow
+```
+
+Remove `cc-unibrow` from `extraKnownMarketplaces` in `~/.claude/settings.json`
+if it is still there. The app moves its folder from
+`~/Library/Application Support/cc-unibrow` to `…/Unibrow` by itself and leaves
+a link under the old name.
+
 **Updates.** Claude Code doesn't auto-update third-party plugins by default.
-Turn it on once by adding `"autoUpdate": true` to the `cc-unibrow` entry that
+Turn it on once by adding `"autoUpdate": true` to the `unibrow` entry that
 the install wrote to `~/.claude/settings.json`:
 
 ```json
 "extraKnownMarketplaces": {
-  "cc-unibrow": {
+  "unibrow": {
     "source": { "source": "github", "repo": "andriitk/unibrow" },
     "autoUpdate": true
   }
 }
 ```
 
-(If `/plugin` → **Marketplaces** → `cc-unibrow` shows **Enable auto-update**,
+(If `/plugin` → **Marketplaces** → `unibrow` shows **Enable auto-update**,
 that does the same.)
 
 **When an update arrives.** Auto-update is not instant. Claude Code checks
@@ -438,12 +452,12 @@ your first message, and the session keeps the plugin it started with. So a
 new release usually reaches you over one or two restarts:
 
 1. In session A, Claude Code downloads the new plugin in the background and
-   prints `Plugin updated: cc-unibrow · Run /reload-plugins to apply`.
+   prints `Plugin updated: unibrow · Run /reload-plugins to apply`.
 2. Run `/reload-plugins` or start a new session. The new plugin loads, and
    at the next session start it updates the app.
 
-**Update now.** Run `/plugin` → **Marketplaces** → `cc-unibrow` →
-**Update marketplace** (or `claude plugin update cc-unibrow@cc-unibrow` in
+**Update now.** Run `/plugin` → **Marketplaces** → `unibrow` →
+**Update marketplace** (or `claude plugin update unibrow@unibrow` in
 a shell), then `/reload-plugins` or start a new session. Note that
 `claude plugin marketplace update` alone only refreshes the listing and
 leaves the installed plugin as it is. The menu shows which app version is

@@ -9,7 +9,7 @@
 # SHA-256, code signature, bundle ID and version, then installs it to
 # ~/Applications (never over an existing app) or replaces the older app in
 # place. Does nothing while a compatible host app provides the socket (see
-# unibrow-host). Everything is logged to ~/Library/Logs/cc-unibrow-bootstrap.log.
+# unibrow-host). Everything is logged to ~/Library/Logs/unibrow-bootstrap.log.
 set -eu
 
 usage="usage: unibrow-bootstrap <version> [--update <path/to/Unibrow.app>]"
@@ -21,7 +21,10 @@ fi
 repo="andriitk/unibrow"
 bundle_id="dev.andriitk.unibrow"
 app_dir="${HOME}/Applications"
-support="${HOME}/Library/Application Support/cc-unibrow"
+support="${HOME}/Library/Application Support/Unibrow"
+# Until an app of 0.4.7 or later has run (it moves the folder), the folder has its old name.
+legacy="${HOME}/Library/Application Support/cc-unibrow"
+[ -e "$support" ] || [ ! -d "$legacy" ] || support="$legacy"
 lock="${support}/bootstrap.lock"
 # Marks a recent failure, so sessions don't retry (and announce) on every start.
 failed="${support}/bootstrap-failed"

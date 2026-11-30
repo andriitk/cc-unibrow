@@ -17,7 +17,7 @@ The plugin is one of two ways to set Unibrow up. The other needs no plugin:
 In Claude Code:
 
 ```
-/plugin install cc-unibrow --marketplace andriitk/unibrow
+/plugin install unibrow --marketplace andriitk/unibrow
 ```
 
 The next session that starts installs the app (see below). Restart sessions
@@ -52,7 +52,7 @@ exits with no output, so Claude Code treats it as "no decision" and asks as
 usual.
 
 **Where data goes.** Hook data is sent only to the Unibrow app on the same Mac,
-through a Unix socket in `~/Library/Application Support/cc-unibrow/` that only
+through a Unix socket in `~/Library/Application Support/Unibrow/` that only
 your user can open. Nothing is sent to any server. The app keeps requests in
 memory only (at most one hour) and writes no conversation data to disk. See the
 [privacy policy](https://github.com/andriitk/unibrow/blob/main/PRIVACY.md).
@@ -84,12 +84,12 @@ session starts without the app, or with an app older than this plugin,
 
 **Compatible host apps.** Another app can serve the same socket in place of
 `Unibrow.app`. It says so by writing
-`~/Library/Application Support/cc-unibrow/host.json` with its path and bundle
+`~/Library/Application Support/Unibrow/host.json` with its path and bundle
 ID. While that app is installed with that bundle ID, the plugin does not
 install, update or start `Unibrow.app`. Once that app is removed, the file no
 longer counts and the steps above resume at the next session.
 
-It logs to `~/Library/Logs/cc-unibrow-bootstrap.log`. If it fails, for example
+It logs to `~/Library/Logs/unibrow-bootstrap.log`. If it fails, for example
 offline, Claude Code says so once and it retries after an hour.
 
 To skip automatic updates, set `UNIBROW_NO_AUTO_UPDATE=1`. To skip the
@@ -100,8 +100,8 @@ app yourself, for example from source, as described under
 ## Files the plugin writes
 
 - `~/Applications/Unibrow.app` (the app; replaced only by a newer release)
-- `~/Library/Application Support/cc-unibrow/` (socket, a link to the relay, install lock)
-- `~/Library/Logs/cc-unibrow-bootstrap.log` (install log)
+- `~/Library/Application Support/Unibrow/` (socket, a link to the relay, install lock)
+- `~/Library/Logs/unibrow-bootstrap.log` (install log)
 
 To remove them all, see
 [Update and uninstall](https://github.com/andriitk/unibrow#update-and-uninstall)

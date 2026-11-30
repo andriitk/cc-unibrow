@@ -7,7 +7,7 @@ let strictSettings: [SwiftSetting] = [
 ]
 
 let package = Package(
-    name: "cc-unibrow",
+    name: "unibrow",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "Unibrow", targets: ["Unibrow"]),

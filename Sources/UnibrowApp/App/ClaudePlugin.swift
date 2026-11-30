@@ -16,7 +16,9 @@ enum ClaudePlugin {
         case claudeMissing
     }
 
-    static let id = "cc-unibrow@cc-unibrow"
+    static let id = "unibrow@unibrow"
+    /// The plugin's id before 0.4.7. A copy installed then still delivers the hooks.
+    static let legacyID = "cc-unibrow@cc-unibrow"
     static let repository = "andriitk/unibrow"
 
     private static let logger = Logger(subsystem: "dev.andriitk.unibrow", category: "plugin")
@@ -38,7 +40,7 @@ enum ClaudePlugin {
         guard let start = output.firstIndex(of: "["),
               let entries = try? JSONDecoder().decode([Entry].self, from: Data(output[start...].utf8))
         else { return false }
-        return entries.contains { $0.id == id && $0.enabled != false }
+        return entries.contains { ($0.id == id || $0.id == legacyID) && $0.enabled != false }
     }
 
     // MARK: - Shell

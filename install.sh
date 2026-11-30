@@ -10,16 +10,19 @@
 #   --help
 #
 # Environment:
-#   CC_UNIBROW_REF   git branch or tag to build (default: main)
-#   CC_UNIBROW_SRC   where the source is kept (default: ~/.local/share/cc-unibrow/src)
+#   UNIBROW_REF      git branch or tag to build (default: main)
+#   UNIBROW_SRC      where the source is kept (default: ~/.local/share/unibrow/src)
 #   APP_DIR          where Unibrow.app goes (default: ~/Applications)
 set -eu
 
 REPO="andriitk/unibrow"
-MARKETPLACE="cc-unibrow"
-PLUGIN="cc-unibrow@cc-unibrow"
-REF="${CC_UNIBROW_REF:-main}"
-SRC="${CC_UNIBROW_SRC:-$HOME/.local/share/cc-unibrow/src}"
+MARKETPLACE="unibrow"
+PLUGIN="unibrow@unibrow"
+# The marketplace and plugin were called cc-unibrow before 0.4.7.
+OLD_MARKETPLACE="cc-unibrow"
+OLD_PLUGIN="cc-unibrow@cc-unibrow"
+REF="${UNIBROW_REF:-${CC_UNIBROW_REF:-main}}"
+SRC="${UNIBROW_SRC:-${CC_UNIBROW_SRC:-$HOME/.local/share/unibrow/src}}"
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 step() { printf '\033[1;33m›\033[0m %s\n' "$*"; }
@@ -58,15 +61,19 @@ if [ "$action" = uninstall ]; then
     bold "Uninstalling Unibrow"
     if [ "$have_claude" = 1 ]; then
         claude plugin uninstall "$PLUGIN" >/dev/null 2>&1 && ok "Removed the Claude Code plugin" || true
+        claude plugin uninstall "$OLD_PLUGIN" >/dev/null 2>&1 || true
+        claude plugin marketplace remove "$MARKETPLACE" >/dev/null 2>&1 || true
+        claude plugin marketplace remove "$OLD_MARKETPLACE" >/dev/null 2>&1 || true
     fi
     if [ -f "$SRC/Makefile" ]; then
         make -C "$SRC" --no-print-directory uninstall
     else
         osascript -e 'quit app "Unibrow"' >/dev/null 2>&1 || true
-        rm -rf "${APP_DIR:-$HOME/Applications}/Unibrow.app" "$HOME/Library/Application Support/cc-unibrow"
+        rm -rf "${APP_DIR:-$HOME/Applications}/Unibrow.app" "$HOME/Library/Application Support/Unibrow" \
+            "$HOME/Library/Application Support/cc-unibrow"
     fi
     case "$SRC" in
-        "$HOME"/.local/share/cc-unibrow/src) rm -rf "$SRC" ;;
+        "$HOME"/.local/share/unibrow/src | "$HOME"/.local/share/cc-unibrow/src) rm -rf "$SRC" ;;
     esac
     ok "Unibrow removed"
     exit 0
@@ -127,6 +134,11 @@ if [ "$have_claude" = 0 ]; then
 fi
 
 step "Installing the Claude Code plugin"
+# The plugin under its old name would deliver every hook a second time.
+if claude plugin uninstall "$OLD_PLUGIN" >/dev/null 2>&1; then
+    ok "Removed the plugin under its old name ($OLD_PLUGIN)"
+fi
+claude plugin marketplace remove "$OLD_MARKETPLACE" >/dev/null 2>&1 || true
 # HTTPS works without a GitHub SSH key; the owner/repo shorthand tries SSH first.
 export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1
 # One step on Claude Code 2.1.292+; otherwise add the marketplace, then install.

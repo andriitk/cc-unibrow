@@ -9,7 +9,7 @@
 # The host app writes the marker (see docs/ARCHITECTURE.md, "Compatible host
 # apps"):
 #
-#   ~/Library/Application Support/cc-unibrow/host.json
+#   ~/Library/Application Support/Unibrow/host.json
 #   {"version": 1, "appPath": "/Applications/Example.app", "bundleID": "com.example.host"}
 #
 # A marker counts only when it is a regular file (not a link) owned by the
@@ -20,7 +20,10 @@
 set -u
 
 unibrow_bundle_id="dev.andriitk.unibrow"
-support="${HOME}/Library/Application Support/cc-unibrow"
+support="${HOME}/Library/Application Support/Unibrow"
+# Until an app of 0.4.7 or later has run (it moves the folder), the folder has its old name.
+legacy="${HOME}/Library/Application Support/cc-unibrow"
+[ -e "$support" ] || [ ! -d "$legacy" ] || support="$legacy"
 marker="${support}/host.json"
 
 [ -f "$marker" ] && [ ! -L "$marker" ] && [ -O "$marker" ] || exit 1

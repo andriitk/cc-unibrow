@@ -1,5 +1,5 @@
 {
-  "name": "cc-unibrow",
+  "name": "unibrow",
   "owner": {
     "name": "Andrii Tkachuk",
     "url": "https://github.com/andriitk"
@@ -9,7 +9,7 @@
   },
   "plugins": [
     {
-      "name": "cc-unibrow",
+      "name": "unibrow",
       "source": "./plugin",
       "description": "Approve Claude Code from your MacBook notch: prompts, questions, updates and finished turns from every session. Installs the Unibrow app on first run.",
       "category": "productivity"
