@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-11-30
+
 ### Changed
 
 - The app is also a library (`UnibrowApp`): another build can start the same
