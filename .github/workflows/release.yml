@@ -144,7 +144,10 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
-          scripts/make-dmg.sh build/Unibrow.app build/Unibrow.dmg
+          python3 -m venv "$RUNNER_TEMP/dmg-tools"
+          "$RUNNER_TEMP/dmg-tools/bin/pip" install --quiet --require-hashes -r scripts/dmg/requirements.txt
+          DMGBUILD="$RUNNER_TEMP/dmg-tools/bin/dmgbuild" REQUIRE_DMGBUILD=1 \
+            scripts/make-dmg.sh build/Unibrow.app build/Unibrow.dmg
           if [ "$CODESIGN_IDENTITY" != "-" ]; then
             printf '%s' "$NOTARY_KEY_P8" > "$RUNNER_TEMP/notary.p8"
             trap 'rm -f "$RUNNER_TEMP/notary.p8"' EXIT

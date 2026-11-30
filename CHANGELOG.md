@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-11-30
+
+### Fixed
+
+- **Connect** stays in the menu after the Claude Code plugin was removed.
+  Sessions that had loaded the plugin keep sending its hooks until they end,
+  and the app took that for an installed plugin and offered nothing.
+
+### Changed
+
+- The disk image opens as a small window with Unibrow, an arrow and the
+  Applications folder, instead of Finder's default window.
+
+### Removed
+
+- The plugin's files are no longer in the repository. A copy that is already
+  installed keeps working, but it can no longer be installed or updated from
+  here.
+
 ## [0.4.7] - 2026-11-30
 
 ### Added
@@ -21,12 +40,6 @@ All notable changes to this project are documented here. The format follows
   from Releases. A plugin already installed keeps working without updates;
   the README says how to move over. `install.sh` builds and installs only the
   app.
-
-### Removed
-
-- The plugin's files are no longer in the repository. A copy that is already
-  installed keeps working, but it can no longer be installed or updated from
-  here.
 
 ## [0.4.6] - 2026-11-30
 

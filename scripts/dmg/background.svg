@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="400" viewBox="0 0 560 400">
+  <!-- The disk image's window background, in the site's look: near-black with a warm amber glow behind the icons.
+       Icons sit at (150,150) and (410,150). The line of text is kept high: Finder's path bar and status bar, when the
+       user has them on, cover the window's lowest 60 points. -->
+  <defs>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="280" cy="150" r="330" gradientTransform="translate(0 37.5) scale(1 .75)">
+      <stop offset="0" stop-color="#7A4410"/>
+      <stop offset=".35" stop-color="#3B2009"/>
+      <stop offset=".75" stop-color="#140B05"/>
+      <stop offset="1" stop-color="#0A0705"/>
+    </radialGradient>
+  </defs>
+  <rect width="560" height="400" fill="#0A0705"/>
+  <rect width="560" height="400" fill="url(#glow)"/>
+  <!-- Plates under the two icon labels. With a picture as the background Finder draws the labels black, whatever
+       the appearance, and offers no way to change that; on these they read. Wide enough for the folder's name in
+       other languages. A label's centre is 74 points under its icon's. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6B45A"/>
+      <stop offset="1" stop-color="#E8962F"/>
+    </linearGradient>
+  </defs>
+  <rect x="85" y="211" width="130" height="26" rx="13" fill="url(#plate)"/>
+  <rect x="345" y="211" width="130" height="26" rx="13" fill="url(#plate)"/>
+  <!-- The arrow from the app to the Applications folder. -->
+  <path d="M238 150h84M300 129l23 21-23 21" fill="none" stroke="#F6EFE6" stroke-opacity=".92" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="280" y="300" text-anchor="middle" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif"
+        font-size="15" font-weight="600" fill="#F6EFE6" fill-opacity=".86">Drag Unibrow to Applications</text>
+</svg>

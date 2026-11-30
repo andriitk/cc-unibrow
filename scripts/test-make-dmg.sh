@@ -29,6 +29,19 @@ listed=$(find "$mount" -mindepth 1 -maxdepth 1 ! -name '.*' -exec basename {} \;
 [ "$listed" = "Applications Unibrow.app " ] || fail "unexpected contents: $listed"
 echo "ok: the image holds Unibrow.app and a link to /Applications"
 
+# With dmgbuild the window is laid out: Finder reads it from these two files.
+if command -v "${DMGBUILD:-dmgbuild}" >/dev/null 2>&1; then
+    [ -s "$mount/.DS_Store" ] || fail "no window layout (.DS_Store)"
+    [ -s "$mount/.background.tiff" ] || fail "no window background"
+    echo "ok: the window layout and its background are in the image"
+elif [ -n "${REQUIRE_DMGBUILD:-}" ]; then
+    fail "dmgbuild is required here and was not found"
+else
+    echo "skipped: no dmgbuild, the plain image was checked"
+fi
+
+hdiutil detach -quiet "$mount"
+
 # Anything that is not Unibrow.app is refused.
 mkdir -p "$work/Other.app"
 if sh "$root/scripts/make-dmg.sh" "$work/Other.app" "$work/other.dmg" >/dev/null 2>&1; then
