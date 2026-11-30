@@ -4,13 +4,12 @@
 
 # Unibrow
 
-**Approve Claude Code from your MacBook notch.**
+### Approve Claude Code from your MacBook notch.
 
 Every permission prompt, question, update and “done” from all your Claude Code sessions,
 in one list that grows out of the notch. Hover, read, click. Never switch windows.
 
-[![CI](https://github.com/andriitk/unibrow/actions/workflows/ci.yml/badge.svg)](https://github.com/andriitk/unibrow/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/andriitk/unibrow?label=release)](https://github.com/andriitk/unibrow/releases/latest)
+[![Release](https://img.shields.io/github/v/release/andriitk/unibrow?label=release&color=F28C28)](https://github.com/andriitk/unibrow/releases/latest)
 [![Homebrew](https://img.shields.io/badge/Homebrew-cask-FBB040?logo=homebrew&logoColor=white)](#install)
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
@@ -19,11 +18,13 @@ in one list that grows out of the notch. Hover, read, click. Never switch window
 
 **[Website](https://getunibrow.app/)** · [Install](#install) · [How to use](#how-to-use) · [FAQ](#faq) · [How it works](docs/ARCHITECTURE.md)
 
+```sh
+brew install --cask andriitk/unibrow/unibrow
+```
+
 </div>
 
 https://github.com/user-attachments/assets/23551e4e-5d86-4e30-af82-cbbb08ba135e
-
----
 
 ## Why
 
@@ -32,8 +33,21 @@ been waiting two minutes for *“Do you want to proceed?”* in a window you are
 not looking at.
 
 Unibrow puts every one of those prompts in the notch, the one place on screen
-you always see. A number in the notch means *Claude needs
-you*; hover to see what, and answer right there. The terminal keeps working exactly as before.
+you always see. A number in the notch means *Claude needs you*; hover to see
+what, and answer right there. The terminal keeps working exactly as before.
+
+## Features
+
+| Feature | What it does |
+|---|---|
+| **Answer from the notch** | Allow, Always or Deny a command, an edit, a URL or an MCP tool, with the exact command or a diff in front of you. |
+| **Every kind of prompt** | Permission requests, questions with options, plans, MCP forms and sign-in links. |
+| **Many sessions, one list** | Grouped by project, with the git branch, a session tag and the app it runs in. One click jumps to that window. |
+| **Knows what is risky** | For `git push --force`, `git reset --hard`, `rm -rf` and a few `gh` commands, an *Impact* line says what would be touched. |
+| **Quiet when it should be** | Alerts for failed turns, blue *update* rows while agents still run, a green ✓ when a session is done. No sound for any of them. |
+| **Your terminal still works** | Answer there and the card goes away. Pause or quit Unibrow and Claude Code asks in the terminal as always. |
+| **Private by design** | No account, no analytics. Requests travel over a local socket only your user can open. |
+| **Easy to keep current** | Signed and notarized, checks for a new version once a day and updates in one click. |
 
 ## Install
 
@@ -44,14 +58,19 @@ brew install --cask andriitk/unibrow/unibrow
 ```
 
 Open Unibrow once and choose **Connect**. From then on, prompts from every new
-Claude Code session show up in the notch. The app is signed and notarized.
+Claude Code session show up in the notch.
 
-Connecting adds Unibrow’s hooks to `~/.claude/settings.json`; your other
-settings stay as they are and a copy of the file is saved first.
-**Disconnect from Claude Code** in the menu takes them out again, and so does
-`brew uninstall --cask unibrow`.
+> [!NOTE]
+> Connecting adds Unibrow’s hooks to `~/.claude/settings.json`; your other
+> settings stay as they are and a copy of the file is saved first.
+> **Disconnect from Claude Code** in the menu takes them out again, and so does
+> `brew uninstall --cask unibrow`.
 
-### Or as a Claude Code plugin
+**Requirements:** macOS 14 Sonoma or later and [Claude Code](https://code.claude.com).
+Works on MacBooks with and without a notch, and on external displays.
+
+<details>
+<summary><b>Or as a Claude Code plugin</b></summary>
 
 In Claude Code, run:
 
@@ -64,8 +83,7 @@ it and starts it. In a few seconds the eyebrow appears in the menu bar, and
 prompts start showing up in the notch. With the plugin installed, there is
 nothing to connect.
 
-<details>
-<summary><b>What happens on first start</b></summary>
+**What happens on first start**
 
 1. The plugin sees that the Unibrow app is not installed and says so in
    Claude Code.
@@ -79,7 +97,7 @@ nothing to connect.
    `~/Library/Logs/cc-unibrow-bootstrap.log`.
 
 Prefer to install the app yourself? Set `UNIBROW_NO_AUTO_INSTALL=1` and use
-the installer below.
+another way below.
 
 No SSH key for GitHub on this Mac? Start Claude Code with
 `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` for the install, so it fetches the plugin
@@ -116,9 +134,6 @@ claude plugin install cc-unibrow --marketplace andriitk/unibrow
 
 </details>
 
-**Requirements:** macOS 14 Sonoma or later and [Claude Code](https://code.claude.com).
-Works on MacBooks with and without a notch, and on external displays.
-
 ## How to use
 
 ### Reading the notch
@@ -152,24 +167,30 @@ URL or use an MCP tool. You see the exact command or a diff of the edit.
 - **Details**: the full, exact input. Headlines shorten long paths (`~/…`);
   *Details* never does, so you always see what will really run.
 - **Impact**: for a few risky shell commands, up to three lines on what they
-  would touch, looked up on your Mac before the card appears:
-  - `git push --force` (`-f`, `--force-with-lease`, `+branch`): the remote,
-    its host and repository (`github.com-work → org/app`), the branch, and
-    how many commits on the remote are not in your branch and would be
-    overwritten, *as of your last fetch* (nothing is fetched);
-  - `git reset --hard`, `git checkout -- .`, `git restore …`, `git clean -f`:
-    how many files with uncommitted changes, or untracked files, would go;
-  - `rm -r` / `rm -rf`: each target's real path, whether it exists, how many
-    items it holds (counting stops at 10,000; links are not followed), and
-    whether it is outside the project, your home folder or a top-level folder;
-  - `gh pr create|merge`, `gh repo delete|archive`, `gh release
-    create|delete`, `gh api -X DELETE`: which account (from a
-    `GH_TOKEN=$(gh auth token -u <login>)` prefix, otherwise gh's default
-    account) and which repository.
+  would touch, looked up on your Mac before the card appears.
 
-  It is a hint, not a check: it never changes **Allow**, and when the command
-  is unclear (variables, globs, `bash -c`, loops, here documents) or the
-  lookup takes longer than 0.3 s, there is simply no Impact line.
+<details>
+<summary>Which commands get an Impact line</summary>
+
+- `git push --force` (`-f`, `--force-with-lease`, `+branch`): the remote,
+  its host and repository (`github.com-work → org/app`), the branch, and
+  how many commits on the remote are not in your branch and would be
+  overwritten, *as of your last fetch* (nothing is fetched);
+- `git reset --hard`, `git checkout -- .`, `git restore …`, `git clean -f`:
+  how many files with uncommitted changes, or untracked files, would go;
+- `rm -r` / `rm -rf`: each target's real path, whether it exists, how many
+  items it holds (counting stops at 10,000; links are not followed), and
+  whether it is outside the project, your home folder or a top-level folder;
+- `gh pr create|merge`, `gh repo delete|archive`, `gh release
+  create|delete`, `gh api -X DELETE`: which account (from a
+  `GH_TOKEN=$(gh auth token -u <login>)` prefix, otherwise gh's default
+  account) and which repository.
+
+It is a hint, not a check: it never changes **Allow**, and when the command
+is unclear (variables, globs, `bash -c`, loops, here documents) or the
+lookup takes longer than 0.3 s, there is simply no Impact line.
+
+</details>
 
 **Questions.** Claude asks you to choose. Pick one or more options, or
 **Other…** to type your own answer, then **Submit**.
@@ -177,10 +198,16 @@ URL or use an MCP tool. You see the exact command or a diff of the edit.
 **Plans.** Claude finished a plan in plan mode. **Approve** to start, or
 **Keep Planning** to ask for changes.
 
-**MCP server requests.** An MCP server asks for input mid-task. A **form**
-(text, numbers, dates, emails, yes/no, choices) shows as native fields with
+**MCP server requests.** An MCP server asks for input mid-task: a **form**
+shows as native fields, a **sign-in link** shows its full URL with the real
+host highlighted. **Submit**, **Decline** or **Cancel**, as in the terminal.
+
+<details>
+<summary>More on MCP forms and links</summary>
+
+A **form** (text, numbers, dates, emails, yes/no, choices) shows as native fields with
 the server's checks; password- and token-like fields are hidden as you type.
-**Submit**, **Decline** or **Cancel**, as in the terminal. A **sign-in link**
+A **sign-in link**
 shows the full URL with the real host highlighted and look-alike tricks
 called out (international host names as punycode, no HTTPS); **Open** opens
 it in your browser. Nothing opens by itself, and a link with a user name
@@ -190,6 +217,8 @@ show offers **Answer in Terminal**. While such a card waits, Claude Code shows
 no dialog of its own (it waits for the notch), so the card counts down: after
 about two minutes, or right away with **Answer in …**, the request moves to
 Claude Code's own dialog.
+
+</details>
 
 **Alerts.** A red row when a turn stops on an API error (rate limit,
 overload, sign-in, billing…), with the error details one click away, and an
@@ -242,7 +271,9 @@ The menu also has:
   ([what is read and kept](PRIVACY.md)).
 - **Uninstall Unibrow…**: disconnects from Claude Code, moves the app's folder
   and the app to the Trash and removes its settings.
-- **Check for Updates…** and **About Unibrow** (opens the website).
+- **Check for Updates…** and **About Unibrow** (opens the website). Unibrow
+  also checks by itself once a day; when a new version is out, an orange dot
+  appears on the menu bar icon and the item becomes **Update to 0.x.y ●**.
 - **Connect iPhone (Coming Soon)**: not available yet.
 
 ### Exact Window Focus (optional)
@@ -259,52 +290,98 @@ With ten Cursor windows open, **Cursor ↗** should open the right one.
 
 ## FAQ
 
-**Where does it work?** Wherever Claude Code runs on your Mac: any terminal
+<details>
+<summary><b>Where does it work?</b></summary>
+
+Wherever Claude Code runs on your Mac: any terminal
 (Terminal, iTerm2, Ghostty, Warp, tmux…), the terminals inside Cursor, VS Code
 and JetBrains IDEs, and the Claude desktop app. Not in cloud sessions
 (claude.ai/code) or over SSH, where Claude Code runs on another machine.
 
-**Can several sessions wait at once?** Yes, as many as you like. Each request
+</details>
+
+<details>
+<summary><b>Can several sessions wait at once?</b></summary>
+
+Yes, as many as you like. Each request
 gets its own card.
 
-**Is my code sent anywhere?** No. Unibrow has no analytics and no account.
+</details>
+
+<details>
+<summary><b>Is my code sent anywhere?</b></summary>
+
+No. Unibrow has no analytics and no account.
 Requests stay in a private local socket that only your user can open. The
 only thing the app asks the network for is a newer version of itself, from
-GitHub, when you choose **Check for Updates…**. See the [privacy policy](PRIVACY.md).
+GitHub: once a day, and when you choose **Check for Updates…**. See the
+[privacy policy](PRIVACY.md).
 
-**Does it need special permissions?** No. The app never reads your project
+</details>
+
+<details>
+<summary><b>Does it need special permissions?</b></summary>
+
+No. The app never reads your project
 files, so macOS never asks about Documents or Desktop; the hook, which runs
 inside your terminal with its access, reads the git branch and, for the
 *Impact* line, runs read-only `git` commands and counts files. Accessibility
 is only for the optional *Exact Window Focus*.
 
-**Does it slow Claude Code down?** No. Hooks that only report events run in
+</details>
+
+<details>
+<summary><b>Does it slow Claude Code down?</b></summary>
+
+No. Hooks that only report events run in
 the background and finish in milliseconds. A risky shell command (see
 *Impact*) waits at most 0.3 s more for its lookups before the card appears.
 
-**Can I use it only in some projects?** **Connect** covers every project of
+</details>
+
+<details>
+<summary><b>Can I use it only in some projects?</b></summary>
+
+**Connect** covers every project of
 your user. For single projects, skip Connect and install the plugin per
 project instead: `claude plugin install cc-unibrow@cc-unibrow --scope project`.
 
-**Why didn’t a prompt show up?** Claude Code reads its hooks when a session
+</details>
+
+<details>
+<summary><b>Why didn’t a prompt show up?</b></summary>
+
+Claude Code reads its hooks when a session
 starts, so restart sessions that were open before you connected Unibrow. In
 *auto* and *bypass* permission modes Claude rarely asks at all, so there is
 less to show.
 
-**What exactly does Connect change?** It adds Unibrow’s hooks to
+</details>
+
+<details>
+<summary><b>What exactly does Connect change?</b></summary>
+
+It adds Unibrow’s hooks to
 `~/.claude/settings.json` (or to the folder `CLAUDE_CONFIG_DIR` names) and
 nothing else; the file as it was is saved beside it as
 `settings.json.before-unibrow`. **Disconnect from Claude Code** removes
 exactly those hooks. From a script: `Unibrow connect`, `disconnect`, `status`
 (the binary is `Unibrow.app/Contents/MacOS/Unibrow`).
 
-**Can other plugins or mods get in the way?** Yes. Unibrow is one hook among
+</details>
+
+<details>
+<summary><b>Can other plugins or mods get in the way?</b></summary>
+
+Yes. Unibrow is one hook among
 others: another plugin's or your own `PermissionRequest` hook runs at the same
 time, and a *mod* (a plugin with JavaScript hooks that run inside Claude Code)
 can approve, refuse or answer a tool call before any permission prompt, so
 then no card appears, or a card may leave early. Mods are not sandboxed and
 run with your permissions, so install only ones you trust. Details in
 [SECURITY.md](SECURITY.md#other-hooks-plugins-and-mods).
+
+</details>
 
 ## Troubleshooting
 
@@ -319,8 +396,11 @@ run with your permissions, so install only ones you trust. Details in
 
 ## Update and uninstall
 
-**Update.** Choose **Check for Updates…** in the menu. When a newer version
-exists, **Update Now** downloads it, checks it and restarts Unibrow. Before
+**Update.** Unibrow looks for a new version once a day. When one is out, the
+menu bar icon gets an orange dot and the menu shows **Update to 0.x.y ●**: a
+click downloads it, checks it and restarts Unibrow. **Check for Updates…**
+asks right away. To turn the daily check off:
+`defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`. Before
 anything is replaced, the download must match its published checksum, be
 signed by the same developer as the app you run and be accepted by macOS
 (notarized); otherwise nothing changes. `brew upgrade --cask unibrow` does the
@@ -336,7 +416,8 @@ brew uninstall --cask --zap unibrow    # also its settings
 Without Homebrew: choose **Disconnect from Claude Code** in the menu, quit
 Unibrow and move it to the Trash.
 
-### If you installed the plugin
+<details>
+<summary><b>If you installed the plugin</b></summary>
 
 **Updates.** Claude Code doesn't auto-update third-party plugins by default.
 Turn it on once by adding `"autoUpdate": true` to the `cc-unibrow` entry that
@@ -386,6 +467,8 @@ curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | 
 # uninstall the app, its data and the plugin
 curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh -s -- --uninstall
 ```
+
+</details>
 
 ## For developers
 
