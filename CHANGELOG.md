@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-11-30
+
 ### Added
 
 - Unibrow checks for a new version once a day. When one is out, the menu bar
@@ -18,6 +20,8 @@ All notable changes to this project are documented here. The format follows
 
 - The website is now <https://getunibrow.app>. **About Unibrow** opens it;
   the old address redirects.
+- The README is easier to scan: a features table, and the long details and
+  FAQ answers fold open.
 
 ## [0.4.3] - 2026-11-29
 
