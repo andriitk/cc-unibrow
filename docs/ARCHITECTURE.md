@@ -586,7 +586,7 @@ Public surface, nothing else:
 |---|---|
 | `NotchHost`, `NotchPeek`, `PermissionChoice` | The seam above. |
 | `NotchRootView(model:island:)` | The whole island. |
-| `IslandState(notchSize:)` | UI state the panel and the view share: `isExpanded`, `islandFrame` (for hit-testing a click-through panel), `notchSize`. |
+| `IslandState(notchSize:cutout:)` | UI state the panel and the view share: `isExpanded`, `islandFrame` (for hit-testing a click-through panel), `notchSize`, and `cutout` (`ScreenCutout`: `.notch` hangs from the top edge, `.island` floats as a pill `islandTopGap` under it; `ScreenCutout.classify` tells them apart by the gap's width-to-height ratio, since macOS names neither). |
 | `EnvironmentValues.beginTyping`, `BeginTypingAction` | Lets a text field ask the panel for the keyboard. |
 | `EnvironmentValues.notchArtwork`, `NotchArtwork`, `NotchArtwork.Slot` | The drawings on the notch's left side (below). |
 | `NotchIndicator`, `NotchHost.indicator` | What the right wing shows (below). |

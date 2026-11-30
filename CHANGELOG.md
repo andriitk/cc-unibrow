@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- MacBook Pros with a Dynamic Island: Unibrow tells the island from a notch
+  by its shape and floats as a pill around it, rounded all round, instead of
+  hanging from the top edge. `Unibrow screen` prints what the app sees on
+  each display.
+
 ## [0.4.4] - 2026-11-30
 
 ### Added

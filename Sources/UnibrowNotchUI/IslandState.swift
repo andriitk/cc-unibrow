@@ -1,4 +1,5 @@
 public import Foundation
+public import UnibrowCore
 public import Observation
 public import SwiftUI
 
@@ -14,9 +15,18 @@ public final class IslandState {
     public var islandFrame: CGRect = .zero
     /// Notch size on the current screen; the island grows out of it.
     public var notchSize: CGSize
+    /// `.island` on a Mac with a Dynamic Island: the island floats as a pill
+    /// under the top edge instead of hanging from it.
+    public var cutout: ScreenCutout
 
-    public init(notchSize: CGSize) {
+    public init(notchSize: CGSize, cutout: ScreenCutout = .notch) {
         self.notchSize = notchSize
+        self.cutout = cutout
+    }
+
+    /// The camera band the wings sit in: the notch's height, or the island pill's.
+    var bandHeight: CGFloat {
+        cutout == .island ? max(notchSize.height - ScreenCutout.islandTopGap, 0) : notchSize.height
     }
 }
 
