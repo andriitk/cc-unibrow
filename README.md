@@ -24,7 +24,7 @@ brew install --cask andriitk/unibrow/unibrow
 
 </div>
 
-https://github.com/user-attachments/assets/23551e4e-5d86-4e30-af82-cbbb08ba135e
+https://github.com/user-attachments/assets/bd267ef5-2e9b-4c98-a944-dddaf7b67ff7
 
 ## Why
 
