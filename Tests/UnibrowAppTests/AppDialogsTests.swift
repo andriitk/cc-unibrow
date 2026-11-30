@@ -67,7 +67,8 @@ struct AppDialogsTests {
         #expect(trash?.detail == "/Users/sam/Applications/Unibrow.app (0.4.6)")
         #expect(trash?.primary?.title == "Move to Trash")
         let newer = AppDialogs.otherCopies(.useNewer(DialogGallery.newer), running: DialogGallery.running)
-        #expect(newer?.secondary == nil)
+        #expect(newer?.primary == .init("Quit This Copy"))
+        #expect(newer?.secondary == "Close")
     }
 
     /// WCAG 2: 4.5:1 or more for every text colour on what it is drawn on.
@@ -80,6 +81,8 @@ struct AppDialogsTests {
             ("suggested button", DialogTheme.onAmber, DialogTheme.amber),
             ("destructive button", DialogTheme.onRed, DialogTheme.red),
             ("second button", DialogTheme.title, DialogTheme.ghost),
+            ("code in its well", DialogTheme.title, DialogTheme.well),
+            ("footnote on surface", DialogTheme.quiet, DialogTheme.surface),
         ]
         for (name, text, background) in pairs {
             #expect(text.contrast(with: background) >= 4.5, "\(name): \(text.contrast(with: background))")
@@ -87,5 +90,8 @@ struct AppDialogsTests {
         // Buttons stand out from the surface (3:1 for a control's shape).
         #expect(DialogTheme.amber.contrast(with: DialogTheme.surface) >= 3)
         #expect(DialogTheme.red.contrast(with: DialogTheme.surface) >= 3)
+        // The face on its island, and a problem's red dot beside the title.
+        #expect(DialogTheme.amber.contrast(with: DialogTheme.island) >= 3)
+        #expect(DialogTheme.eyes.contrast(with: DialogTheme.island) >= 3)
     }
 }

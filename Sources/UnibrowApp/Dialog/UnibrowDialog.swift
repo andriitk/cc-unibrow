@@ -2,7 +2,8 @@
 /// type and shown with ``UnibrowDialogs``. Nothing here draws or opens a window, so every dialog can be compared and
 /// tested.
 public struct UnibrowDialog: Equatable, Sendable {
-    /// The face at the top of the dialog: the app's own, in the mood that fits what is said.
+    /// What kind of dialog this is. It sets the face at the top (the app's own, with the eyes it has in the menu
+    /// bar: open, a wink, closed) and, for a problem, a red dot before the title.
     public enum Mark: Equatable, Sendable {
         /// Eyes open: a question or an offer.
         case asking
@@ -10,8 +11,16 @@ public struct UnibrowDialog: Equatable, Sendable {
         case pleased
         /// Eyes closed: busy, nothing to answer yet.
         case working
-        /// A worried brow: something did not work or needs care.
-        case worried
+        /// Eyes open and a red dot before the title: something did not work or needs care.
+        case problem
+
+        var eyes: UnibrowFace.Eyes {
+            switch self {
+            case .asking, .problem: .open
+            case .pleased: .wink
+            case .working: .closed
+            }
+        }
     }
 
     /// How the first button is drawn.
@@ -62,23 +71,39 @@ public struct UnibrowDialog: Equatable, Sendable {
     public var message: String
     /// A line set apart under the message: the file that changes, a path, a command to copy.
     public var detail: String?
+    /// A short code to read or compare, shown large and centred, in digits of one width. It is shown as passed:
+    /// group it for reading yourself (`"493 027"`, not `"493027"`). It can be selected and copied, and VoiceOver
+    /// reads it character by character (``spokenCode``).
+    public var code: String?
+    /// One line of small text: under the code when there is one, else under the message and the detail.
+    public var footnote: String?
     public var progress: Progress?
-    /// `nil` only while there is nothing to answer (work in progress).
+    /// `nil` while there is nothing to answer (work in progress), or when the only way out is the second button.
     public var primary: Action?
     /// The second button's title: the one that cancels or postpones.
     public var secondary: String?
 
     public init(
-        mark: Mark = .asking, title: String, message: String, detail: String? = nil, progress: Progress? = nil,
-        primary: Action?, secondary: String? = nil
+        mark: Mark = .asking, title: String, message: String, detail: String? = nil, code: String? = nil,
+        footnote: String? = nil, progress: Progress? = nil, primary: Action?, secondary: String? = nil
     ) {
         self.mark = mark
         self.title = title
         self.message = message
         self.detail = detail
+        self.code = code
+        self.footnote = footnote
         self.progress = progress
         self.primary = primary
         self.secondary = secondary
+    }
+
+    /// The code as VoiceOver reads it: every character on its own, a pause where a group ends
+    /// (`"493 027"` is read "4 9 3, 0 2 7"). `nil` without a code.
+    public var spokenCode: String? {
+        guard let code else { return nil }
+        let groups = code.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "\u{2013}" })
+        return groups.map { $0.map(String.init).joined(separator: " ") }.joined(separator: ", ")
     }
 
     /// What Return does: the first button, unless it removes something. Then Return takes the second button, so a
@@ -100,6 +125,8 @@ public struct UnibrowDialog: Equatable, Sendable {
     public var spokenSummary: String {
         var parts = [title, message]
         if let detail { parts.append(detail) }
+        if let spokenCode { parts.append(spokenCode) }
+        if let footnote { parts.append(footnote) }
         if let progress, progress.steps.indices.contains(progress.current) {
             parts.append("Step \(progress.current + 1) of \(progress.steps.count): \(progress.steps[progress.current])")
         }

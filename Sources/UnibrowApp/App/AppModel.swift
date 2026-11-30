@@ -364,7 +364,13 @@ final class AppModel: NotchHost {
         defaults.set(signature, forKey: Keys.otherCopiesAsked)
 
         let choice = await dialogs.present(dialog, id: AppDialogs.ID.copies)
-        guard case .offerToTrash(let copies) = advice, choice == .primary else { return }
+        guard choice == .primary else { return }
+        if case .useNewer = advice {
+            // Quit This Copy. The newer copy is not opened from here: this copy has not checked who signed it.
+            NSApp.terminate(nil)
+            return
+        }
+        guard case .offerToTrash(let copies) = advice else { return }
         for copy in copies {
             do {
                 try FileManager.default.trashItem(at: URL(filePath: copy.path), resultingItemURL: nil)

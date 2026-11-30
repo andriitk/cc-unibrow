@@ -82,37 +82,19 @@ enum MenuBarIcon {
         return image
     }
 
-    private static func drawFace(_ mood: Mood) -> NSImage {
-        let size = NSSize(width: 22, height: 16)
-        let image = NSImage(size: size, flipped: false) { _ in
+    /// The face alone, from the shared shapes (``UnibrowFace``).
+    static func drawFace(_ mood: Mood) -> NSImage {
+        let fit = UnibrowFace.Fit.plain
+        let eyes = eyes(mood)
+        let image = NSImage(size: fit.size, flipped: false) { _ in
             NSColor.black.setFill()
             NSColor.black.setStroke()
-
-            // Unibrow: two soft arches meeting in a gentle dip, tapered ends.
-            let brow = NSBezierPath()
-            brow.move(to: NSPoint(x: 1.5, y: 9.2))
-            brow.curve(to: NSPoint(x: 7, y: 13.6), controlPoint1: NSPoint(x: 3, y: 11.8), controlPoint2: NSPoint(x: 4.8, y: 13.5))
-            brow.curve(to: NSPoint(x: 11, y: 12.7), controlPoint1: NSPoint(x: 9, y: 13.7), controlPoint2: NSPoint(x: 10, y: 12.8))
-            brow.curve(to: NSPoint(x: 15, y: 13.6), controlPoint1: NSPoint(x: 12, y: 12.8), controlPoint2: NSPoint(x: 13, y: 13.7))
-            brow.curve(to: NSPoint(x: 20.5, y: 9.2), controlPoint1: NSPoint(x: 17.2, y: 13.5), controlPoint2: NSPoint(x: 19, y: 11.8))
-            brow.curve(to: NSPoint(x: 15, y: 11.4), controlPoint1: NSPoint(x: 18.8, y: 10.6), controlPoint2: NSPoint(x: 17, y: 11.4))
-            brow.curve(to: NSPoint(x: 11, y: 10.8), controlPoint1: NSPoint(x: 13.2, y: 11.4), controlPoint2: NSPoint(x: 12, y: 10.8))
-            brow.curve(to: NSPoint(x: 7, y: 11.4), controlPoint1: NSPoint(x: 10, y: 10.8), controlPoint2: NSPoint(x: 8.8, y: 11.4))
-            brow.curve(to: NSPoint(x: 1.5, y: 9.2), controlPoint1: NSPoint(x: 5, y: 11.4), controlPoint2: NSPoint(x: 3.2, y: 10.6))
-            brow.close()
-            brow.fill()
-
-            switch mood {
-            case .watching:
-                for x in [7.0, 15.0] {
-                    NSBezierPath(ovalIn: NSRect(x: x - 1.9, y: 3.2, width: 3.8, height: 3.8)).fill()
-                }
-            case .paused:
-                for x in [7.0, 15.0] { closedEye(at: x) }
-            case .winking:
-                closedEye(at: 7)
-                NSBezierPath(ovalIn: NSRect(x: 15 - 1.9, y: 3.2, width: 3.8, height: 3.8)).fill()
-            }
+            NSBezierPath(cgPath: UnibrowFace.brow(fit)).fill()
+            NSBezierPath(cgPath: UnibrowFace.openEyes(eyes, fit)).fill()
+            let lids = NSBezierPath(cgPath: UnibrowFace.lids(eyes, fit))
+            lids.lineWidth = UnibrowFace.lidWidth(fit)
+            lids.lineCapStyle = .round
+            lids.stroke()
             return true
         }
         image.isTemplate = true
@@ -120,12 +102,11 @@ enum MenuBarIcon {
         return image
     }
 
-    private static func closedEye(at x: Double) {
-        let lid = NSBezierPath()
-        lid.lineWidth = 1.5
-        lid.lineCapStyle = .round
-        lid.move(to: NSPoint(x: x - 2.2, y: 5.4))
-        lid.curve(to: NSPoint(x: x + 2.2, y: 5.4), controlPoint1: NSPoint(x: x - 1, y: 4), controlPoint2: NSPoint(x: x + 1, y: 4))
-        lid.stroke()
+    static func eyes(_ mood: Mood) -> UnibrowFace.Eyes {
+        switch mood {
+        case .watching: .open
+        case .paused: .closed
+        case .winking: .wink
+        }
     }
 }

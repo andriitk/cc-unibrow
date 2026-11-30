@@ -5,11 +5,9 @@ struct DialogIsland: View {
     let mark: UnibrowDialog.Mark
 
     var body: some View {
-        DialogFace(mark: mark)
-            .frame(width: 60, height: 38)
-            .padding(.horizontal, 30)
-            .padding(.top, 10)
-            .padding(.bottom, 11)
+        DialogFace(eyes: mark.eyes)
+            .frame(width: 94, height: 94 / DialogFace.aspect)
+            .padding(.horizontal, 10)
             .background(DialogTheme.island.color, in: DialogIslandShape())
             .shadow(color: DialogTheme.amber.color.opacity(0.22), radius: 18, y: 6)
     }

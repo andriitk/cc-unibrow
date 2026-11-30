@@ -26,7 +26,7 @@ enum AppDialogs {
     }
 
     static let claudeNotFound = UnibrowDialog(
-        mark: .worried,
+        mark: .problem,
         title: "Claude Code was not found on this Mac",
         message: "Unibrow shows Claude Code's prompts, so it needs Claude Code installed to work. "
             + "Nothing was changed on this Mac.",
@@ -34,12 +34,12 @@ enum AppDialogs {
 
     static func couldNotConnect(_ problem: String) -> UnibrowDialog {
         UnibrowDialog(
-            mark: .worried, title: "Could not connect to Claude Code", message: problem, primary: .init("OK"))
+            mark: .problem, title: "Could not connect to Claude Code", message: problem, primary: .init("OK"))
     }
 
     static func couldNotDisconnect(_ problem: String) -> UnibrowDialog {
         UnibrowDialog(
-            mark: .worried, title: "Could not disconnect from Claude Code", message: problem, primary: .init("OK"))
+            mark: .problem, title: "Could not disconnect from Claude Code", message: problem, primary: .init("OK"))
     }
 
     // MARK: Other copies
@@ -55,7 +55,7 @@ enum AppDialogs {
                 message: "You opened \(label(running)). Quit it and open the newer copy, "
                     + "so only one answers Claude Code.",
                 detail: label(newer),
-                primary: .init("OK"))
+                primary: .init("Quit This Copy"), secondary: "Close")
         case .offerToTrash(let copies):
             return UnibrowDialog(
                 title: "Unibrow is installed twice",
@@ -102,7 +102,7 @@ enum AppDialogs {
     static func uninstallProblems(_ problems: [String]) -> UnibrowDialog {
         let sentences = problems.map { $0.hasSuffix(".") ? $0 : $0 + "." }
         return UnibrowDialog(
-            mark: .worried,
+            mark: .problem,
             title: "Unibrow could not be removed completely",
             message: (sentences + ["Unibrow stays installed; choose Uninstall again after fixing this."])
                 .joined(separator: " "),
@@ -120,7 +120,7 @@ enum AppDialogs {
             return nil
         case .checkFailed:
             return UnibrowDialog(
-                mark: .worried,
+                mark: .problem,
                 title: "Could not check for updates",
                 message: "GitHub did not answer. Check your connection and try again.",
                 primary: .init("Try Again"), secondary: "Close")
@@ -159,7 +159,7 @@ enum AppDialogs {
                 primary: nil)
         case .failed(let update, let failure):
             return UnibrowDialog(
-                mark: .worried,
+                mark: .problem,
                 title: "Unibrow was not updated",
                 message: "\(failure.text) You still have \(update.current), and it works as before.",
                 primary: .init("Try Again"), secondary: "Close")
