@@ -1,6 +1,6 @@
 #!/bin/sh
 # Opt-in hook timing logger, for measuring when Claude Code fires each event
-# around a permission prompt. Development only; nothing in the plugin uses it.
+# around a permission prompt. Development only; nothing in the app uses it.
 #
 #   scripts/hook-timing.sh settings > /tmp/timing.json
 #   claude --settings /tmp/timing.json       # one session, nothing installed

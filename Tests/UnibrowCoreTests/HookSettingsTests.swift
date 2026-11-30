@@ -18,21 +18,45 @@ import Testing
         }
         """.utf8)
 
-    @Test func theSwiftListMatchesThePluginsHooksFile() throws {
-        let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appending(path: "plugin/hooks/hooks.json")
-        let plugin = try #require(try object(Data(contentsOf: file))["hooks"] as? [String: [[String: Any]]])
-        var expected: [HookSettings.Hook] = []
-        for (event, groups) in plugin where event != "SessionStart" {
-            for group in groups {
-                let entry = try #require((group["hooks"] as? [[String: Any]])?.first)
-                expected.append(HookSettings.Hook(
-                    event: event, timeout: try #require(entry["timeout"] as? Int),
-                    isAsync: entry["async"] as? Bool ?? false, matcher: group["matcher"] as? String))
-            }
+    /// The list is the contract with Claude Code and with every Mac already
+    /// connected: an event, timeout, mode or matcher changes only on purpose,
+    /// here and in `HookSettings.hooks` together.
+    @Test func theHookListIsPinned() throws {
+        // event, timeout in seconds, async, matcher
+        let pinned: [(String, Int, Bool, String?)] = [
+            ("PermissionRequest", 3600, false, nil),
+            ("Elicitation", 120, false, nil),
+            ("PostToolUse", 5, true, nil),
+            ("PostToolUseFailure", 5, true, nil),
+            ("PermissionDenied", 5, true, nil),
+            ("PostToolBatch", 5, true, nil),
+            ("UserPromptSubmit", 5, true, nil),
+            ("Stop", 5, true, nil),
+            ("StopFailure", 5, true, nil),
+            ("Notification", 5, true, "agent_needs_input"),
+            ("SubagentStart", 5, true, nil),
+            ("SubagentStop", 5, true, nil),
+            ("SessionEnd", 5, true, nil),
+        ]
+        let expected = pinned.map { HookSettings.Hook(event: $0.0, timeout: $0.1, isAsync: $0.2, matcher: $0.3) }
+        #expect(HookSettings.hooks == expected)
+        #expect(Set(HookSettings.hooks.map(\.event)) == Set(HookEvent.allCases.map(\.rawValue)))
+
+        // What is written to the settings file says the same, entry by entry.
+        let written = try #require(
+            try object(HookSettings.installing(into: nil))["hooks"] as? [String: [[String: Any]]])
+        #expect(written.count == pinned.count)
+        for (event, timeout, isAsync, matcher) in pinned {
+            let groups = try #require(written[event])
+            #expect(groups.count == 1, "\(event)")
+            let entries = try #require(groups[0]["hooks"] as? [[String: Any]])
+            #expect(entries.count == 1, "\(event)")
+            #expect(entries[0]["type"] as? String == "command", "\(event)")
+            #expect(entries[0]["command"] as? String == HookSettings.command(for: event), "\(event)")
+            #expect(entries[0]["timeout"] as? Int == timeout, "\(event)")
+            #expect(entries[0]["async"] as? Bool == (isAsync ? true : nil), "\(event)")
+            #expect(groups[0]["matcher"] as? String == matcher, "\(event)")
         }
-        let sort: (HookSettings.Hook, HookSettings.Hook) -> Bool = { $0.event < $1.event }
-        #expect(HookSettings.hooks.sorted(by: sort) == expected.sorted(by: sort))
     }
 
     @Test func installingIntoNothingWritesOnlyOurHooks() throws {

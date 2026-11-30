@@ -6,8 +6,8 @@ are set in the repository (Settings → Secrets and variables → Actions).
 
 ## Developer ID signature and notarization
 
-Needed for any download that macOS quarantines: Homebrew, a browser. The
-plugin's own download works without it.
+Needed for any download that macOS quarantines (Homebrew, a browser), and
+for the app's own updater, which accepts only a notarized Developer ID build.
 
 | Secret | What it is |
 |---|---|
@@ -33,9 +33,8 @@ commits the new version and checksum there.
 | `HOMEBREW_TAP_TOKEN` | A fine-grained token with Contents read/write on `andriitk/homebrew-unibrow` only. |
 
 Install: `brew install --cask andriitk/unibrow/unibrow`. The cask sets
-`auto_updates true`: the app updates itself (**Check for Updates…**, and the
-plugin's bootstrap where the plugin is installed), so Homebrew must not treat
-a newer app as a mismatch.
+`auto_updates true`: the app updates itself (**Update Now**, offered after the
+daily check or **Check for Updates…**), so Homebrew must not treat a newer app as a mismatch.
 
 ## Checking a release by hand
 

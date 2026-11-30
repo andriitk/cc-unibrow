@@ -5,7 +5,7 @@ import UnibrowCore
 /// Keeps `~/Library/Application Support/cc-unibrow/bin/unibrow-hook` pointing
 /// at the relay binary that ships next to the app executable.
 ///
-/// The Claude Code plugin only knows that stable path, so the app can live
+/// The hooks in Claude Code's settings only know that stable path, so the app can live
 /// anywhere (`/Applications`, `~/Applications`, a build folder) and moving it
 /// is fixed by launching it once.
 enum HookLinker {

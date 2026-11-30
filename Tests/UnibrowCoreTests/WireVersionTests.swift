@@ -162,19 +162,16 @@ struct WireVersionTests {
         }
     }
 
-    @Test("hooks.json registers every event the relay handles, the new ones async")
-    func hooksJSONRegistersEvents() throws {
-        let url = URL(filePath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "plugin/hooks/hooks.json")
-        let hooks = try #require(try JSONValue(data: Data(contentsOf: url))["hooks"]?.objectValue)
+    @Test("Connecting registers every event the relay handles, the new ones async")
+    func connectingRegistersEvents() throws {
+        let hooks = try #require(try JSONValue(data: HookSettings.installing(into: nil))["hooks"]?.objectValue)
         for event in HookEvent.allCases {
             #expect(hooks[event.rawValue] != nil, "\(event.rawValue) is not registered")
         }
         for name in ["SubagentStart", "SubagentStop"] {
             let hook = hooks[name]?.arrayValue?.first?["hooks"]?.arrayValue?.first
             #expect(hook?["async"] == .bool(true))
-            #expect(hook?["command"]?.stringValue?.hasSuffix("unibrow-hook\" \(name)") == true)
+            #expect(hook?["command"]?.stringValue?.contains("exec \"$h\" \(name);") == true)
         }
     }
 }

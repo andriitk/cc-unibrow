@@ -22,7 +22,7 @@ public enum HookEvent: String, Sendable, Codable, CaseIterable {
     case sessionEnd = "SessionEnd"
     /// The turn ended because of an API error (instead of `Stop`).
     case stopFailure = "StopFailure"
-    /// Claude Code's notifications; the plugin forwards only `agent_needs_input`.
+    /// Claude Code's notifications; the hook's matcher lets only `agent_needs_input` through.
     case notification = "Notification"
     /// A subagent started or finished (wire version 2). Counted per session
     /// by `RunningSubagents`; they never resolve cards or alerts.
@@ -37,14 +37,14 @@ public enum HookEvent: String, Sendable, Codable, CaseIterable {
     ///
     /// Claude Code shows no elicitation dialog while the hook runs, so an
     /// elicitation waits only `elicitationAnswerSeconds`. That is shorter than
-    /// the hook's `timeout` in `hooks.json` (`elicitationHookTimeout`), so the
+    /// the hook's `timeout` in Claude Code's settings (`elicitationHookTimeout`), so the
     /// relay ends on its own with a clean "no decision" instead of being cut
     /// off by Claude Code, which 2.1.299+ may treat as a refusal.
     public var answerDeadline: TimeInterval? {
         self == .elicitation ? Self.elicitationAnswerSeconds : nil
     }
 
-    /// The `timeout` of the `Elicitation` hook in `plugin/hooks/hooks.json`.
+    /// The `timeout` of the `Elicitation` hook (`HookSettings.hooks`).
     public static let elicitationHookTimeout: TimeInterval = 120
     /// When the relay stops waiting for an elicitation answer.
     public static let elicitationAnswerSeconds: TimeInterval = 110

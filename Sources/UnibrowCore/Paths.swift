@@ -25,8 +25,8 @@ public enum Paths {
     }
 
     /// Stable path to the hook relay. The app points this symlink at the binary
-    /// inside its bundle on every launch, so the Claude Code plugin never needs
-    /// to know where the app is installed.
+    /// inside its bundle on every launch, so the hooks in Claude Code's settings never
+    /// need to know where the app is installed.
     public static func hookLink() -> URL {
         supportDirectory().appending(path: "bin/unibrow-hook")
     }

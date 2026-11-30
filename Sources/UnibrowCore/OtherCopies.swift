@@ -1,8 +1,8 @@
 public import Foundation
 
-/// What to do about another copy of the app on the same Mac (the plugin
-/// installs to `~/Applications`, Homebrew to `/Applications`, so one Mac can
-/// end up with both). Pure: the app finds the copies and asks the user.
+/// What to do about another copy of the app on the same Mac (the retired
+/// plugin installed to `~/Applications`, Homebrew installs to `/Applications`,
+/// so one Mac can end up with both). Pure: the app finds the copies and asks the user.
 public enum OtherCopies {
     public struct Copy: Sendable, Equatable {
         public let path: String

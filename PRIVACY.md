@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-30_
 
-Unibrow (the macOS app and the `cc-unibrow` Claude Code plugin) is built to keep
+Unibrow (the macOS app and the hooks it adds to Claude Code) is built to keep
 everything on your Mac.
 
 ## What it collects
@@ -58,9 +58,9 @@ only. To tell a line it already counted from a new one, the file also holds
 a number derived from each counted line’s id for the last 60 days, nothing
 of the line itself. Delete the file to start the count again.
 
-The app stores only its own settings (macOS user defaults) and, for the
-plugin-only install, a log of the one-time download in
-`~/Library/Logs/cc-unibrow-bootstrap.log`.
+The app stores only its own settings (macOS user defaults). The retired
+Claude Code plugin, where a copy is still installed, also left a log of its
+app download in `~/Library/Logs/cc-unibrow-bootstrap.log`.
 
 ## Files it changes
 
@@ -79,11 +79,15 @@ away. Only when you choose **Update Now** or **Update to 0.x.y** is that
 release downloaded from GitHub. None of these requests carries an identifier
 or anything from your sessions; the app keeps only the time of the last
 answer, in its settings. To turn the daily check off:
-`defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`. The plugin makes one kind of request: when
-the app is missing, or older than the plugin, it downloads the app from this
-project’s GitHub Releases (`github.com/andriitk/unibrow/releases`). GitHub may log
-that download under [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-No data from your sessions is sent with it.
+`defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`.
+GitHub may log these requests and downloads under
+[GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+A copy of the retired Claude Code plugin that is still installed makes one
+more kind of request: when the app is missing, or older than the plugin, it
+downloads the app from this project’s GitHub Releases
+(`github.com/andriitk/unibrow/releases`), with no data from your sessions.
+Removing the plugin (see the README) ends that.
 
 ## Contact
 

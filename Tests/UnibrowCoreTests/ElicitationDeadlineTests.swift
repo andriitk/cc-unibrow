@@ -12,12 +12,9 @@ struct ElicitationDeadlineTests {
         #expect(Fixtures.request().answerDeadline == nil)
     }
 
-    @Test("hooks.json: Elicitation times out after 120 s, PermissionRequest after an hour")
-    func hooksJSONTimeouts() throws {
-        let url = URL(filePath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "plugin/hooks/hooks.json")
-        let hooks = try JSONValue(data: Data(contentsOf: url))["hooks"]
+    @Test("The hooks the app writes: Elicitation times out after 120 s, PermissionRequest after an hour")
+    func writtenHookTimeouts() throws {
+        let hooks = try JSONValue(data: HookSettings.installing(into: nil))["hooks"]
         let timeout = { (event: String) in hooks?[event]?.arrayValue?.first?["hooks"]?.arrayValue?.first?["timeout"]?.doubleValue }
         #expect(timeout("Elicitation") == HookEvent.elicitationHookTimeout)
         #expect(timeout("PermissionRequest") == 3600)

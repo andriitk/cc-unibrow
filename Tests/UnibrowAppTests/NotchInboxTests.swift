@@ -5,7 +5,7 @@ import Testing
 import UnibrowCore
 import UnibrowNotchUI
 
-/// Every way a request or notice leaves the notch, through the real plugin socket and a fake hook client.
+/// Every way a request or notice leaves the notch, through the real socket and a fake hook client.
 @MainActor
 @Suite("Notch inbox", .serialized)
 struct NotchInboxTests {
