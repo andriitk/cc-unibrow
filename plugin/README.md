@@ -1,5 +1,12 @@
 # Unibrow for Claude Code
 
+> [!IMPORTANT]
+> **This plugin is retired.** Unibrow now connects to Claude Code by itself:
+> install the app with `brew install --cask andriitk/unibrow/unibrow`, open it
+> and choose **Connect**. A copy of the plugin you already have keeps working
+> but gets no more updates. To move over, see
+> [If you installed the Claude Code plugin](https://github.com/andriitk/unibrow#update-and-uninstall).
+
 Approve Claude Code from your MacBook notch. Every permission prompt, question,
 plan, update and “finished” notice from all your Claude Code sessions shows up in one
 list that grows out of the notch. Answer there, or in the terminal as usual.

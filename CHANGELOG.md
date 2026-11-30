@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Deprecated
+
+- The Claude Code plugin is retired. Unibrow connects to Claude Code by
+  itself (**Connect**), so the ways to install are Homebrew and the download
+  from Releases. A plugin already installed keeps working without updates;
+  the README says how to move over. `install.sh` builds and installs only the
+  app.
+
 ## [0.4.6] - 2026-11-30
 
 ### Changed
