@@ -17,6 +17,10 @@
 <meta property="og:image" content="https://getunibrow.app/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://getunibrow.app/assets/og.jpg">
+<script>
+/* Notch or island, picked before the first paint so the page never jumps. */
+try { const v = new URLSearchParams(location.search).get('cutout') || localStorage.getItem('unibrow.cutout'); if (v === 'notch' || v === 'island') document.documentElement.dataset.cutout = v; } catch (e) {}
+</script>
 <style>
 :root {
   --bg: #000;
@@ -133,7 +137,7 @@ h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); lin
 .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
 
 /* ---------- Notch stage ---------- */
-.stage-wrap { margin-top: 52px; }
+.stage-wrap { margin-top: 34px; }
 /* A MacBook from the front: lid (bezel + screen), hinge, and the keyboard deck in perspective. */
 .mac { position: relative; width: min(1060px, 100%); margin-inline: auto; perspective: 1800px; }
 .mac::after {
@@ -607,7 +611,7 @@ footer a:hover { color: var(--text); }
   /* The whole command stays readable: it wraps instead of scrolling out of sight. */
   .install code { white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; }
   .hint { padding-inline: 14px; }
-  .stage-wrap { margin-top: 40px; }
+  .stage-wrap { margin-top: 28px; }
   .stage { aspect-ratio: 1 / 1.4; }
   .menubar { padding: 0 8px 0 12px; }
   /* The open list is as wide as this small screen: the eyebrow stays on top of it, the count moves aside. */
@@ -638,6 +642,62 @@ footer a:hover { color: var(--text); }
   /* Room for the project name in the narrow rows. */
   .ex-island .al-main .age, .ex-island .al-main .chip + .chip { display: none; }
 }
+/* ---------- Notch or island ----------
+   The same black shape, in one of two places: flush with the top edge (notch) or a pill just under it (island).
+   Everything that draws the cutout reads html[data-cutout]; the switch above the MacBook sets it. */
+.cutout {
+  position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin: 0 auto 26px; padding: 4px;
+  border-radius: 999px; background: rgba(255,236,214,.05); box-shadow: inset 0 0 0 1px var(--line-hi);
+}
+.cutout-thumb {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px;
+  background: linear-gradient(rgba(255,236,214,.16), rgba(255,236,214,.1));
+  box-shadow: inset 0 1px rgba(255,255,255,.1), 0 6px 16px -6px rgba(0,0,0,.8);
+  transition: translate .5s var(--ease-spring);
+}
+[data-cutout="island"] .cutout-thumb { translate: 100% 0; }
+.cutout button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 40px; padding: 0 18px 0 14px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--text-3); font: 600 14px/1 var(--sans); transition: color .25s;
+}
+.cutout button:hover, .cutout button[aria-checked="true"] { color: var(--text); }
+.cutout button:focus-visible { outline-offset: 1px; border-radius: 999px; }
+/* Tiny picture of each cutout: the top of a screen and the black shape in it. */
+.cg { width: 24px; height: 15px; flex: none; }
+.cg .edge { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .55; }
+.cg .cut { fill: currentColor; transition: fill .25s; }
+.cutout button[aria-checked="true"] .cut { fill: var(--brand); }
+
+/* Header */
+.nav-in { transition: translate .6s var(--ease-spring), border-radius .5s var(--ease-out); }
+.nav-in::before, .nav-in::after { transition: opacity .2s .25s; }
+[data-cutout="island"] .nav-in { translate: 0 10px; border-radius: 27px; }
+[data-cutout="island"] .nav-in::before, [data-cutout="island"] .nav-in::after { opacity: 0; transition-delay: 0s; }
+
+/* Demo: the closed island is a pill inside the menu bar; open, it rounds every corner. */
+.island { --gap: 0px; transition: clip-path .55s var(--ease-out), top .55s var(--ease-spring); }
+.wings { transition: padding .55s var(--ease-out), height .55s var(--ease-out); }
+[data-cutout="island"] .island {
+  --gap: 4px; --ch: 30px; top: var(--gap); max-height: calc(100% - 14px - var(--gap)); border-radius: 22px;
+  clip-path: inset(0 calc((var(--w) - var(--cw)) / 2) calc(100% - var(--ch)) calc((var(--w) - var(--cw)) / 2) round calc(var(--ch) / 2));
+}
+[data-cutout="island"] .island.peeking {
+  clip-path: inset(0 calc((var(--w) - var(--pw)) / 2) calc(100% - var(--ch) - var(--ph)) calc((var(--w) - var(--pw)) / 2) round 20px);
+}
+[data-cutout="island"] .island.open { clip-path: inset(0 0 0 0 round 22px); }
+
+/* Around an island the menu bar is as tall as the island plus its margin, as it is around a notch. */
+.menubar { transition: height .55s var(--ease-out); }
+.mb-menu { transition: top .55s var(--ease-out); }
+[data-cutout="island"] .menubar { height: 38px; }
+[data-cutout="island"] .mb-menu { top: 39px; max-height: calc(100% - 46px); }
+
+/* Signals and feature panels */
+.sig-notch, .ex-island { transition: translate .6s var(--ease-spring), border-radius .5s var(--ease-out); }
+[data-cutout="island"] .sig-notch { translate: -50% 10px; border-radius: 999px; }
+[data-cutout="island"] .ex-island { translate: 0 12px; margin-bottom: 12px; border-radius: 24px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .lid { transform: none; }
@@ -725,6 +785,13 @@ footer a:hover { color: var(--text); }
     </div>
     <p class="facts">Free and open source. macOS 14 or later. Signed and notarized.</p>
     <div class="stage-wrap">
+      <div class="cutout" role="radiogroup" aria-label="Top of the MacBook screen">
+        <span class="cutout-thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" aria-checked="true" data-cutout="notch">
+          <svg class="cg" viewBox="0 0 24 15" aria-hidden="true"><path class="edge" d="M1.7 14V5.2a4.2 4.2 0 0 1 4.2-4.2h12.2a4.2 4.2 0 0 1 4.2 4.2V14"/><path class="cut" d="M7.6 1h8.8v2.4a2.2 2.2 0 0 1-2.2 2.2H9.8a2.2 2.2 0 0 1-2.2-2.2Z"/></svg>Notch</button>
+        <button type="button" role="radio" aria-checked="false" data-cutout="island" tabindex="-1">
+          <svg class="cg" viewBox="0 0 24 15" aria-hidden="true"><path class="edge" d="M1.7 14V5.2a4.2 4.2 0 0 1 4.2-4.2h12.2a4.2 4.2 0 0 1 4.2 4.2V14"/><rect class="cut" x="7.6" y="3.4" width="8.8" height="3.6" rx="1.8"/></svg>Island</button>
+      </div>
       <div class="mac" id="mac">
       <div class="lid">
       <div class="stage" id="stage">
@@ -1064,6 +1131,29 @@ This request would exceed your rate limit.</div></div>
 <script>
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Notch or island: one radio group, arrow keys move the choice, the choice is remembered on this device.
+  {
+    const root = document.documentElement, radios = [...document.querySelectorAll('.cutout [role="radio"]')];
+    const pick = (v, focus, save) => {
+      root.dataset.cutout = v;
+      radios.forEach(r => {
+        const on = r.dataset.cutout === v;
+        r.setAttribute('aria-checked', String(on)); r.tabIndex = on ? 0 : -1;
+        if (on && focus) r.focus();
+      });
+      if (save) try { localStorage.setItem('unibrow.cutout', v); } catch {}
+    };
+    pick(root.dataset.cutout === 'island' ? 'island' : 'notch');
+    radios.forEach((r, i) => {
+      r.addEventListener('click', () => pick(r.dataset.cutout, false, true));
+      r.addEventListener('keydown', e => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        pick(radios[(i + 1) % radios.length].dataset.cutout, true, true);
+      });
+    });
+  }
 
   // Copy buttons
   async function copyText(text) {
