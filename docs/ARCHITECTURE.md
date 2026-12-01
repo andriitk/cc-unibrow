@@ -588,7 +588,7 @@ can change only what the protocol lists:
 | `buildNote` | A line under the version in the menu. |
 | `installsUpdates` | Whether the app may replace this copy with a newer release (the check and its dot stay; the dialog then points at the releases page). |
 | `mirror` | A `NotchMirror` (below). |
-| `start()`, `stop()`, `uninstall()` | Lifecycle: quitting waits for `stop()`; Uninstall stops when `uninstall()` reports a problem. |
+| `start()`, `stop()`, `uninstall()` | Lifecycle: quitting waits for `stop()`. Uninstall calls `uninstall()` while the extension still runs and goes on only when it answers `removed`; `cancelled` ends it quietly, `failed` shows the problems. |
 
 A `NotchMirror` is told about every request (`opened`, with a `deliver`
 closure) and how it ended without the mirror (`closed`, with a
