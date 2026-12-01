@@ -1245,6 +1245,8 @@ This request would exceed your rate limit.</div></div>
   </div>
 </footer>
 <script>
+  // The released version the demo's menu and About line show: one place to change at a release.
+  const APP_VERSION = '0.4.9';
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -2038,7 +2040,7 @@ This request would exceed your rate limit.</div></div>
       ['sep'], ['toggle', 'launchAtLogin', 'Launch at Login'], ['sep'],
       ['header', 'Activity'], ['activity'], ['sep'],
       ['button', 'uninstall', 'Uninstall Unibrow…'], ['sep'],
-      ['text', 'Unibrow 0.4.3'],
+      ['text', 'Unibrow ' + APP_VERSION],
       ['button', 'update', menu.checking ? 'Checking for Updates…' : 'Check for Updates…', { off: menu.checking }],
       ['button', 'about', 'About Unibrow'], ['button', 'quit', 'Quit Unibrow', { key: '⌘Q' }],
     ];
@@ -2116,7 +2118,7 @@ This request would exceed your rate limit.</div></div>
       return;
     }
     closeMenu(true);
-    narrate({ quit: 'Quit Unibrow: Claude Code asks in the terminal again, as always.', about: 'About Unibrow: version 0.4.3, free and open source.',
+    narrate({ quit: 'Quit Unibrow: Claude Code asks in the terminal again, as always.', about: 'About Unibrow: version ' + APP_VERSION + ', free and open source.',
       uninstall: 'In the app, this opens the uninstall dialog. Nothing is removed in this demo.' }[k]);
   });
   // Pointing at a day shows it on the line under the grid, in place of the total.
