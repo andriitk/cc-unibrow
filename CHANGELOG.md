@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.10] - 2026-12-01
+
+### Changed
+
+- The released app is now built, signed and notarized by the maintainer's
+  release pipeline from the tagged commit, and published as before on the
+  Releases page and in Homebrew ([docs/RELEASING.md](docs/RELEASING.md)).
+  This repository only tests and tags a version. Nothing changes in how the
+  app behaves or updates.
+
 ## [0.4.9] - 2026-12-01
 
 ### Changed
