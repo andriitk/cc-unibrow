@@ -279,20 +279,64 @@ button.mi:hover .kbd, button.mi:focus-visible .kbd { color: rgba(255,255,255,.8)
 .ag-f .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ag-f .lg { display: flex; align-items: center; gap: 2px; flex: none; }
 .ag-f .lg i { display: block; width: 9px; height: 9px; border-radius: 2px; }
+/* Terminal windows: one per project, each a button that brings its window to the front. They are alive:
+   a spinner, a status word and a seconds counter while Claude works, the question while it waits. */
 .win {
-  position: absolute; background: rgba(20,20,24,.92); border: 1px solid rgba(255,255,255,.08); border-radius: 10px;
-  box-shadow: 0 20px 50px rgba(0,0,0,.5); padding: 30px 14px 12px; text-align: left; font: 11px/1.6 var(--mono); color: rgba(255,255,255,.45);
+  position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: flex-end; margin: 0;
+  background: #141418; border: 1px solid rgba(255,255,255,.1); border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.5); padding: 30px 14px 11px; text-align: left; font: 11px/1.6 var(--mono); color: rgba(255,255,255,.45);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: border-color .2s;
 }
+.win:hover { border-color: rgba(255,255,255,.2); }
+.win:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 10px; }
 .win::before {
   content: ""; position: absolute; top: 11px; left: 12px; width: 8px; height: 8px; border-radius: 50%;
-  background: #ff5f57; box-shadow: 14px 0 #febc2e, 28px 0 #28c840;
+  background: #4b4b50; box-shadow: 14px 0 #4b4b50, 28px 0 #4b4b50;
 }
-.win .t { position: absolute; top: 7px; left: 0; right: 0; text-align: center; font: 11px var(--sans); color: rgba(255,255,255,.4); }
-.win .hl { color: rgba(255,255,255,.8); }
+.win.top::before { background: #ff5f57; box-shadow: 14px 0 #febc2e, 28px 0 #28c840; }
+/* The ring and glow of the window a notch card points at. Only its opacity changes. */
+.win::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 1.5px var(--brand), 0 0 0 5px rgba(248,154,34,.2), 0 16px 64px -4px rgba(248,154,34,.62);
+  transition: opacity .7s;
+}
+.win.front::after { opacity: 1; transition-duration: .12s; }
+.win.front { animation: win-front .62s var(--ease-spring); }
+/* While a window is pointed out, everything behind it on the desktop goes darker. */
+.scrim {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .45s;
+  background: linear-gradient(rgba(10,5,3,0) 30px, rgba(10,5,3,.62) 84px);
+}
+.stage.focusing .scrim { opacity: 1; transition-duration: .2s; }
+.win .t { position: absolute; top: 7px; left: 62px; right: 62px; text-align: center; font: 11px var(--sans); color: rgba(255,255,255,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win .wa { position: absolute; top: 7px; right: 12px; font: 600 10px/16px var(--sans); color: rgba(255,255,255,.28); }
+.win.top .t { color: rgba(255,255,255,.6); }
+.win.top .wa, .win.front .wa { color: var(--brand); }
+.tl { display: flex; flex-direction: column; justify-content: flex-end; flex: 1; min-height: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(transparent, #000 1.5em); mask-image: linear-gradient(transparent, #000 1.5em); }
+.tl > span, .ts { display: block; flex: none; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.tl .new { animation: ln-in .32s var(--ease-out); }
+.win .hl { color: rgba(255,255,255,.82); }
+.win .me { color: rgba(255,255,255,.6); }
 .win .wait { color: var(--brand); }
-.w1 { left: 4%; top: 14%; width: 40%; height: 46%; }
-.w2 { right: 4%; top: 20%; width: 38%; height: 40%; }
-.w3 { left: 24%; top: 52%; width: 44%; height: 40%; }
+.win .pick { color: #fff; }
+.win .good { color: var(--ok); }
+.win .bad { color: var(--deny); }
+.ts { margin-top: 2px; color: var(--brand); }
+.ts[hidden] { display: none; }
+.ts .tm { color: rgba(255,255,255,.34); }
+.ts.end { color: rgba(255,255,255,.5); }
+/* Claude Code's spinner: one strip of glyphs, stepped past a one-character window. */
+.spin { display: inline-block; width: 1.2ch; height: 1.6em; overflow: hidden; vertical-align: top; text-align: center; margin-right: .7ch; }
+.spin i { display: block; font-style: normal; animation: spin-step 1.2s steps(10) infinite paused; }
+.stage.live .spin i { animation-play-state: running; }
+.ts.end .spin i { animation: none; transform: translateY(-6.4em); }
+@keyframes spin-step { to { transform: translateY(-16em); } }
+@keyframes ln-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes win-front { 0% { transform: scale(.985) translateY(5px); } 55% { transform: scale(1.028) translateY(-3px); } 100% { transform: none; } }
+.w1 { left: 2.5%; top: 13%; width: 41%; height: 46%; }
+.w2 { right: 2.5%; top: 19%; width: 39%; height: 41%; }
+.w3 { left: 27%; top: 54%; width: 46%; height: 40%; }
 
 /* The island: grows out of the notch. Sizes follow the stage, not the page. */
 .island {
@@ -675,8 +719,15 @@ footer a:hover { color: var(--text); }
   .mi-a { padding: 4px 4px 4px 6px; }
   /* Narrower than the grid: it scrolls sideways from the newest week, and the weekday names stay in place. */
   .ag-w { position: sticky; left: 0; background: #262629; box-shadow: 0 0 0 2px #262629; }
-  .win { display: none; }
-  .w1 { display: block; left: 6%; top: 52%; width: 88%; height: 40%; }
+  /* All three terminals stay, as a cascade under the notch: the lower ones show their last line. */
+  .win { padding: 25px 10px 8px; font-size: 10px; border-radius: 9px; }
+  .win::before { top: 9px; left: 10px; width: 7px; height: 7px; box-shadow: 12px 0 #4b4b50, 24px 0 #4b4b50; }
+  .win.top::before { box-shadow: 12px 0 #febc2e, 24px 0 #28c840; }
+  .win .t { top: 5px; left: 50px; right: 58px; font-size: 10px; }
+  .win .wa { top: 5px; right: 10px; }
+  .w1 { left: 3%; right: auto; top: 33%; width: 83%; height: 35%; }
+  .w2 { left: 8.5%; right: auto; top: 46.5%; width: 83%; height: 35%; }
+  .w3 { left: 14%; right: auto; top: 60%; width: 83%; height: 35%; }
   .rest { grid-template-columns: 1fr; }
   .rest > .wide { grid-column: auto; }
   .ex-txt { padding: 26px 20px 26px; }
@@ -753,6 +804,7 @@ footer a:hover { color: var(--text); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .lid { transform: none; }
   .island, .island.open { transition: none; }
+  .spin i { transform: translateY(-6.4em); }
 }
 </style>
 </head>
@@ -844,7 +896,7 @@ footer a:hover { color: var(--text); }
       <div class="mac" id="mac">
       <div class="lid">
       <div class="stage" id="stage">
-        <p class="sr">Interactive illustration of the Unibrow notch on a MacBook. Requests from Claude Code appear one after another and play on their own; every button works, and the eyebrow in the menu bar opens the app’s menu. Hover or focus the notch to pause, or use the Pause button below.</p>
+        <p class="sr">Interactive illustration of the Unibrow notch on a MacBook. Requests from Claude Code appear one after another and play on their own; every button works, and the eyebrow in the menu bar opens the app’s menu. Behind the notch are three terminal windows, one per project, where Claude Code works; the arrow on a card brings that session’s window to the front. Hover or focus the notch to pause, or use the Pause button below.</p>
         <svg class="wall" viewBox="0 0 1600 940" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <defs>
             <linearGradient id="w-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0909"/><stop offset=".2" stop-color="#4a130d"/><stop offset=".42" stop-color="#a5330f"/><stop offset=".58" stop-color="#ee7419"/><stop offset=".7" stop-color="#ffc264"/></linearGradient>
@@ -868,7 +920,7 @@ footer a:hover { color: var(--text); }
           <path fill="url(#w-d4)" d="M0 900C260 880 520 902 800 884C1080 866 1340 880 1600 852V940H0Z"/>
         </svg>
         <div class="menubar">
-          <div class="l" aria-hidden="true"><b>Terminal</b><span>Shell</span><span>Edit</span><span>View</span><span>Window</span></div>
+          <div class="l" aria-hidden="true"><b id="mb-app">Terminal</b><span>Shell</span><span>Edit</span><span>View</span><span>Window</span></div>
           <div class="r">
             <button class="mb-btn" id="mb-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="mb-menu" aria-label="Unibrow menu" data-mood="watching">
               <svg class="mb-brow" viewBox="0 0 28.4 20" aria-hidden="true"><path class="cap-o" transform="translate(3 3)" d="M22 7C22 7.28 22 8.26 21.476 9.58C20.817 11.39 19.39 12.817 17.58 13.476C15.921 14 14.381 14 11.299 14H10.701C7.619 14 6.079 14 4.42 13.476C2.61 12.817 1.183 11.39.524 9.58C0 8.26 0 7.28 0 7C0 6.72 0 5.74.524 4.42C1.183 2.61 2.61 1.183 4.42.524C6.079 0 7.619 0 10.701 0H11.299C14.381 0 15.921 0 17.58.524C19.39 1.183 20.817 2.61 21.476 4.42C22 5.74 22 6.72 22 7Z"/><path d="M7.091 9.25C8.182 7.625 9.491 6.563 11.091 6.5C12.545 6.438 13.273 7 14 7.063C14.727 7 15.455 6.438 16.909 6.5C18.509 6.563 19.818 7.625 20.909 9.25C19.673 8.375 18.364 7.875 16.909 7.875C15.6 7.875 14.727 8.25 14 8.25C13.273 8.25 12.4 7.875 11.091 7.875C9.636 7.875 8.327 8.375 7.091 9.25Z"/><circle class="eo el" cx="11.091" cy="11.813" r="1.382"/><circle class="eo" cx="16.909" cy="11.813" r="1.382"/><path class="ec el" d="M9.491 11.625C10.364 12.5 11.818 12.5 12.691 11.625"/><path class="ec" d="M15.309 11.625C16.182 12.5 17.636 12.5 18.509 11.625"/></svg>
@@ -877,15 +929,6 @@ footer a:hover { color: var(--text); }
           </div>
         </div>
         <div class="mb-menu" id="mb-menu" role="menu" aria-label="Unibrow" hidden></div>
-        <div class="win w1" aria-hidden="true"><span class="t">payments-api — claude</span>
-          <div>&gt; add VAT fields to invoices</div><div class="hl">● Bash(npm run db:migrate -- --env staging)</div><div class="wait">  Do you want to proceed?</div>
-        </div>
-        <div class="win w2" aria-hidden="true"><span class="t">aurora-web — claude</span>
-          <div>&gt; build the dashboard charts</div><div class="hl">● Reading src/charts/index.ts</div><div>  ✻ Thinking…</div>
-        </div>
-        <div class="win w3" aria-hidden="true"><span class="t">ml-pipeline — claude</span>
-          <div>&gt; plan how to speed up the evaluator</div><div class="hl">● Plan ready</div><div>  Waiting for approval</div>
-        </div>
 
         <div class="island" id="island" data-state="idle" role="region" aria-label="Unibrow notch demo">
           <button class="wings" id="wings" type="button" aria-expanded="false" aria-controls="panel" aria-label="Claude Code, nothing waiting">
@@ -902,6 +945,22 @@ footer a:hover { color: var(--text); }
             <div id="fin"></div>
           </div>
         </div>
+        <div class="scrim" aria-hidden="true"></div>
+        <button type="button" class="win w3" data-term="ml-pipeline" data-app="Cursor" aria-label="ml-pipeline, the Claude Code session in Cursor: bring its window to the front">
+          <span class="t" aria-hidden="true">ml-pipeline — claude</span><span class="wa" aria-hidden="true">Cursor</span>
+          <span class="tl" aria-hidden="true"><span class="me">&gt; speed up the evaluator</span><span class="hl">● Read eval/runner.py</span></span>
+          <span class="ts" aria-hidden="true"><span class="spin"><i>·<br>✢<br>✳<br>✶<br>✻<br>✽<br>✻<br>✶<br>✳<br>✢</i></span><span class="tw">Percolating…</span> <span class="tm">(esc to interrupt)</span></span>
+        </button>
+        <button type="button" class="win w2" data-term="aurora-web" data-app="Ghostty" aria-label="aurora-web, the Claude Code session in Ghostty: bring its window to the front">
+          <span class="t" aria-hidden="true">aurora-web — claude</span><span class="wa" aria-hidden="true">Ghostty</span>
+          <span class="tl" aria-hidden="true"><span class="me">&gt; build the dashboard charts</span><span class="hl">● Read src/charts/index.ts</span></span>
+          <span class="ts" aria-hidden="true"><span class="spin"><i>·<br>✢<br>✳<br>✶<br>✻<br>✽<br>✻<br>✶<br>✳<br>✢</i></span><span class="tw">Brewing…</span> <span class="tm">(esc to interrupt)</span></span>
+        </button>
+        <button type="button" class="win w1 top" data-term="payments-api" data-app="Terminal" aria-label="payments-api, the Claude Code session in Terminal: bring its window to the front">
+          <span class="t" aria-hidden="true">payments-api — claude</span><span class="wa" aria-hidden="true">Terminal</span>
+          <span class="tl" aria-hidden="true"><span class="me">&gt; add VAT fields to invoices</span><span class="hl">● Read src/invoices/model.ts</span></span>
+          <span class="ts" aria-hidden="true"><span class="spin"><i>·<br>✢<br>✳<br>✶<br>✻<br>✽<br>✻<br>✶<br>✳<br>✢</i></span><span class="tw">Thinking…</span> <span class="tm">(esc to interrupt)</span></span>
+        </button>
       </div>
       </div>
         <div class="hinge" aria-hidden="true"></div>
@@ -1380,17 +1439,161 @@ This request would exceed your rate limit.</div></div>
     form: { kind: 'form', id: 'mcp', project: 'payments-api', server: 'issue-tracker', branch: 'main', session: 'a3f1', app: 'Terminal', age: 0,
       message: 'Open an issue for the failed staging migration?',
       auto: [[1200, s => typeInto(q('input', s), 'VAT migration failed on staging')], [3000, s => press(q('[data-act=switch][aria-checked=false]', s))], [4600, act('submit')]] },
-    limit: { kind: 'alert', id: 'limit', fail: true, project: 'ml-pipeline', branch: 'perf/eval', session: 'c72e', app: 'iTerm2', age: 0,
+    limit: { kind: 'alert', id: 'limit', fail: true, project: 'ml-pipeline', branch: 'perf/eval', session: 'b40d', app: 'Cursor', age: 0,
       headline: 'Session stopped: Rate limit reached', subtitle: 'Wait for the limit to reset, then continue.',
       details: 'rate_limit_error\nThis request would exceed your rate limit.',
       auto: [[1500, more], [4000, act('dismiss')]] },
-    agent: { kind: 'alert', id: 'agent', project: 'aurora-web', branch: 'feature/charts', session: '7d20', app: 'Ghostty', age: 0,
+    agent: { kind: 'alert', id: 'agent', project: 'aurora-web', branch: 'feature/charts', session: 'e91b', app: 'Ghostty', age: 0,
       headline: 'Background agent needs input', subtitle: 'docs-writer · Which changelog section should this go under?',
-      auto: [[1300, act('jump')], [3600, act('dismiss')]] },
+      auto: [[1300, act('jump')], [4700, act('dismiss')]] },
   };
+  // What each card's session shows in its terminal window (`ask`: the call, the question, the choices), and the
+  // line that follows the answer. `pre` is the prompt typed before it, if that session had stopped.
+  const TERM = {
+    bash: { ask: ['● Bash(npm run db:migrate -- --env staging && …)', 'Do you want to proceed?', ['Yes', 'Yes, and don’t ask again', 'No']],
+      yes: [['bad', '  ⎿ Error: migration 0042_vat failed on staging']] },
+    edit: { ask: ['● Update(src/charts/LineChart.tsx)', 'Do you want to make this edit?', ['Yes', 'Yes, allow all edits this session', 'No']],
+      yes: [['', '  ⎿ Updated with 1 addition and 1 removal']] },
+    question: { ask: [null, 'Which chart library should the dashboard use?', ['Recharts', 'visx', 'Type something']] },
+    hidden: { ask: ['● Bash(pip install reque\\u{200B}sts)', 'Do you want to proceed?', ['Yes', 'Yes, and don’t ask again', 'No']],
+      yes: [['', '  ⎿ Successfully installed']] },
+    plan: { pre: '> plan how to speed up the evaluator', ask: ['● Plan: Speed up the evaluator', 'Ready to code?', ['Yes', 'No, keep planning']],
+      yes: [['', '  ⎿ Plan approved']] },
+    form: { pre: '> open an issue for the staging migration', ask: ['● issue-tracker (MCP)', 'Open an issue for the failed staging migration?', ['Accept', 'Decline', 'Cancel']],
+      yes: [['', '  ⎿ Sent to issue-tracker']] },
+    agent: { ask: ['● docs-writer (background agent)', 'Which changelog section should this go under?', null] },
+  };
+
   // Each scene arrives once the notch is clear; items in one scene queue up.
   // The tour ends on an update (background agents still run) that the real finish then replaces.
   const scenes = [['bash', 'edit'], ['question'], ['hidden'], ['plan'], ['form', 'limit'], ['agent'], ['update']];
+
+  // ---------- Terminals ----------
+  // One window per project. `work`: the spinner turns, the word changes, seconds count, a tool call is added now
+  // and then. `wait`: the question, no spinner. `stop` and `done`: the last line stays. One 1-second timer drives
+  // all three, and only while the stage is on screen, the tab is visible and nothing is paused.
+  const WORDS = ['Thinking', 'Brewing', 'Simmering', 'Percolating', 'Bubbling', 'Syncing', 'Crunching', 'Noodling'];
+  const DONE_WORDS = ['Brewed', 'Simmered', 'Crunched', 'Percolated'];
+  const FEED = {
+    'payments-api': ['● Read src/invoices/model.ts', '● Search(pattern: "vat_rate")', '● Update(src/invoices/totals.ts)', '● Bash(npm test -- invoices)', '● Read migrations/0042_vat.sql', '● Bash(git diff --stat)'],
+    'aurora-web': ['● Read src/charts/index.ts', '● Read src/charts/LineChart.tsx', '● Search(pattern: "useMemo")', '● Update(src/charts/Legend.tsx)', '● Bash(npm run typecheck)', '● Bash(npm test -- charts)'],
+    'ml-pipeline': ['● Read eval/runner.py', '● Search(pattern: "embed(")', '● Read eval/cache.py', '● Bash(pytest eval -q)', '● Update(eval/batching.py)', '● Bash(python -m eval --sample 1k)'],
+  };
+  const PROMPT = { 'payments-api': '> add VAT fields to invoices', 'aurora-web': '> build the dashboard charts', 'ml-pipeline': '> speed up the evaluator' };
+  const MAX_LINES = 9;
+  const mbApp = $('#mb-app');
+  const terms = {};
+  let termOrder = [], beat = 0, liveT = 0, frontT = 0, tuckT = 0, termT = [];
+  document.querySelectorAll('.win[data-term]').forEach((el, i) => {
+    terms[el.dataset.term] = { el, i, project: el.dataset.term, app: el.dataset.app, log: el.querySelector('.tl'), stat: el.querySelector('.ts'),
+      word: el.querySelector('.tw'), time: el.querySelector('.tm'), state: 'work', secs: 0, wi: i * 3, fi: 0 };
+    termOrder.push(el.dataset.term);
+  });
+
+  function tLine(t, cls, text, q) {
+    const ln = document.createElement('span');
+    ln.className = (cls ? cls + ' ' : '') + (reduce ? '' : 'new');
+    if (q) ln.dataset.q = '';
+    ln.textContent = text;
+    t.log.appendChild(ln);
+    while (t.log.childElementCount > MAX_LINES) t.log.firstElementChild.remove();
+  }
+  const tTime = t => { t.time.textContent = `(${t.secs}s · esc to interrupt)`; };
+  function tWork(t, lines = []) {
+    lines.forEach(([c, x]) => tLine(t, c, x));
+    t.state = 'work';
+    t.word.textContent = WORDS[t.wi % WORDS.length] + '…';
+    tTime(t);
+    t.stat.classList.remove('end'); t.stat.hidden = false;
+  }
+  // The call, the question and the numbered choices, as Claude Code prints them. The first choice is marked.
+  function tAsk(t, key) {
+    const d = TERM[key];
+    if (!d) return;
+    if (d.pre && t.state !== 'work') tLine(t, 'me', d.pre);
+    const [call, question, opts] = d.ask;
+    if (call) tLine(t, 'hl', call);
+    tLine(t, 'wait', '  ' + question, true);
+    (opts || []).forEach((o, i) => tLine(t, i ? '' : 'pick', `  ${i ? ' ' : '❯'} ${i + 1}. ${o}`, true));
+    t.state = 'wait'; t.asked = key; t.stat.hidden = true;
+  }
+  // The answer came (from the notch, or in the terminal): the question goes, one line says what happened.
+  function tAnswer(t, lines, next = 'work') {
+    t.log.querySelectorAll('[data-q]').forEach(x => x.remove());
+    t.asked = null;
+    if (next === 'work') { t.secs = 0; return tWork(t, lines); }
+    lines.forEach(([c, x]) => tLine(t, c, x));
+    t.state = next; t.stat.hidden = true;
+  }
+  function tDone(t, lines) {
+    t.log.querySelectorAll('[data-q]').forEach(x => x.remove());
+    lines.forEach(([c, x]) => tLine(t, c, x));
+    t.state = 'done';
+    t.word.textContent = `${DONE_WORDS[t.wi % DONE_WORDS.length]} for ${Math.max(t.secs, 9)}s`;
+    t.time.textContent = '';
+    t.stat.classList.add('end'); t.stat.hidden = false;
+  }
+  function resetTerms() {
+    termT.forEach(clearTimeout); termT = [];
+    Object.values(terms).forEach(t => {
+      t.log.textContent = ''; t.secs = 0; t.fi = 1; t.wi = t.i * 3; t.asked = null;
+      tWork(t, [['me', PROMPT[t.project]], ['hl', FEED[t.project][0]]]);
+    });
+  }
+  function termBeat() {
+    beat++;
+    Object.values(terms).forEach(t => {
+      if (t.state !== 'work') return;
+      t.secs++;
+      if ((beat + t.i * 2) % 5 === 0) { t.wi++; t.word.textContent = WORDS[t.wi % WORDS.length] + '…'; }
+      if ((beat + t.i) % 4 === 0) { tLine(t, 'hl', FEED[t.project][t.fi % FEED[t.project].length]); t.fi++; }
+      tTime(t);
+    });
+  }
+  function syncLive() {
+    const run = !reduce && inView && !document.hidden && !userPaused;
+    stage.classList.toggle('live', run);
+    if (run && !liveT) liveT = setInterval(termBeat, 1000);
+    else if (!run && liveT) { clearInterval(liveT); liveT = 0; }
+  }
+
+  // The window comes to the front (and stays there); the menu bar names its app.
+  function raise(t) {
+    termOrder = termOrder.filter(p => p !== t.project).concat(t.project);
+    termOrder.forEach((p, z) => { terms[p].el.style.zIndex = p === t.project ? 4 : z + 1; terms[p].el.classList.toggle('top', p === t.project); });
+    mbApp.textContent = t.app;
+  }
+  // …and is pointed out: a warm ring, a short settle, the other windows dimmed. Then it falls back to normal.
+  function spotlight(project) {
+    const t = terms[project];
+    if (!t) return;
+    raise(t);
+    Object.values(terms).forEach(x => x.el.classList.remove('front'));
+    void t.el.offsetWidth;
+    t.el.classList.add('front'); stage.classList.add('focusing');
+    clearTimeout(frontT);
+    frontT = setTimeout(() => { t.el.classList.remove('front'); stage.classList.remove('focusing'); }, 2300);
+  }
+  // The notch sits over the windows, so it steps aside while a terminal is shown, then comes back with its cards.
+  function showTerminal(project, from) {
+    const refocus = from && document.activeElement === from;
+    spotlight(project);
+    clearTimeout(tuckT);
+    if (!island.classList.contains('open')) return;
+    setOpen(false);
+    tuckT = setTimeout(() => {
+      if (!queue.length && !(notice && menu.showFinished)) return;
+      setOpen(true);
+      if (refocus && from.isConnected) from.focus();
+      else if (refocus) wings.focus();
+    }, 2100);
+  }
+  const TERM_SAYS = { work: 'Claude is working', wait: 'Claude is waiting for your answer, the same one as in the notch', stop: 'Claude’s turn has stopped', done: 'Claude has finished' };
+  document.querySelectorAll('.win[data-term]').forEach(el => el.addEventListener('click', () => {
+    const t = terms[el.dataset.term];
+    spotlight(t.project);
+    narrate(`${t.project} in ${t.app}: ${TERM_SAYS[t.state]}.`);
+  }));
 
   // ----- State
   // `notice`: null, 'update' or 'finished' (one session's notice; the finish replaces the update in place).
@@ -1484,6 +1687,9 @@ This request would exceed your rate limit.</div></div>
       mount(slot, g);
     }
     queue.push(slot);
+    if (it.kind === 'alert' && it.fail) tAnswer(terms[it.project], [['bad', '  ⎿ API Error: rate limit reached']], 'stop');
+    else tAsk(terms[it.project], key);
+    slot.dataset.key = key;
     tick();
     update();
     showPeek(it.kind === 'alert' ? { slot: it.fail ? 'error' : 'ask', title: it.project, body: it.headline }
@@ -1507,6 +1713,8 @@ This request would exceed your rate limit.</div></div>
         <div class="req-sub">${summary}</div></div>
         <button type="button" class="x" data-act="dismiss" aria-label="Dismiss">${ic('i-x')}</button></div></div></div>`;
     finEl.querySelector('.slot').dataset.t0 = Date.now();
+    if (upd) tAnswer(terms['aurora-web'], [['hl', '● Started two reviewers on the diff.'], ['', '  ⎿ 2 background agents running']]);
+    else tDone(terms['aurora-web'], [['hl', '● Both reviewers are done: no issues found.']]);
     update();
     showPeek({ slot: upd ? 'update' : 'done', title: `aurora-web · ${upd ? 'Update' : 'Done'}`, body: upd ? 'Claude Code replied · 2 agents still working' : summary });
     say(upd ? 'Update: aurora-web. Claude Code replied, 2 agents still working.' : `Finished: aurora-web. ${summary}`);
@@ -1586,6 +1794,7 @@ This request would exceed your rate limit.</div></div>
     flowT.forEach(clearTimeout); flowT = []; clearAuto();
     queue = []; notice = null; sceneIx = -1;
     reqsEl.innerHTML = ''; alertsEl.innerHTML = ''; finEl.innerHTML = '';
+    clearTimeout(tuckT); resetTerms();
     setOpen(false); update();
     later(nextScene, reduce ? 0 : 900);
     renderStatus();
@@ -1634,10 +1843,12 @@ This request would exceed your rate limit.</div></div>
       if (!questionReady(slot)) { say('Pick an option or type your own answer first.'); return; }
       const pick = q('[data-act=opt][aria-pressed=true]', slot);
       const answer = pick ? pick.querySelector('span').firstChild.textContent : q('.other input', slot).value.trim();
+      tAnswer(terms[it.project], [['', `  ⎿ ${answer}`]]);
       return resolve(slot, `Submit: “${answer}” goes back to Claude Code.`);
     }
     const input = q('input', slot);
     if (!input.value.trim()) { setError(input, 'Required'); input.focus(); return; }
+    tAnswer(terms[it.project], TERM.form.yes);
     resolve(slot, 'Submit: the form goes back to the MCP server.');
   }
 
@@ -1648,8 +1859,14 @@ This request would exceed your rate limit.</div></div>
     if (e.isTrusted) { engagedUntil = Date.now() + 8000; scheduleAuto(); later(scheduleAuto, 8100); }
     const slot = b.closest('.slot');
     const it = slot && slot._it;
+    const term = it && terms[it.project], td = slot && TERM[slot.dataset.key];
+    const fresh = slot && !slot.dataset.gone;
     switch (b.dataset.act) {
-      case 'jump': narrate(`In the app, this brings ${b.dataset.app} to the front, on the session’s own window.`); break;
+      case 'jump':
+        showTerminal(it ? it.project : 'aurora-web', b);
+        narrate(menu.windowFocus ? `In the app, this brings ${b.dataset.app} to the front, on the session’s own window.`
+          : `In the app, this brings ${b.dataset.app} to the front. Exact Window Focus is what raises the session’s own window.`);
+        break;
       case 'more': {
         const open = b.getAttribute('aria-expanded') !== 'true';
         const d = document.getElementById(b.getAttribute('aria-controls'));
@@ -1664,9 +1881,13 @@ This request would exceed your rate limit.</div></div>
         checkOverflow();
         break;
       }
-      case 'allow': resolve(slot, it.plan ? 'Approve: Claude starts working on the plan.' : 'Allow: Claude Code runs it, this once.'); break;
-      case 'always': resolve(slot, 'Always: allowed, and Claude Code won’t ask again for this kind of call.'); break;
-      case 'deny': resolve(slot, it.plan ? 'Keep Planning: the plan is rejected and Claude keeps planning.' : 'Deny: the call is refused and Claude’s turn stops, as in the terminal.'); break;
+      case 'allow': if (fresh) tAnswer(term, td.yes);
+        resolve(slot, it.plan ? 'Approve: Claude starts working on the plan.' : 'Allow: Claude Code runs it, this once.'); break;
+      case 'always': if (fresh) tAnswer(term, td.yes);
+        resolve(slot, 'Always: allowed, and Claude Code won’t ask again for this kind of call.'); break;
+      case 'deny': if (fresh) it.plan ? tAnswer(term, [['', '  ⎿ Plan rejected: keep planning']])
+          : tAnswer(term, [['', '  ⎿ Denied'], ['', '  ⎿ Interrupted · What should Claude do instead?']], 'stop');
+        resolve(slot, it.plan ? 'Keep Planning: the plan is rejected and Claude keeps planning.' : 'Deny: the call is refused and Claude’s turn stops, as in the terminal.'); break;
       case 'opt':
         slot.querySelectorAll('[data-act=opt]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
         q('.other', slot).hidden = true; q('[data-act=other]', slot).hidden = false;
@@ -1685,9 +1906,18 @@ This request would exceed your rate limit.</div></div>
         b.parentElement.querySelectorAll('[data-act=pick]').forEach(o => o.setAttribute('aria-pressed', String(o === b))); break;
       case 'switch': b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); break;
       case 'submit': submit(slot); break;
-      case 'decline': resolve(slot, 'Decline: the MCP server is told no.'); break;
-      case 'cancel': resolve(slot, 'Cancel: dismissed without an answer.'); break;
-      case 'term': resolve(slot, `The card is gone: answer in ${it.app} instead.`); break;
+      case 'decline': if (fresh) tAnswer(term, [['', '  ⎿ Declined']]);
+        resolve(slot, 'Decline: the MCP server is told no.'); break;
+      case 'cancel': if (fresh) tAnswer(term, [['', '  ⎿ Cancelled']]);
+        resolve(slot, 'Cancel: dismissed without an answer.'); break;
+      case 'term': {
+        // The question stays in the terminal, which comes forward; a moment later it is answered there.
+        if (!fresh) break;
+        const first = td.ask[2][0];
+        showTerminal(it.project);
+        termT.push(setTimeout(() => { if (term.asked === slot.dataset.key) tAnswer(term, it.kind === 'form' ? td.yes : [['', `  ⎿ ${first}`]]); }, 3400));
+        resolve(slot, `The card is gone: answer in ${it.app} instead.`); break;
+      }
       case 'dismiss':
         if (slot && slot._it) resolve(slot); else clearFinished();
         break;
@@ -1705,7 +1935,20 @@ This request would exceed your rate limit.</div></div>
   });
   panel.addEventListener('scroll', checkOverflow, { passive: true });
 
-  wings.addEventListener('click', () => setOpen(!island.classList.contains('open')));
+  wings.addEventListener('click', () => {
+    if (island.dataset.state === 'idle') return narrate('Nothing is waiting, so the notch is only a notch.');
+    clearTimeout(tuckT);
+    setOpen(!island.classList.contains('open'));
+  });
+  // Labels are not buttons in the app either: a click says what the label is.
+  panel.addEventListener('click', e => {
+    if (e.target.closest('button, input')) return;
+    const c = e.target.closest('.chip, .proj');
+    if (!c) return;
+    narrate(c.classList.contains('proj') ? 'A project’s requests are listed together under its name.'
+      : c.classList.contains('warn') ? `“${c.textContent.trim()}” is a warning about this call, not a button.`
+      : `“${c.textContent.trim()}” is a label, not a button: it tells you which session is asking.`);
+  });
   panel.addEventListener('click', e => {
     // A click on an update or finished row opens its session, as the arrow does.
     const row = e.target.closest('.fin-row');
@@ -1858,9 +2101,10 @@ This request would exceed your rate limit.</div></div>
     const b = e.target.closest('button[data-k]');
     if (!b || b.getAttribute('aria-disabled') === 'true') return;
     const k = b.dataset.k;
-    if (k.startsWith('sound:')) { menu.sound = k.slice(6); say(`Sound: ${menu.sound}`); return renderMenu(); }
+    if (k.startsWith('sound:')) { menu.sound = k.slice(6); narrate(`Sound: ${menu.sound}.`); return renderMenu(); }
     if (k in menu) {
       menu[k] = !menu[k];
+      if (k !== 'paused') narrate(`${b.textContent.trim()} is ${menu[k] ? 'on' : 'off'}.`);
       if (k === 'paused') { clearTimeout(winkT); mood(); mbBtn.setAttribute('aria-label', menu.paused ? 'Unibrow menu, paused' : 'Unibrow menu'); }
       update(); scheduleAuto();
       return;
@@ -1868,10 +2112,12 @@ This request would exceed your rate limit.</div></div>
     if (k === 'update') {
       menu.checking = true; renderMenu();
       clearTimeout(checkT);
-      checkT = setTimeout(() => { menu.checking = false; renderMenu(); say('Unibrow is up to date.'); }, 1400);
+      checkT = setTimeout(() => { menu.checking = false; renderMenu(); narrate('Unibrow is up to date.'); }, 1400);
       return;
     }
     closeMenu(true);
+    narrate({ quit: 'Quit Unibrow: Claude Code asks in the terminal again, as always.', about: 'About Unibrow: version 0.4.3, free and open source.',
+      uninstall: 'In the app, this opens the uninstall dialog. Nothing is removed in this demo.' }[k]);
   });
   // Pointing at a day shows it on the line under the grid, in place of the total.
   const showDay = e => {
@@ -1896,15 +2142,16 @@ This request would exceed your rate limit.</div></div>
     if (menu.open && !mbMenu.contains(e.target) && !mbBtn.contains(e.target)) closeMenu();
   });
 
-  pauseBtn.addEventListener('click', () => { userPaused = !userPaused; scheduleAuto(); });
-  replayBtn.addEventListener('click', () => { userPaused = false; restart(); });
-  document.addEventListener('visibilitychange', scheduleAuto);
+  pauseBtn.addEventListener('click', () => { userPaused = !userPaused; scheduleAuto(); syncLive(); });
+  replayBtn.addEventListener('click', () => { userPaused = false; restart(); syncLive(); });
+  document.addEventListener('visibilitychange', () => { scheduleAuto(); syncLive(); });
 
   new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
     if (inView && !started) { started = true; restart(); }
-    scheduleAuto();
+    scheduleAuto(); syncLive();
   }, { threshold: .3 }).observe(stage);
+  raise(terms['payments-api']);
   renderStatus();
 })();
 </script>
