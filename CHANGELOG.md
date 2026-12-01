@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-01
+
 ### Changed
 
 - Every dialog is Unibrow's own: dark, compact, with the app's face at the
