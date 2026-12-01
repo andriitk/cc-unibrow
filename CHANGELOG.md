@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.11] - 2026-12-01
+
 ### Changed
 
 - The menu's "Connect iPhone" line carries an amber **Coming Soon** label
@@ -17,9 +19,12 @@ All notable changes to this project are documented here. The format follows
   everything and then quits. A build with an extension could hang there with
   its menu bar icon left behind.
 - Uninstall lets an extension remove what it keeps before it is stopped, and
-  an extension that refuses keeps running.
+  an extension that refuses keeps running. A change of mind in a question the
+  extension asks is no longer reported as a failed uninstall.
 
 ## [0.4.10] - 2026-12-01
+
+Tagged, not published as a release: what it changed ships with 0.4.11.
 
 ### Changed
 

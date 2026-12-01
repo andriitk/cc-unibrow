@@ -400,12 +400,15 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         model.dialogs.show(dialog, id: AppDialogs.ID.uninstall) { [model] choice in
             guard choice == .primary else { return }
             Task {
-                let problems = await model.uninstall()
-                guard problems.isEmpty else {
+                switch await model.uninstall() {
+                case .removed:
+                    await model.quit()
+                case .cancelled:
+                    // The person said no in a question of the extension: nothing to report.
+                    break
+                case .failed(let problems):
                     model.dialogs.show(AppDialogs.uninstallProblems(problems), id: AppDialogs.ID.uninstall)
-                    return
                 }
-                await model.quit()
             }
         }
     }

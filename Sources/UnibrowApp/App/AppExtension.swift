@@ -39,9 +39,19 @@ public protocol AppExtension: AnyObject {
 
     /// Uninstall: removes what the extension keeps outside the app's own folder and settings. Called while the
     /// extension still runs (it may need its services to delete what it keeps elsewhere) and before anything of the
-    /// app is removed; the extension stops itself when it is done. Returns what could not be removed; Uninstall
-    /// stops when it is not empty, and the extension goes on running.
-    func uninstall() async -> [String]
+    /// app is removed; the extension stops itself when it is done. Unless it answers ``ExtensionRemoval/removed``,
+    /// Uninstall stops there and the extension goes on running.
+    func uninstall() async -> ExtensionRemoval
+}
+
+/// How an extension's part of Uninstall ended.
+public enum ExtensionRemoval: Equatable, Sendable {
+    /// Everything it keeps is gone.
+    case removed
+    /// The person changed their mind in a question the extension asked: nothing was removed, nothing is wrong.
+    case cancelled
+    /// What could not be removed, in sentences the app shows.
+    case failed([String])
 }
 
 /// The menu's first section, as plain data (two builds compare equal when nothing changed).

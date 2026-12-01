@@ -10,7 +10,7 @@ import UnibrowCore
     /// Records what it is asked, in order.
     final class Recorder: AppExtension {
         var calls: [String] = []
-        var problems: [String] = []
+        var answer: ExtensionRemoval = .removed
         var isRunning = true
         /// What `uninstall()` saw: an extension that was already stopped cannot remove what it keeps elsewhere.
         var wasRunningAtUninstall: Bool?
@@ -26,24 +26,26 @@ import UnibrowCore
             calls.append("stop")
             isRunning = false
         }
-        func uninstall() async -> [String] {
+        func uninstall() async -> ExtensionRemoval {
             calls.append("uninstall")
             wasRunningAtUninstall = isRunning
-            return problems
+            return answer
         }
     }
 
     @Test func theExtensionUninstallsWhileItStillRunsAndIsStoppedAfterwards() async {
         let recorder = Recorder()
-        #expect(await AppModel.removing(recorder).isEmpty)
+        #expect(await AppModel.removing(recorder) == .removed)
         #expect(recorder.calls == ["uninstall", "stop"])
         #expect(recorder.wasRunningAtUninstall == true)
     }
 
-    @Test func anExtensionThatRefusesKeepsRunning() async {
+    @Test(arguments: [ExtensionRemoval.cancelled, .failed(["Not now."])])
+    func anExtensionThatDoesNotRemoveItselfKeepsRunning(answer: ExtensionRemoval) async {
         let recorder = Recorder()
-        recorder.problems = ["Not now."]
-        #expect(await AppModel.removing(recorder) == ["Not now."])
+        recorder.answer = answer
+        // A change of mind comes back as that, not as something that went wrong.
+        #expect(await AppModel.removing(recorder) == answer)
         #expect(recorder.calls == ["uninstall"])
         #expect(recorder.isRunning)
     }
