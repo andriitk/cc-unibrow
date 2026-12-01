@@ -60,7 +60,10 @@ enum AppUpdater {
 
     /// Downloads, checks and installs `version` over `target` (the running
     /// app's bundle). Returns `nil` when the new version is in place.
-    static func install(version: String, over target: URL) async -> Failure? {
+    /// `progress` hears which step starts (downloading, then checking); it may be called on any thread.
+    static func install(
+        version: String, over target: URL, progress: @Sendable (UpdateFlow.Phase) -> Void = { _ in }
+    ) async -> Failure? {
         guard let team = ownTeam(), let requirement = UpdateCheck.developerIDRequirement(team: team),
               let downloads = UpdateCheck.downloads(version: version)
         else { return .notUpdatable }
@@ -78,9 +81,11 @@ enum AppUpdater {
             return .replace(error.localizedDescription)
         }
 
+        progress(.downloading)
         guard let archive = await fetch(downloads.app, limit: maxDownloadBytes),
               let checksumFile = await fetch(downloads.checksum, limit: 4096)
         else { return .download }
+        progress(.checking)
         guard let expected = UpdateCheck.checksum(inFile: String(decoding: checksumFile, as: UTF8.self)),
               UpdateCheck.sha256(of: archive) == expected
         else { return .checksum }

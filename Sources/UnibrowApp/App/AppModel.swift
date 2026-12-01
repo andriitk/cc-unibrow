@@ -23,6 +23,12 @@ final class AppModel: NotchHost {
     private(set) var availableUpdate: UpdateCheck.Release?
     /// A new version is being downloaded and put in place.
     private(set) var isUpdating = false
+    /// Where the update's dialogs are (``UpdateFlow``): the offer, the progress, a failure.
+    @ObservationIgnored private var updateFlow = UpdateFlow.State.idle
+    /// The app's dialogs; an extension shows its own through the same instance.
+    @ObservationIgnored let dialogs: UnibrowDialogs
+    /// The running look for Claude Code (``checkClaude()``): one at a time.
+    @ObservationIgnored private var claudeCheck: Task<Void, Never>?
     /// The app's own hooks are in Claude Code's settings (Connect).
     private(set) var hooksConnected = false
     /// Why the last connect or disconnect did not work; shown in the menu.
@@ -35,8 +41,7 @@ final class AppModel: NotchHost {
             home: FileManager.default.homeDirectoryForCurrentUser, environment: ProcessInfo.processInfo.environment)
     }
 
-    /// Hooks reach the app: its own, or those of a copy of the retired plugin
-    /// that is still installed.
+    /// Hooks reach the app: its own, or those of a copy of the retired plugin that is still installed.
     var isConnectedToClaude: Bool { hooksConnected || pluginStatus == .installed }
 
     /// Sessions that finished their turn: an FYI, nothing waits for the user.
@@ -156,8 +161,10 @@ final class AppModel: NotchHost {
         static let sound = "notchSound"
         static let windowFocusHintDismissed = "windowFocusHintDismissed"
         static let showsFinishedSessions = "showsFinishedSessions"
-        /// The one-time offer to connect Claude Code was shown.
-        static let offeredPlugin = "offeredPlugin"
+        /// The one-time offer to connect Claude Code was shown (the stored name is older than the offer's wording).
+        static let offeredConnect = "offeredPlugin"
+        /// The one-time note that Claude Code was not found was shown.
+        static let toldClaudeNotFound = "toldClaudeNotFound"
         /// The other copies of the app the user was last asked about.
         static let otherCopiesAsked = "otherCopiesAsked"
         /// When GitHub last answered an update check (daily or from the menu).
@@ -168,10 +175,11 @@ final class AppModel: NotchHost {
 
     init(
         server: ApprovalServer = ApprovalServer(), defaults: UserDefaults = .standard,
-        extension: (any AppExtension)? = nil
+        extension: (any AppExtension)? = nil, dialogs: UnibrowDialogs = .shared
     ) {
         self.server = server
         self.defaults = defaults
+        self.dialogs = dialogs
         appExtension = `extension`
         inbox = NotchInbox(server: server)
         defaults.register(defaults: [
@@ -203,14 +211,13 @@ final class AppModel: NotchHost {
         if let mirror = appExtension?.mirror { inbox.connect(mirror) }
         hookStatus = HookLinker.link()
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
-        adviseAboutOtherCopies()
         refreshActivity()
+        checkClaude(atLaunch: true)
+        // One dialog after the other; neither holds up the notch, which starts below.
         Task {
-            pluginStatus = await ClaudePlugin.status()
-            // Both would send every request twice: a copy of the retired plugin that
-            // is still installed, already there, wins.
-            if pluginStatus == .installed, hooksConnected { disconnectClaude() }
-            offerConnectionOnce()
+            await adviseAboutOtherCopies()
+            await claudeCheck?.value
+            await offerSetupIfDue()
         }
         do {
             try server.start()
@@ -278,41 +285,66 @@ final class AppModel: NotchHost {
 
     // MARK: - User actions
 
-    /// A Mac that got only the app (Homebrew, a download) has no hooks yet, so
-    /// the notch would stay empty. Asked once, with what it does and how to
-    /// undo it; "Not Now" leaves the menu's Connect item.
-    private func offerConnectionOnce() {
-        guard !isConnectedToClaude, pluginStatus != .unknown, !defaults.bool(forKey: Keys.offeredPlugin) else { return }
-        defaults.set(true, forKey: Keys.offeredPlugin)
-        let alert = NSAlert()
-        alert.messageText = "Show Claude Code's prompts in the notch?"
-        alert.informativeText = """
-            Connect Unibrow to Claude Code once. After that, when Claude asks for your permission, you \
-            answer right from the notch.
+    private static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
 
-            Connecting adds a few lines to Claude Code's settings file. Nothing else changes, and a copy \
-            of the file is saved first. You can disconnect any time from Unibrow's menu.
-            """
-        alert.addButton(withTitle: "Connect")
-        alert.addButton(withTitle: "Not Now")
-        // A menu-bar app is not the active app when it starts: bring the alert
-        // to the front so it is not lost behind other windows.
-        NSApp.activate(ignoringOtherApps: true)
-        alert.window.level = .floating
-        if alert.runModal() == .alertFirstButtonReturn { connectClaude() }
+    /// Looks for Claude Code, off the main thread: at launch, and again when the menu opens while it was not found
+    /// or the check could not tell (``ClaudeSetup/shouldCheckAgain(status:hooksConnected:)``). No timer: a Mac
+    /// that gets Claude Code later is noticed the next time the menu is opened.
+    func checkClaude(atLaunch: Bool = false) {
+        guard claudeCheck == nil else { return }
+        guard atLaunch || ClaudeSetup.shouldCheckAgain(status: pluginStatus, hooksConnected: hooksConnected)
+        else { return }
+        claudeCheck = Task {
+            defer { claudeCheck = nil }
+            // Still missing: the cheap look says so without starting Claude Code.
+            if pluginStatus == .claudeMissing, await !ClaudePlugin.isClaudeFound(home: Self.home) { return }
+            let status = await ClaudePlugin.status(home: Self.home)
+            // A hook event may have settled it while the CLI ran (``notePluginWorks()``).
+            guard atLaunch || ClaudeSetup.shouldCheckAgain(status: pluginStatus, hooksConnected: hooksConnected)
+            else { return }
+            pluginStatus = status
+            // Both would send every request twice: a copy of the retired plugin that is still installed wins.
+            if status == .installed, hooksConnected { disconnectClaude(announcingProblem: false) }
+        }
     }
 
-    /// Two installers, two folders: the retired plugin put the app in
-    /// `~/Applications`, Homebrew puts it in `/Applications`. With both on one Mac the
-    /// user is asked once (per set of copies) to keep one. Nothing is removed
-    /// without the click, and only to the Trash.
-    private func adviseAboutOtherCopies() {
+    /// The menu closed: what a check started at its opening found is offered now, not under the open menu.
+    func offerSetupAfterMenu() {
+        Task {
+            await claudeCheck?.value
+            await offerSetupIfDue()
+        }
+    }
+
+    /// A Mac that got only the app (Homebrew, a download) has no hooks yet, so the notch would stay empty: the offer
+    /// to connect opens by itself, once; "Not Now" leaves the menu's Connect item. A Mac without Claude Code gets a
+    /// note instead, once, and nothing is written (``ClaudeSetup``).
+    private func offerSetupIfDue() async {
+        let shown = ClaudeSetup.Shown(
+            connectOffer: defaults.bool(forKey: Keys.offeredConnect),
+            claudeNotFound: defaults.bool(forKey: Keys.toldClaudeNotFound))
+        switch ClaudeSetup.offer(status: pluginStatus, hooksConnected: hooksConnected, shown: shown) {
+        case .none:
+            return
+        case .connect:
+            defaults.set(true, forKey: Keys.offeredConnect)
+            let file = (Self.claudeSettings.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath
+            let choice = await dialogs.present(AppDialogs.connectOffer(settingsFile: file), id: AppDialogs.ID.setup)
+            if choice == .primary { connectClaude() }
+        case .claudeNotFound:
+            defaults.set(true, forKey: Keys.toldClaudeNotFound)
+            _ = await dialogs.present(AppDialogs.claudeNotFound, id: AppDialogs.ID.setup)
+        }
+    }
+
+    /// Two folders an installer may use: `~/Applications` and `/Applications`. With a copy in both, the user is
+    /// asked once (per set of copies) to keep one. Nothing is removed without the click, and only to the Trash.
+    private func adviseAboutOtherCopies() async {
         let running = OtherCopies.Copy(
             path: Bundle.main.bundleURL.path(percentEncoded: false),
             version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         // Only an installed copy speaks up: a build folder is nobody's duplicate.
-        let places = OtherCopies.standardLocations(
-            home: FileManager.default.homeDirectoryForCurrentUser.path(percentEncoded: false))
+        let places = OtherCopies.standardLocations(home: Self.home.path(percentEncoded: false))
         guard places.contains(running.path) else { return }
         let found: [OtherCopies.Copy] = places.compactMap { path in
             guard let bundle = Bundle(path: path), bundle.bundleIdentifier == AppUpdater.bundleID else { return nil }
@@ -326,55 +358,50 @@ final class AppModel: NotchHost {
             case .offerToTrash(let copies): copies
             case .useNewer(let copy): [copy]
             }
-        guard !others.isEmpty else { return }
+        guard !others.isEmpty, let dialog = AppDialogs.otherCopies(advice, running: running) else { return }
         let signature = OtherCopies.signature(of: [running] + others)
         guard defaults.string(forKey: Keys.otherCopiesAsked) != signature else { return }
         defaults.set(signature, forKey: Keys.otherCopiesAsked)
 
-        func label(_ copy: OtherCopies.Copy) -> String {
-            let path = (copy.path as NSString).abbreviatingWithTildeInPath
-            return copy.version.map { "\(path) (\($0))" } ?? path
-        }
-        let alert = NSAlert()
-        switch advice {
-        case .none:
+        let choice = await dialogs.present(dialog, id: AppDialogs.ID.copies)
+        guard choice == .primary else { return }
+        if case .useNewer = advice {
+            // Quit This Copy. The newer copy is not opened from here: this copy has not checked who signed it.
+            NSApp.terminate(nil)
             return
-        case .useNewer(let newer):
-            alert.messageText = "A newer copy of Unibrow is installed"
-            alert.informativeText = "You opened \(label(running)). A newer one is at \(label(newer)). "
-                + "Quit this one and open that, so only one copy answers Claude Code."
-            alert.addButton(withTitle: "OK")
-            NSApp.activate(ignoringOtherApps: true)
-            alert.runModal()
-        case .offerToTrash(let copies):
-            alert.messageText = "Unibrow is installed twice"
-            alert.informativeText = "You are running \(label(running)). There is another copy at "
-                + copies.map(label).joined(separator: ", ")
-                + ". One is enough: keep this one and move the other to the Trash?"
-            alert.addButton(withTitle: "Move to Trash")
-            alert.addButton(withTitle: "Keep Both")
-            NSApp.activate(ignoringOtherApps: true)
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
-            for copy in copies {
-                do {
-                    try FileManager.default.trashItem(at: URL(filePath: copy.path), resultingItemURL: nil)
-                } catch {
-                    logger.error("Cannot move \(copy.path, privacy: .public) to the Trash: \(error.localizedDescription, privacy: .public)")
-                }
+        }
+        guard case .offerToTrash(let copies) = advice else { return }
+        for copy in copies {
+            do {
+                try FileManager.default.trashItem(at: URL(filePath: copy.path), resultingItemURL: nil)
+            } catch {
+                logger.error("Cannot move \(copy.path, privacy: .public) to the Trash: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
 
-    /// Writes the hooks into Claude Code's settings. Sessions started after
-    /// this show their prompts in the notch.
+    /// Writes the hooks into Claude Code's settings. Sessions started after this show their prompts in the notch.
+    /// Does nothing on a Mac without Claude Code: no file, no folder (``ClaudeSetup/mayConnect(status:)``).
     func connectClaude() {
-        connectionProblem = ClaudeHooks.connect(file: Self.claudeSettings)?.text
+        guard ClaudeSetup.mayConnect(status: pluginStatus) else { return }
+        let problem = ClaudeHooks.connect(file: Self.claudeSettings)
+        connectionProblem = problem?.text
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
+        // Connected from the menu while the offer was still open: the offer has nothing left to ask.
+        if hooksConnected { dialogs.dismiss(id: AppDialogs.ID.setup) }
+        if let problem {
+            dialogs.show(AppDialogs.couldNotConnect(problem.text), id: AppDialogs.ID.connection, replacing: true)
+        }
     }
 
-    func disconnectClaude() {
-        connectionProblem = ClaudeHooks.disconnect(file: Self.claudeSettings)?.text
+    /// `announcingProblem: false` when the app disconnects on its own: a failure then shows in the menu only.
+    func disconnectClaude(announcingProblem: Bool = true) {
+        let problem = ClaudeHooks.disconnect(file: Self.claudeSettings)
+        connectionProblem = problem?.text
         hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
+        if let problem, announcingProblem {
+            dialogs.show(AppDialogs.couldNotDisconnect(problem.text), id: AppDialogs.ID.connection, replacing: true)
+        }
     }
 
     private static var currentVersion: String? {
@@ -423,81 +450,75 @@ final class AppModel: NotchHost {
         return release
     }
 
-    /// The menu's "Check for Updates…": asks GitHub for the latest release
-    /// now. A newer one can be installed right there: see `AppUpdater`.
+    /// The menu's "Check for Updates…": asks GitHub for the latest release now and says what it found in a dialog.
+    /// A newer one can be installed right there.
     func checkForUpdates() {
-        guard !isCheckingForUpdates, let current = Self.currentVersion else { return }
-        Task {
-            guard await fetchLatestRelease() != nil else {
-                show("Could not check for updates", "GitHub did not answer. Check your connection and try again.")
-                return
-            }
-            guard let release = availableUpdate else {
-                show("Unibrow is up to date", "Version \(current) is the latest release.")
-                return
-            }
-            await offer(release, current: current)
-        }
+        guard !isCheckingForUpdates, Self.currentVersion != nil else { return }
+        send(.checkRequested)
     }
 
-    /// The menu's "Update to …", shown once a newer release is known: the
-    /// click is the consent, so it updates without asking again (a copy built
-    /// from source opens the release page instead).
+    /// The menu's "Update to …", shown once a newer release is known: the click is the consent, so the update
+    /// installs without asking again, with its progress in a dialog. Only a copy that cannot replace itself is
+    /// pointed at the releases page.
     func installAvailableUpdate() {
-        guard let release = availableUpdate, !isUpdating else { return }
-        Task { await install(release) }
+        guard let release = availableUpdate, let current = Self.currentVersion else { return }
+        send(.installRequested(UpdateFlow.Update(release: release, current: current), updateAbility))
     }
 
-    private func offer(_ release: UpdateCheck.Release, current: String) async {
-        let canUpdateItself = updatesItself
-        let alert = NSAlert()
-        alert.messageText = "Unibrow \(release.version) is available"
-        alert.informativeText = canUpdateItself
-            ? "You have \(current). Unibrow downloads the new version, checks it and restarts."
-            : "You have \(current). This copy does not update itself, so get the new version from its page."
-        alert.addButton(withTitle: canUpdateItself ? "Update Now" : "Show Release")
-        alert.addButton(withTitle: "Later")
-        NSApp.activate(ignoringOtherApps: true)
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        await install(release)
+    /// A signed release that no extension holds back installs updates itself.
+    private var updateAbility: UpdateFlow.Ability {
+        if appExtension?.installsUpdates == false { return .leftToBuild }
+        return AppUpdater.ownTeam() != nil ? .installs : .builtFromSource
     }
 
-    /// A signed release that no extension holds back.
-    private var updatesItself: Bool {
-        AppUpdater.ownTeam() != nil && appExtension?.installsUpdates != false
-    }
-
-    private func install(_ release: UpdateCheck.Release) async {
-        guard updatesItself else {
-            NSWorkspace.shared.open(release.page)
-            return
-        }
-        isUpdating = true
-        let failure = await AppUpdater.install(version: release.version, over: Bundle.main.bundleURL)
-        isUpdating = false
-        if let failure {
-            let problem = NSAlert()
-            problem.messageText = "Unibrow was not updated"
-            problem.informativeText = failure.text
-            problem.addButton(withTitle: "Show Release")
-            problem.addButton(withTitle: "OK")
-            NSApp.activate(ignoringOtherApps: true)
-            if problem.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(release.page) }
+    /// One step of the update flow: the next state, its dialog, and what it asks the app to do.
+    private func send(_ event: UpdateFlow.Event) {
+        let (state, effect) = UpdateFlow.reduce(updateFlow, event)
+        guard state != updateFlow || effect != nil else { return }
+        updateFlow = state
+        isUpdating = state.isInstalling
+        if let dialog = AppDialogs.update(state) {
+            if dialogs.openIDs.contains(AppDialogs.ID.update) {
+                // The same window goes on: progress does not take the keyboard from another app again.
+                dialogs.update(dialog, id: AppDialogs.ID.update)
+            } else {
+                dialogs.show(dialog, id: AppDialogs.ID.update) { [weak self] in self?.send(.chose($0)) }
+            }
         } else {
-            AppUpdater.relaunch(Bundle.main.bundleURL)
+            dialogs.dismiss(id: AppDialogs.ID.update)
+        }
+        if let effect { perform(effect) }
+    }
+
+    private func perform(_ effect: UpdateFlow.Effect) {
+        switch effect {
+        case .check:
+            Task {
+                guard let current = Self.currentVersion else { return send(.checked(nil, current: "", updateAbility)) }
+                let outcome = await fetchLatestRelease().map { UpdateCheck.outcome(current: current, latest: $0) }
+                send(.checked(outcome, current: current, updateAbility))
+            }
+        case .install(let update):
+            Task {
+                let failure = await AppUpdater.install(version: update.release.version, over: Bundle.main.bundleURL) {
+                    [weak self] phase in
+                    Task { @MainActor in self?.send(.reached(phase)) }
+                }
+                send(.installed(failure))
+            }
+        case .openReleasesPage(let update):
+            NSWorkspace.shared.open(update.release.page)
+        case .relaunch:
+            Task {
+                // Long enough to read "restarts now".
+                try? await Task.sleep(for: .milliseconds(900))
+                AppUpdater.relaunch(Bundle.main.bundleURL)
+            }
         }
     }
 
-    private func show(_ title: String, _ text: String) {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = text
-        NSApp.activate(ignoringOtherApps: true)
-        alert.runModal()
-    }
-
-    /// A hook event proves a copy of the retired plugin still works, but only when the CLI check could not tell
-    /// (``ClaudePlugin/afterHookEvent``).
+    /// A hook event while the CLI check could not tell: a copy of the retired plugin that is still installed
+    /// delivers it (``ClaudePlugin/afterHookEvent``).
     private func notePluginWorks() {
         let status = ClaudePlugin.afterHookEvent(pluginStatus, hooksConnected: hooksConnected)
         if status != pluginStatus { pluginStatus = status }

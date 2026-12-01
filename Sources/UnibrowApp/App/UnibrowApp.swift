@@ -12,9 +12,15 @@ public enum UnibrowLaunch {
     public static func main(artwork: NotchArtwork, extension: (any AppExtension)? = nil) -> Never {
         AppDelegate.artwork = artwork
         AppDelegate.appExtension = `extension`
-        if let result = ClaudeHooks.command(CommandLine.arguments, file: AppModel.claudeSettings) {
-            FileHandle.standardError.write(Data((result.message + "\n").utf8))
-            exit(result.code)
+        if ClaudeCommand.isVerb(CommandLine.arguments) {
+            Task {
+                let result = await ClaudeCommand.run(CommandLine.arguments, file: AppModel.claudeSettings) {
+                    await ClaudePlugin.isClaudeFound(home: FileManager.default.homeDirectoryForCurrentUser)
+                }
+                FileHandle.standardError.write(Data(((result?.message ?? "") + "\n").utf8))
+                exit(result?.code ?? 1)
+            }
+            dispatchMain()
         }
         if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "screen" {
             // What the notch is drawn around on this Mac, for checking a model it was never tried on.
@@ -51,7 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var artwork: NotchArtwork = .claudeCodeGlyph
     static var appExtension: (any AppExtension)?
 
-    let model = AppModel(extension: AppDelegate.appExtension)
+    // Every argument is spelled out: Swift 6.1 (Xcode 16.4) crashes on a main-actor default argument in a stored
+    // property's initial value.
+    let model = AppModel(
+        server: ApprovalServer(), defaults: .standard, extension: AppDelegate.appExtension, dialogs: .shared)
     private var notch: NotchPanelController?
     private var statusMenu: StatusMenu?
     private var isTerminating = false

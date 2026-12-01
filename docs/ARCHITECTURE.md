@@ -59,26 +59,37 @@ with the original's permissions and renamed into place; a symlinked file stays
 a symlink. No function that names the file has a default argument: only the
 app passes the real path.
 
-**The retired plugin.** Unibrow used to come as a Claude Code plugin
-(`cc-unibrow`) that registered the same hooks. It is no longer in this
-repository, but a copy someone installed keeps delivering hooks from Claude
-Code's cache. The app looks for it (`ClaudePlugin`, through
-`claude plugin list --json`): while it is installed the app adds nothing, and
-removes its own entries if both are present, so a request never arrives
-twice; Uninstall says how to remove it.
+**Without Claude Code.** At launch, and again when the menu opens while the
+answer was "not found" or unknown, the app looks for the `claude` command
+(`ClaudePlugin.status`, off the main thread, no timer). `ClaudeSetup` (pure,
+tested) decides what follows: with Claude Code, the Connect offer, once; without
+it, nothing is written (no settings file, no folder), Connect is not offered,
+and a note and two disabled menu lines say that Claude Code was not found.
+Hooks that are already connected are left alone whatever the check says.
+The menu's lines follow the check at every launch, so they stay for as long
+as Claude Code is missing; only the note is shown once. `Unibrow connect`
+follows the same rule (`ClaudeSetup.mayConnect`, through `ClaudeCommand`): it
+writes nothing, prints one line and exits with 4 (1 is a failed write, 3 is
+`status` answering "not connected"). `disconnect` and `status` never look for
+Claude Code, so Homebrew's uninstall is unaffected.
 
 ## Self-update
 
 Once a day (`UpdateCheck.isAutomaticCheckDue`, the last answer's time in
 the app's settings) and on **Check for Updates…** the app asks GitHub's API
 for the latest release. A newer one shows as an orange dot on the menu bar
-glyph and as **Update to <version>** in the menu. **Update to …**, **Update
-Now** (`AppUpdater`, or `Unibrow update`) downloads `Unibrow.zip` and its
+glyph and as **Update to <version>** in the menu. **Update to …** and the
+check's **Install Update** (`AppUpdater`, or `Unibrow update`) download `Unibrow.zip` and its
 `.sha256` from addresses built from the version, and replaces the running
 bundle only if the checksum matches, the bundle ID and version are the
 announced ones, the code meets a Developer ID requirement for the team that
 signed the running app, and `spctl` accepts it. Then it starts the new app
 and quits. A copy without a Developer ID signature refuses to update itself.
+What the user sees is a state machine, `UpdateFlow` (pure, tested): the offer,
+the progress (Download, Check, Restart) and a failure with **Try Again** are
+one dialog that changes in place. Only a copy that cannot replace itself (not
+a signed release, or `installsUpdates == false`) is pointed at the releases
+page, with the reason.
 The Homebrew cask declares `auto_updates true` for this reason.
 
 ## Releases
@@ -422,9 +433,10 @@ hook runs; see [SECURITY.md](../SECURITY.md#other-hooks-plugins-and-mods).
 
 ## Claude Code 2.1.299: hooks that fail closed
 
-Claude Code 2.1.299 changed "actions a plugin hook can block to be refused,
-not let through, when the hook cannot be handed them or cannot hand back its
-answer; a tool that already ran has its result withheld". This note is an
+Claude Code 2.1.299 changed what happens when a hook fails. Its changelog:
+"actions a plugin hook can block to be refused, not let through, when the
+hook cannot be handed them or cannot hand back its answer; a tool that
+already ran has its result withheld". This note is an
 analysis made on 2.1.296; two changes followed from it (a hook without the
 app reads its input to the end, and elicitations end before their hook
 timeout).
@@ -437,7 +449,8 @@ anything by failing, so a fail-closed rule cannot turn a Unibrow failure into
 an unwanted approval. The worst case is the opposite: something gets refused.
 
 **What the change most likely covers.** The surrounding 2.1.299 entries are
-about the plugin hooks worker (JavaScript mods, `next()`, `.catch`). Unibrow
+about the worker that runs hooks written in JavaScript (mods, `next()`,
+`.catch`). Unibrow
 uses plain command hooks, whose contract in the hooks
 reference is unchanged. If the rule also reaches command hooks, these are the
 paths that could change from "ask in the terminal" to "refused":
@@ -572,7 +585,7 @@ can change only what the protocol lists:
 | `menuSection`, `perform(_:)` | The menu's first section (`MenuSection.comingSoon` without an extension), as plain `MenuEntry` values. |
 | `decorate(glyph:)` | The menu bar glyph, drawn over the app's own. |
 | `buildNote` | A line under the version in the menu. |
-| `installsUpdates` | Whether Update Now may replace this copy (the check and its dot stay). |
+| `installsUpdates` | Whether the app may replace this copy with a newer release (the check and its dot stay; the dialog then points at the releases page). |
 | `mirror` | A `NotchMirror` (below). |
 | `start()`, `stop()`, `uninstall()` | Lifecycle: quitting waits for `stop()`; Uninstall stops when `uninstall()` reports a problem. |
 
@@ -587,6 +600,75 @@ withdraw it, dismiss a notice by its generation, or report that a session's
 dialog was answered in its terminal (the hook is then dropped, never
 answered). `UnibrowAppTests` covers the inbox and the mirror through a real
 socket.
+
+### Dialogs
+
+Every window the app opens to say or ask something is a `UnibrowDialog`, shown
+by `UnibrowDialogs.shared`. Both are public, so an extension's dialogs are the
+same component as the app's. They live in `UnibrowApp`, not `UnibrowNotchUI`:
+a dialog needs a window and the app's activation, and `UnibrowNotchUI` has no
+app code.
+
+```swift
+let dialog = UnibrowDialog(
+    mark: .asking,                      // .asking, .pleased, .working, .problem
+    title: "Remove the old logs?",
+    message: "They go to the Trash.",
+    detail: "~/Library/Logs/Example",   // optional: a file, a path, a command
+    code: nil,                          // optional: a short code, e.g. "493 027"
+    footnote: nil,                      // optional: one line of small text
+    primary: .init("Remove", emphasis: .destructive),   // or .init("Connect")
+    secondary: "Cancel")
+
+// From async code:
+if await UnibrowDialogs.shared.present(dialog, id: "example.logs") == .primary { … }
+// From a menu action:
+UnibrowDialogs.shared.show(dialog, id: "example.logs") { choice in … }
+// Work in progress: no buttons, changed as the work goes on.
+UnibrowDialogs.shared.show(working, id: "example.sync")   // progress: .init(steps:current:), primary: nil
+UnibrowDialogs.shared.update(nextStep, id: "example.sync")
+UnibrowDialogs.shared.dismiss(id: "example.sync")
+```
+
+- `UnibrowDialog` is plain data (`Equatable`, `Sendable`): a mark, a title, a
+  message, an optional detail line, an optional code and footnote, optional
+  progress steps, a first button (suggested or destructive) and an optional
+  second one. A dialog may have only the second button.
+- The mark sets the face in the island at the top: eyes open (`.asking`,
+  `.problem`), a wink (`.pleased`), eyes closed (`.working`). These are the
+  menu bar glyph's three faces and there are no others; `.problem` adds a red
+  dot before the title.
+- `code` is a short code to read or compare. It is drawn large and centred in
+  digits of one width, as passed: the caller groups it (`"493 027"`). It can
+  be selected, and VoiceOver reads it character by character with a pause
+  between groups (`spokenCode`). A code too long for the line is scaled down.
+- `footnote` is one line of small text: centred under the code, or under the
+  message and detail when there is no code.
+- One dialog per `id`. Asking for an open one again brings it to the front and
+  answers `.dismissed`; `replacing: true` puts new content in the same window.
+  A dialog shown from an answer under the same id reuses the window. Prefix
+  ids with your own name; the app's start with `unibrow.`.
+- `Choice` is `.primary`, `.secondary` or `.dismissed` (closed by code,
+  replaced, or already open).
+- Return takes the first button unless it is destructive (then the second);
+  Esc takes the second button, or the only one. A dialog without buttons
+  ignores both.
+- The window is a borderless floating panel that takes the keyboard and comes
+  to the front of other apps. It is always dark. Closing releases the panel
+  (`UnibrowAppTests` checks it).
+- The app's own dialogs and their wording are in `AppDialogs`.
+  `DialogRenderTests` draws all of them; with `UNIBROW_DIALOG_SHOTS=<folder>`
+  it saves them as PNG files to look at.
+
+### The face
+
+`UnibrowFace` holds the face's shapes once: the brow, the eyes, the closed
+lids, on a 22 × 16 grid. `MenuBarIcon` (the glyph drawn when the app runs
+outside a bundle) and `DialogFace` both draw from it; `Fit.inNotch` places it
+as it sits in the bundled glyph (`Resources/MenuBar/*.pdf`). `MenuBarFaceTests`
+checks that the drawn glyph is pixel for pixel what it was before the shapes
+were shared, that the three PDF files are unchanged, and that the shared
+shapes cover the face in those files.
 
 ## Concurrency
 

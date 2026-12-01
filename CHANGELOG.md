@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Every dialog is Unibrow's own: dark, compact, with the app's face at the
+  top, one clear main button, Return and Esc. This replaces the system alerts
+  for the Connect offer, updates, Uninstall and a second copy of the app.
+- **Update to x.y.z** installs the update by itself and shows its progress
+  (Download, Check, Restart). If it fails, the dialog says why and offers
+  **Try Again**. **Check for Updates…** offers **Install Update** when a newer
+  version exists. Only a copy that cannot replace itself (built from source)
+  is pointed at the releases page.
+- Uninstall: Return no longer confirms; it cancels, like Esc. Click
+  **Uninstall** to remove the app.
+- A second copy of the app no longer holds up the notch at launch while its
+  question is open. When the other copy is newer, the dialog offers **Quit
+  This Copy**.
+
+### Fixed
+
+- On a Mac without Claude Code, Unibrow creates nothing: no settings file and
+  no folder. It says once that Claude Code was not found, the menu says so
+  for as long as it is missing, and Connect is offered as soon as Claude Code
+  is there. `Unibrow connect` does the same from a script: it changes nothing
+  and exits with code 4.
+- A failed Connect or Disconnect is shown in a dialog, not only as a line in
+  the menu.
+
 ## [0.4.8] - 2026-11-30
 
 ### Fixed
