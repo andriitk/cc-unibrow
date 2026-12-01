@@ -37,9 +37,21 @@ public protocol AppExtension: AnyObject {
     /// this. May be called more than once.
     func stop() async
 
-    /// Uninstall: removes what the extension keeps outside the app's own folder and settings. Returns what could not be
-    /// removed; Uninstall stops when it is not empty.
-    func uninstall() async -> [String]
+    /// Uninstall: removes what the extension keeps outside the app's own folder and settings. Called while the
+    /// extension still runs (it may need its services to delete what it keeps elsewhere) and before anything of the
+    /// app is removed; the extension stops itself when it is done. Unless it answers ``ExtensionRemoval/removed``,
+    /// Uninstall stops there and the extension goes on running.
+    func uninstall() async -> ExtensionRemoval
+}
+
+/// How an extension's part of Uninstall ended.
+public enum ExtensionRemoval: Equatable, Sendable {
+    /// Everything it keeps is gone.
+    case removed
+    /// The person changed their mind in a question the extension asked: nothing was removed, nothing is wrong.
+    case cancelled
+    /// What could not be removed, in sentences the app shows.
+    case failed([String])
 }
 
 /// The menu's first section, as plain data (two builds compare equal when nothing changed).
@@ -54,12 +66,14 @@ public struct MenuSection: Equatable, Sendable {
 
     /// The section of a build with no extension.
     public static let comingSoon = MenuSection(
-        title: "Remote", entries: [.button(id: "connect", title: "Connect iPhone (Coming Soon)", isEnabled: false)])
+        title: "Remote", entries: [.note(title: "Connect iPhone", badge: "Coming Soon")])
 }
 
 /// One entry of ``MenuSection``. `id` comes back in ``AppExtension/perform(_:)``.
 public indirect enum MenuEntry: Equatable, Sendable {
     case text(String)
+    /// A line that is not a command, with a small label after it that is meant to be noticed.
+    case note(title: String, badge: String)
     case button(id: String, title: String, help: String? = nil, isEnabled: Bool = true)
     case toggle(id: String, title: String, isOn: Bool, help: String? = nil)
     case submenu(title: String, entries: [MenuEntry])

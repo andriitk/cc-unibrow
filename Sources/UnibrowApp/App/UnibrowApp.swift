@@ -91,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Already stopped (Uninstall stops everything before it quits): nothing to wait for. Answering
         // `.terminateLater` then would wait for a reply from a task that a nested run loop may never run.
-        if hasStopped || model.appExtension == nil {
+        if hasStopped || model.hasStoppedEverything || model.appExtension == nil {
             if !hasStopped { model.stop() }
             return .terminateNow
         }
