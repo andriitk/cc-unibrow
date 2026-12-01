@@ -95,9 +95,10 @@ The Homebrew cask declares `auto_updates true` for this reason.
 ## Releases
 
 Releases come from `main`. Merging a pull request that changes `VERSION` runs
-the release workflow: it checks that `VERSION` has a `CHANGELOG.md` section,
-tests, builds the universal app, tags the merge commit `v<VERSION>`, attaches
-the app to the release and updates the Homebrew cask
+the tagging workflow: it checks that `VERSION` has a `CHANGELOG.md` section,
+tests, builds the universal app as a check and tags the merge commit
+`v<VERSION>`. The released app is built from that tag, signed, notarized and
+published by the maintainer's release pipeline, outside this repository
 ([RELEASING.md](RELEASING.md)). CI runs the same version check on every pull
 request.
 

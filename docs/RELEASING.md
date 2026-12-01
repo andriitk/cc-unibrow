@@ -1,44 +1,48 @@
 # Releasing
 
-Merging a pull request that changes `VERSION` releases that version
-(`.github/workflows/release.yml`). Three more things happen when their secrets
-are set in the repository (Settings → Secrets and variables → Actions).
+## What happens in this repository
 
-## Developer ID signature and notarization
+Merging a pull request that changes `VERSION` tags that version
+(`.github/workflows/release.yml`): the workflow checks that `CHANGELOG.md` has
+a section for it, runs the tests, builds the universal app as a check and tags
+the merge commit `v<VERSION>`. Nobody pushes release tags by hand.
 
-Needed for any download that macOS quarantines (Homebrew, a browser), and
-for the app's own updater, which accepts only a notarized Developer ID build.
+Nothing is signed or published here, and this repository holds no signing
+secrets. A tag alone changes nothing for users: Homebrew and the app's own
+updater read published releases.
 
-| Secret | What it is |
-|---|---|
-| `DEVELOPER_ID_CERTIFICATE_P12` | The "Developer ID Application" certificate with its private key, exported from Keychain Access as `.p12`, then `base64 -i cert.p12`. |
-| `DEVELOPER_ID_CERTIFICATE_PASSWORD` | The password chosen at export. |
-| `DEVELOPER_ID_IDENTITY` | The certificate's name, e.g. `Developer ID Application: Jane Doe (ABCDE12345)`. |
-| `NOTARY_KEY_P8` | The text of an App Store Connect API key file (Users and Access → Integrations → App Store Connect API, role Developer). |
-| `NOTARY_KEY_ID` | That key's ID. |
-| `NOTARY_ISSUER_ID` | The issuer ID shown above the keys list. |
+## Where the released app comes from
 
-Without the first three the build is ad-hoc signed and nothing below runs.
-With them but without the notary secrets the release fails: a Developer ID
-build that is not notarized should not ship.
+The app on the [Releases page](https://github.com/andriitk/unibrow/releases)
+is built by the maintainer from the tagged commit, in a private release
+pipeline. That build adds parts that are not open source and not in this
+repository (the licensed drawings among them), signs the app with the
+maintainer's Developer ID and has Apple notarize it. It is uploaded as a draft
+first, tried on a Mac, and only then published; the Homebrew cask in
+`andriitk/homebrew-unibrow` (`Casks/unibrow.rb`, printed by
+`scripts/make-cask.sh`) follows it.
 
-## Homebrew cask
-
-The tap is the repository `andriitk/homebrew-unibrow` (`Casks/unibrow.rb`,
-written by `scripts/make-cask.sh`). After a notarized release the workflow
-commits the new version and checksum there.
-
-| Secret | What it is |
-|---|---|
-| `HOMEBREW_TAP_TOKEN` | A fine-grained token with Contents read/write on `andriitk/homebrew-unibrow` only. |
+So the released app is not byte for byte what this repository builds. To run
+exactly this source, build it yourself (README, "Build from source"): that
+build is ad-hoc signed, draws the Claude Code glyph in the notch, and is told
+about newer releases without replacing itself.
 
 Install: `brew install --cask andriitk/unibrow/unibrow`. The cask sets
-`auto_updates true`: the app updates itself (**Install Update**, offered after the
-daily check or **Check for Updates…**), so Homebrew must not treat a newer app as a mismatch.
+`auto_updates true`: the app updates itself (**Install Update**, offered after
+the daily check or **Check for Updates…**), so Homebrew must not treat a newer
+app as a mismatch.
 
 ## Checking a release by hand
 
 ```sh
 spctl --assess --type execute --verbose /Applications/Unibrow.app   # "accepted, source=Notarized Developer ID"
 xcrun stapler validate /Applications/Unibrow.app
+shasum -a 256 Unibrow.dmg                                           # compare with Unibrow.dmg.sha256 of the release
 ```
+
+## Forks
+
+A fork's merge of a `VERSION` change tags the commit in the fork and publishes
+nothing. To ship your own build, run `UNIVERSAL=1 scripts/build-app.sh` with
+`CODESIGN_IDENTITY` set to your Developer ID, notarize the result
+(`xcrun notarytool`), and package it with `scripts/make-dmg.sh`.
