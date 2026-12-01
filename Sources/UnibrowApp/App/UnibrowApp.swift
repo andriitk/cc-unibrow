@@ -57,7 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var artwork: NotchArtwork = .claudeCodeGlyph
     static var appExtension: (any AppExtension)?
 
-    let model = AppModel(extension: AppDelegate.appExtension)
+    // Every argument is spelled out: Swift 6.1 (Xcode 16.4) crashes on a main-actor default argument in a stored
+    // property's initial value.
+    let model = AppModel(
+        server: ApprovalServer(), defaults: .standard, extension: AppDelegate.appExtension, dialogs: .shared)
     private var notch: NotchPanelController?
     private var statusMenu: StatusMenu?
     private var isTerminating = false
