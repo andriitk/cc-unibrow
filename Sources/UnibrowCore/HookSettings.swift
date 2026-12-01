@@ -35,7 +35,11 @@ public enum HookSettings {
 
     /// Part of every command of ours and of nothing else: the relay's stable
     /// path under the user's Library.
-    public static let marker = "Application Support/cc-unibrow/bin/unibrow-hook"
+    public static let marker = "Application Support/Unibrow/bin/unibrow-hook"
+
+    /// The same path under the folder's name before 0.4.9: commands written then are still ours. They keep working
+    /// through the link ``SupportFolderMove`` leaves until the app rewrites them with the new path.
+    public static let legacyMarker = "Application Support/cc-unibrow/bin/unibrow-hook"
 
     /// The command for one event. It never breaks a session: without the app
     /// (removed, never started) it reads its input to the end and exits 0,
@@ -56,6 +60,17 @@ public enum HookSettings {
         guard let root = try? object(settings), let all = root["hooks"] as? [String: Any] else { return false }
         return hooks.allSatisfy { hook in
             (all[hook.event] as? [Any] ?? []).contains { isOurs($0) }
+        }
+    }
+
+    /// Whether a hook of ours still runs the relay through the folder's old name (``legacyMarker``).
+    public static func usesOldPath(in settings: Data?) -> Bool {
+        guard let root = try? object(settings), let all = root["hooks"] as? [String: Any] else { return false }
+        return all.values.contains { groups in
+            (groups as? [Any] ?? []).contains { group in
+                guard isOurs(group), let entries = (group as? [String: Any])?["hooks"] as? [Any] else { return false }
+                return entries.contains { (($0 as? [String: Any])?["command"] as? String)?.contains(legacyMarker) == true }
+            }
         }
     }
 
@@ -96,7 +111,10 @@ public enum HookSettings {
     /// per group, so a group the user wrote is never taken for ours).
     private static func isOurs(_ group: Any) -> Bool {
         guard let entries = (group as? [String: Any])?["hooks"] as? [Any], !entries.isEmpty else { return false }
-        return entries.allSatisfy { (($0 as? [String: Any])?["command"] as? String)?.contains(marker) == true }
+        return entries.allSatisfy { entry in
+            guard let command = (entry as? [String: Any])?["command"] as? String else { return false }
+            return command.contains(marker) || command.contains(legacyMarker)
+        }
     }
 
     private static func object(_ settings: Data?) throws(Failure) -> [String: Any] {

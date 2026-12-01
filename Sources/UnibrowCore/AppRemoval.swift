@@ -9,15 +9,21 @@ public struct AppRemoval {
     public var settingsFile: URL
     /// The app's folder (`Paths.supportDirectory()`).
     public var supportDirectory: URL
+    /// The link under the folder's name before 0.4.9 (`Paths.legacySupportDirectory()`); `nil` to leave it.
+    public var legacyLink: URL?
     /// The running app's bundle; `nil` when it is not a bundle (`swift run`).
     public var appBundle: URL?
     /// Moves one item to the Trash.
     public var trash: (URL) throws -> Void
 
     /// Memberwise.
-    public init(settingsFile: URL, supportDirectory: URL, appBundle: URL?, trash: @escaping (URL) throws -> Void) {
+    public init(
+        settingsFile: URL, supportDirectory: URL, legacyLink: URL? = nil, appBundle: URL?,
+        trash: @escaping (URL) throws -> Void
+    ) {
         self.settingsFile = settingsFile
         self.supportDirectory = supportDirectory
+        self.legacyLink = legacyLink
         self.appBundle = appBundle
         self.trash = trash
     }
@@ -35,6 +41,14 @@ public struct AppRemoval {
                 try trash(supportDirectory)
             } catch {
                 problems.append("Could not move Unibrow's folder to the Trash: \(error.localizedDescription)")
+            }
+        }
+        // The link the folder move left under the old name (``SupportFolderMove``); only ever a link.
+        if let legacyLink, (try? manager.destinationOfSymbolicLink(atPath: legacyLink.path(percentEncoded: false))) != nil {
+            do {
+                try trash(legacyLink)
+            } catch {
+                problems.append("Could not move Unibrow's old folder link to the Trash: \(error.localizedDescription)")
             }
         }
         guard problems.isEmpty, let appBundle, appBundle.pathExtension == "app",

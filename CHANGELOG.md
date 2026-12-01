@@ -18,6 +18,13 @@ All notable changes to this project are documented here. The format follows
   is pointed at the releases page.
 - Uninstall: Return no longer confirms; it cancels, like Esc. Click
   **Uninstall** to remove the app.
+- The app's folder is `~/Library/Application Support/Unibrow` (was
+  `cc-unibrow`). The first launch moves the old folder, rewrites Unibrow's
+  own hooks in Claude Code's settings with the new path (a copy of the file
+  is kept, as with Connect) and leaves a link under the old name for the
+  sessions that are already running. The next launch removes the link.
+- `install.sh`: the variables are `UNIBROW_REF` and `UNIBROW_SRC`, and the
+  source is kept in `~/.local/share/unibrow/src`.
 - A second copy of the app no longer holds up the notch at launch while its
   question is open. When the other copy is newer, the dialog offers **Quit
   This Copy**.

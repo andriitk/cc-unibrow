@@ -10,16 +10,21 @@
 #   --help
 #
 # Environment:
-#   CC_UNIBROW_REF   git branch or tag to build (default: main)
-#   CC_UNIBROW_SRC   where the source is kept (default: ~/.local/share/cc-unibrow/src)
+#   UNIBROW_REF      git branch or tag to build (default: main)
+#   UNIBROW_SRC      where the source is kept (default: ~/.local/share/unibrow/src)
 #   APP_DIR          where Unibrow.app goes (default: ~/Applications)
 set -eu
 
 REPO="andriitk/unibrow"
 # The retired Claude Code plugin; only ever removed here.
 PLUGIN="cc-unibrow@cc-unibrow"
-REF="${CC_UNIBROW_REF:-main}"
-SRC="${CC_UNIBROW_SRC:-$HOME/.local/share/cc-unibrow/src}"
+REF="${UNIBROW_REF:-main}"
+SRC="${UNIBROW_SRC:-$HOME/.local/share/unibrow/src}"
+# The source folder under the name it had before 0.4.9: moved once, so the checkout is reused.
+OLD_SHARE="$HOME/.local/share/cc-unibrow"
+if [ -z "${UNIBROW_SRC:-}" ] && [ -d "$OLD_SHARE" ] && [ ! -e "$HOME/.local/share/unibrow" ]; then
+    mv "$OLD_SHARE" "$HOME/.local/share/unibrow"
+fi
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 step() { printf '\033[1;33m›\033[0m %s\n' "$*"; }
@@ -63,10 +68,11 @@ if [ "$action" = uninstall ]; then
         make -C "$SRC" --no-print-directory uninstall
     else
         osascript -e 'quit app "Unibrow"' >/dev/null 2>&1 || true
-        rm -rf "${APP_DIR:-$HOME/Applications}/Unibrow.app" "$HOME/Library/Application Support/cc-unibrow"
+        rm -rf "${APP_DIR:-$HOME/Applications}/Unibrow.app" "$HOME/Library/Application Support/Unibrow" \
+            "$HOME/Library/Application Support/cc-unibrow"
     fi
     case "$SRC" in
-        "$HOME"/.local/share/cc-unibrow/src) rm -rf "$SRC" ;;
+        "$HOME"/.local/share/unibrow/src) rm -rf "$SRC" ;;
     esac
     ok "Unibrow removed"
     exit 0

@@ -17,7 +17,7 @@ import Testing
         let manager = FileManager.default
         home = manager.temporaryDirectory.appending(path: "unibrow-removal-\(UUID().uuidString)")
         settings = ClaudeHooks.settingsFile(home: home, environment: [:])
-        support = home.appending(path: "Library/Application Support/cc-unibrow")
+        support = home.appending(path: "Library/Application Support/Unibrow")
         app = home.appending(path: "Applications/Unibrow.app")
         trashFolder = home.appending(path: ".Trash")
         for folder in [settings.deletingLastPathComponent(), support, app, trashFolder] {
@@ -46,7 +46,7 @@ import Testing
         #expect(String(decoding: try Data(contentsOf: settings), as: UTF8.self).contains("opus"))
         #expect(!exists(support))
         #expect(!exists(app))
-        #expect(exists(trashFolder.appending(path: "cc-unibrow/activity.json")))
+        #expect(exists(trashFolder.appending(path: "Unibrow/activity.json")))
         #expect(exists(trashFolder.appending(path: "Unibrow.app")))
     }
 
@@ -74,5 +74,17 @@ import Testing
         removal.appBundle = binary
         #expect(removal.run().isEmpty)
         #expect(exists(binary))
+    }
+
+    @Test func theLinkAtTheOldFolderNameGoesToo() throws {
+        let legacy = home.appending(path: "Library/Application Support/cc-unibrow")
+        try FileManager.default.createSymbolicLink(atPath: legacy.path(percentEncoded: false), withDestinationPath: "Unibrow")
+        let removal = AppRemoval(settingsFile: settings, supportDirectory: support, legacyLink: legacy, appBundle: app) {
+            [trashFolder] item in
+            try FileManager.default.moveItem(at: item, to: trashFolder.appending(path: item.lastPathComponent))
+        }
+        #expect(removal.run().isEmpty)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: legacy.path(percentEncoded: false))) == nil)
+        #expect(!exists(support) && !exists(app))
     }
 }

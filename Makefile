@@ -39,7 +39,8 @@ quit:
 
 uninstall:
 	@$(MAKE) --no-print-directory quit
-	rm -rf "$(APP_DIR)/Unibrow.app" "$(HOME)/Library/Application Support/cc-unibrow"
+	rm -rf "$(APP_DIR)/Unibrow.app" "$(HOME)/Library/Application Support/Unibrow" \
+		"$(HOME)/Library/Application Support/cc-unibrow"
 	@echo "Removed."
 
 ## Runs a debug build straight from SwiftPM (no bundle).

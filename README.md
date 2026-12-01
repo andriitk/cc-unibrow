@@ -87,7 +87,7 @@ make install                       # build and start Unibrow.app
 ```
 
 Then choose **Connect** in the menu. Or in one step, which clones to
-`~/.local/share/cc-unibrow/src` and runs the same build:
+`~/.local/share/unibrow/src` and runs the same build:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | sh

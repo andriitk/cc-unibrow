@@ -114,6 +114,7 @@ final class AppModel: NotchHost {
         let bundle = Bundle.main.bundleURL
         let removal = AppRemoval(
             settingsFile: Self.claudeSettings, supportDirectory: Paths.supportDirectory(),
+            legacyLink: Paths.legacySupportDirectory(),
             appBundle: bundle.pathExtension == "app" ? bundle : nil
         ) { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
         let problems = removal.run()
