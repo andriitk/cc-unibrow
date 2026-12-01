@@ -153,4 +153,21 @@ import Testing
         #expect(process.terminationStatus == 0)
         #expect(output.fileHandleForReading.readDataToEndOfFile().isEmpty)
     }
+
+    @Test func hooksWrittenForTheOldFolderNameAreStillOursAndConnectReplacesThem() throws {
+        let fresh = try HookSettings.installing(into: theirs)
+        let old = Data(String(decoding: fresh, as: UTF8.self)
+            .replacingOccurrences(of: HookSettings.marker, with: HookSettings.legacyMarker).utf8)
+        #expect(!String(decoding: old, as: UTF8.self).contains(HookSettings.marker))
+        #expect(HookSettings.isInstalled(in: old))
+
+        let rewritten = String(decoding: try HookSettings.installing(into: old), as: UTF8.self)
+        #expect(!rewritten.contains(HookSettings.legacyMarker))
+        #expect(rewritten.components(separatedBy: HookSettings.marker).count - 1 == HookSettings.hooks.count)
+        // The user's own hooks stay.
+        #expect(rewritten.contains("say done") && rewritten.contains("~/bin/guard"))
+
+        let removed = String(decoding: try HookSettings.removing(from: old), as: UTF8.self)
+        #expect(!removed.contains("unibrow-hook") && removed.contains("say done"))
+    }
 }

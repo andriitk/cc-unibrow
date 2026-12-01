@@ -2,7 +2,7 @@ import Foundation
 import os
 import UnibrowCore
 
-/// Keeps `~/Library/Application Support/cc-unibrow/bin/unibrow-hook` pointing
+/// Keeps `~/Library/Application Support/Unibrow/bin/unibrow-hook` pointing
 /// at the relay binary that ships next to the app executable.
 ///
 /// The hooks in Claude Code's settings only know that stable path, so the app can live

@@ -7,7 +7,7 @@ notch.
 ```
  Claude Code session ──PermissionRequest──▶ unibrow-hook ──┐
  Claude Code session ──Elicitation────────▶ unibrow-hook ──┤  Unix socket
- Claude Code session ──PostToolUse/Stop…──▶ unibrow-hook ──┤  ~/Library/Application Support/cc-unibrow/unibrow.sock
+ Claude Code session ──PostToolUse/Stop…──▶ unibrow-hook ──┤  ~/Library/Application Support/Unibrow/unibrow.sock
                                                             ▼
                                               Unibrow.app (notch + menu bar)
 ```
@@ -43,7 +43,7 @@ The app brings its own hooks. **Connect** (the first-launch offer, the menu,
 or `Unibrow connect`) adds the events above as entries of the user settings,
 `~/.claude/settings.json` or the folder `CLAUDE_CONFIG_DIR` names. Each entry
 runs the relay through its stable link,
-`~/Library/Application Support/cc-unibrow/bin/unibrow-hook`, which the app
+`~/Library/Application Support/Unibrow/bin/unibrow-hook`, which the app
 points at the relay inside its bundle on every launch (`HookLinker`), so the
 app can live anywhere. When the link is gone the entry reads its input to the
 end and exits 0, so entries left behind by a removed app never break a
