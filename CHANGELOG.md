@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The menu's "Connect iPhone" line carries an amber **Coming Soon** label
+  instead of the words in brackets.
+
+### Fixed
+
+- Quitting from a dialog, after an update or after Uninstall first stops
+  everything and then quits. A build with an extension could hang there with
+  its menu bar icon left behind.
+- Uninstall lets an extension remove what it keeps before it is stopped, and
+  an extension that refuses keeps running.
+
 ## [0.4.10] - 2026-12-01
 
 ### Changed

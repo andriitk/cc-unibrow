@@ -341,6 +341,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         switch entry {
         case .text(let title):
             return makeItem(.text(title))
+        case .note(let title, let badge):
+            let item = NSMenuItem(title: "\(title) (\(badge))", action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            let view = NSHostingView(rootView: MenuNoteRow(title: title, badge: badge))
+            view.frame = NSRect(origin: .zero, size: view.fittingSize)
+            view.autoresizingMask = [.width]
+            item.view = view
+            return item
         case .button(let id, let title, let help, let isEnabled):
             return makeItem(.button(.section(id), title: title, help: help, isEnabled: isEnabled))
         case .toggle(let id, let title, let isOn, let help):
@@ -397,7 +405,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                     model.dialogs.show(AppDialogs.uninstallProblems(problems), id: AppDialogs.ID.uninstall)
                     return
                 }
-                NSApp.terminate(nil)
+                await model.quit()
             }
         }
     }

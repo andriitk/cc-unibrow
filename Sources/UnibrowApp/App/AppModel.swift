@@ -106,8 +106,7 @@ final class AppModel: NotchHost {
     /// login item and the app (to the Trash). Returns what could not be removed; the caller quits when it is empty.
     func uninstall() async -> [String] {
         if let appExtension {
-            await appExtension.stop()
-            let problems = await appExtension.uninstall()
+            let problems = await Self.removing(appExtension)
             guard problems.isEmpty else { return problems }
         }
         stop(savingActivity: false)
@@ -123,6 +122,17 @@ final class AppModel: NotchHost {
         if let domain = Bundle.main.bundleIdentifier { defaults.removePersistentDomain(forName: domain) }
         // Quitting calls `stop()` once more: nothing may be written after this.
         isUninstalled = true
+        hasStoppedEverything = true
+        return []
+    }
+
+    /// The extension's part of Uninstall. Its uninstall comes first and with its services still running: it may
+    /// have to delete what it keeps on a server, and a stopped extension cannot (stopping it first made that
+    /// deletion time out every time). It is stopped afterwards; when it refuses, it keeps running.
+    static func removing(_ appExtension: any AppExtension) async -> [String] {
+        let problems = await appExtension.uninstall()
+        guard problems.isEmpty else { return problems }
+        await appExtension.stop()
         return []
     }
 
@@ -270,6 +280,23 @@ final class AppModel: NotchHost {
         await appExtension?.stop()
     }
 
+    /// Everything, the extension included, is stopped: quitting has nothing left to wait for.
+    @ObservationIgnored private(set) var hasStoppedEverything = false
+
+    /// Quits from asynchronous code (after a dialog's answer, an update, Uninstall). Everything is stopped first,
+    /// so that the app can answer "quit now": asked to wait for an extension, AppKit runs a nested event loop, and
+    /// a task started from inside another task never gets to run under it. The app then hung with its menu bar
+    /// icon left behind (seen after Uninstall, 2026-12-01).
+    /// `beforeQuitting` runs after everything stopped and right before the quit (the update starts the new copy).
+    func quit(beforeQuitting: @MainActor () -> Void = {}) async {
+        if !hasStoppedEverything {
+            await stopAll()
+            hasStoppedEverything = true
+        }
+        beforeQuitting()
+        NSApp.terminate(nil)
+    }
+
     /// `savingActivity: false` for Uninstall: a save after the app's folder went to the Trash would create it again.
     func stop(savingActivity: Bool = true) {
         activityTask?.cancel()
@@ -368,7 +395,7 @@ final class AppModel: NotchHost {
         guard choice == .primary else { return }
         if case .useNewer = advice {
             // Quit This Copy. The newer copy is not opened from here: this copy has not checked who signed it.
-            NSApp.terminate(nil)
+            await quit()
             return
         }
         guard case .offerToTrash(let copies) = advice else { return }
@@ -513,7 +540,7 @@ final class AppModel: NotchHost {
             Task {
                 // Long enough to read "restarts now".
                 try? await Task.sleep(for: .milliseconds(900))
-                AppUpdater.relaunch(Bundle.main.bundleURL)
+                await quit { AppUpdater.openAfterQuit(Bundle.main.bundleURL) }
             }
         }
     }

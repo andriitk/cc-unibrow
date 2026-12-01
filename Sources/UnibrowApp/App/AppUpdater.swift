@@ -115,14 +115,14 @@ enum AppUpdater {
         return nil
     }
 
-    /// Starts the app at `target` once this process is gone, then quits.
+    /// Starts the app at `target` a second from now: call it right before quitting, with everything already
+    /// stopped, so that the quit is immediate and the app that opens is the new one.
     @MainActor
-    static func relaunch(_ target: URL) {
+    static func openAfterQuit(_ target: URL) {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
         process.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", target.path(percentEncoded: false)]
         try? process.run()
-        NSApp.terminate(nil)
     }
 
     /// `Unibrow update`: the same update from a script, without the app's
