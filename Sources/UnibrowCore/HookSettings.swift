@@ -37,8 +37,8 @@ public enum HookSettings {
     /// path under the user's Library.
     public static let marker = "Application Support/Unibrow/bin/unibrow-hook"
 
-    /// The same path under the folder's name before 0.4.9: commands written then are still ours (they keep working
-    /// through the link ``SupportFolderMove`` leaves), and Connect replaces them with the new path.
+    /// The same path under the folder's name before 0.4.9: commands written then are still ours. They keep working
+    /// through the link ``SupportFolderMove`` leaves until the app rewrites them with the new path.
     public static let legacyMarker = "Application Support/cc-unibrow/bin/unibrow-hook"
 
     /// The command for one event. It never breaks a session: without the app
@@ -60,6 +60,17 @@ public enum HookSettings {
         guard let root = try? object(settings), let all = root["hooks"] as? [String: Any] else { return false }
         return hooks.allSatisfy { hook in
             (all[hook.event] as? [Any] ?? []).contains { isOurs($0) }
+        }
+    }
+
+    /// Whether a hook of ours still runs the relay through the folder's old name (``legacyMarker``).
+    public static func usesOldPath(in settings: Data?) -> Bool {
+        guard let root = try? object(settings), let all = root["hooks"] as? [String: Any] else { return false }
+        return all.values.contains { groups in
+            (groups as? [Any] ?? []).contains { group in
+                guard isOurs(group), let entries = (group as? [String: Any])?["hooks"] as? [Any] else { return false }
+                return entries.contains { (($0 as? [String: Any])?["command"] as? String)?.contains(legacyMarker) == true }
+            }
         }
     }
 
