@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- An extension's menu section can show a state line: a symbol before the
+  title and a green dot after it while the state is on.
+
 ## [0.4.11] - 2026-12-01
 
 ### Changed

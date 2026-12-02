@@ -74,6 +74,9 @@ public indirect enum MenuEntry: Equatable, Sendable {
     case text(String)
     /// A line that is not a command, with a small label after it that is meant to be noticed.
     case note(title: String, badge: String)
+    /// A line that is not a command and says a state: the SF Symbol `symbol` before the title, and a green dot after
+    /// it while `isOn` (the dot stands for the word, e.g. "connected").
+    case status(title: String, symbol: String, isOn: Bool)
     case button(id: String, title: String, help: String? = nil, isEnabled: Bool = true)
     case toggle(id: String, title: String, isOn: Bool, help: String? = nil)
     case submenu(title: String, entries: [MenuEntry])

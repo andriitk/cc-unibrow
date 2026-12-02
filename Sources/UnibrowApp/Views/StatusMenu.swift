@@ -349,6 +349,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             view.autoresizingMask = [.width]
             item.view = view
             return item
+        case .status(let title, let symbol, let isOn):
+            return Self.statusItem(title: title, symbol: symbol, isOn: isOn)
         case .button(let id, let title, let help, let isEnabled):
             return makeItem(.button(.section(id), title: title, help: help, isEnabled: isEnabled))
         case .toggle(let id, let title, let isOn, let help):
@@ -427,6 +429,37 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 ]))
         return title
     }
+
+    /// The item of ``MenuEntry/status(title:symbol:isOn:)``: a line that is not a command, with its symbol always
+    /// shown and, while on, a green dot after the title.
+    static func statusItem(title: String, symbol: String, isOn: Bool) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        // macOS 27 hides a menu item's image unless asked (`.automatic` typically hides): the symbol is the line's
+        // point, so it always shows. The property is in the macOS 27 SDK, which comes with Swift 6.4; an older
+        // toolchain (CI) builds without it.
+        #if compiler(>=6.4)
+            if #available(macOS 27, *) { item.preferredImageVisibility = .visible }
+        #endif
+        guard isOn else { return item }
+        let font = NSFont.menuFont(ofSize: 0)
+        let dotted = NSMutableAttributedString(
+            string: "\(title) ", attributes: [.font: font, .foregroundColor: NSColor.disabledControlTextColor])
+        dotted.append(
+            NSAttributedString(
+                string: "●",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: font.pointSize * 0.7),
+                    .foregroundColor: statusDotColor,
+                    .baselineOffset: font.pointSize * 0.12,
+                ]))
+        item.attributedTitle = dotted
+        return item
+    }
+
+    /// The green of a status line's dot.
+    static let statusDotColor = NSColor.systemGreen
 
     /// Homebrew keeps a cask's record in its Caskroom (Apple silicon and Intel prefixes).
     private static var isInstalledByHomebrew: Bool {
