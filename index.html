@@ -250,6 +250,12 @@ h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); lin
 button.mi:not([aria-disabled="true"]):hover, button.mi:not([aria-disabled="true"]):focus-visible { background: var(--accent); color: #fff; outline: none; }
 button.mi:hover .kbd, button.mi:focus-visible .kbd { color: rgba(255,255,255,.8); }
 .mi-sep { height: 1px; margin: 5px 9px; background: rgba(255,255,255,.12); }
+/* The label after a line that is not a command (MenuNoteRow): the app's amber capsule, which keeps its colour on the dimmed line. */
+.mi-badge {
+  display: inline-flex; align-items: center; height: 17px; margin-left: 2px; padding: 0 7px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; line-height: 1; letter-spacing: .4px; text-transform: uppercase; color: var(--brand);
+  background: rgba(248,154,34,.16); box-shadow: inset 0 0 0 .5px rgba(248,154,34,.45);
+}
 /* The sound row under Play Sound (SoundPickerRow): a note and one capsule per sound. */
 .mi-s { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 4px 10px 4px 24px; }
 .mi-s .note { width: 11px; height: 11px; margin-right: 2px; color: rgba(255,255,255,.5); fill: currentColor; flex: none; }
@@ -2034,7 +2040,7 @@ This request would exceed your rate limit.</div></div>
     const n = queue.filter(sl => sl._it.kind !== 'alert' && !sl.dataset.gone).length;
     const status = menu.paused ? 'Paused' : n === 0 ? 'No pending approvals' : n === 1 ? '1 pending approval' : `${n} pending approvals`;
     return [
-      ['header', 'Remote'], ['button', 'phone', 'Connect iPhone (Coming Soon)', { off: true }], ['sep'],
+      ['header', 'Remote'], ['note', 'Connect iPhone', 'Coming Soon'], ['sep'],
       ['header', 'Notch'], ['text', status],
       ['toggle', 'paused', 'Pause (ask in Terminal)'], ['toggle', 'playSound', 'Play Sound'],
       ...(menu.playSound ? [['sounds']] : []),
@@ -2055,6 +2061,7 @@ This request would exceed your rate limit.</div></div>
       switch (type) {
         case 'header': return `<div class="mi-h" role="presentation">${esc(a)}</div>`;
         case 'text': return `<div class="mi" role="menuitem" aria-disabled="true">${esc(a)}</div>`;
+        case 'note': return `<div class="mi" role="menuitem" aria-disabled="true" aria-label="${esc(a)}, ${esc(b)}">${esc(a)}<span class="mi-badge">${esc(b)}</span></div>`;
         case 'sep': return '<div class="mi-sep" role="separator"></div>';
         case 'toggle': return `<button type="button" class="mi" role="menuitemcheckbox" aria-checked="${menu[a]}" data-k="${a}" tabindex="-1">${ck}${esc(b)}</button>`;
         case 'button': return `<button type="button" class="mi" role="menuitem" data-k="${a}" tabindex="-1"${o.off ? ' aria-disabled="true"' : ''}>${esc(b)}${o.key ? `<span class="kbd" aria-hidden="true">${o.key}</span>` : ''}</button>`;
