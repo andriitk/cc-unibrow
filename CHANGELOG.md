@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `Unibrow --help`, `Unibrow --version` and an unknown command print the usage or
+  the version and exit. They used to start a second copy of the app.
 - **Exact Window Focus** turns on as soon as it is allowed in System Settings.
   On macOS 27 the menu item kept no tick and the exact window was not raised
   until Unibrow was started again.
