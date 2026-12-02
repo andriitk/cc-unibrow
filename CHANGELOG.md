@@ -11,10 +11,21 @@ All notable changes to this project are documented here. The format follows
 - An extension's menu section can show a state line: a symbol before the
   title and a green dot after it while the state is on.
 
+### Changed
+
+- A request from a subagent says which subagent asks: the chip reads
+  **subagent: general-purpose**, with **#2** when several of that type started
+  in the session. Request cards no longer carry the **2 agents** count, which
+  read as "agent number 2"; alerts, updates and finished rows keep it.
+
 ### Fixed
 
 - `Unibrow --help`, `Unibrow --version` and an unknown command print the usage or
   the version and exit. They used to start a second copy of the app.
+- A background subagent's permission request stays on the notch until it is
+  answered. Its card was closed, with the terminal still asking, when the main
+  agent finished its reply or when another background subagent finished; a
+  request that arrived just before that never showed at all.
 - **Exact Window Focus** turns on as soon as it is allowed in System Settings.
   On macOS 27 the menu item kept no tick and the exact window was not raised
   until Unibrow was started again.

@@ -67,6 +67,66 @@ struct ApprovalQueueTests {
         #expect(queue.requests.map(\.sessionID) == ["s2"])
     }
 
+    // Recorded from Claude Code 2.1.334 (2026-12-02): the main agent starts
+    // a background subagent and ends its turn (`Stop`, with the subagent in
+    // `background_tasks`) while the subagent's dialog still waits; and each
+    // time a background subagent finishes Claude Code starts a turn by itself
+    // (`UserPromptSubmit`, then `Stop`), with the other subagents still waiting.
+    @Test(
+        "The main agent's turn ending, or a new one starting, leaves a subagent's request waiting",
+        arguments: [HookEvent.stop, .stopFailure, .userPromptSubmit])
+    func turnBoundaryKeepsSubagentRequests(event: HookEvent) throws {
+        let main = Fixtures.request(session: "s1", tool: "Edit")
+        let sub = try #require(PendingRequest(payload: Self.subagentRequest(agent: "a1", command: "touch a.txt")))
+        var queue = ApprovalQueue(requests: [main, sub])
+        let boundary = Fixtures.payload(
+            #"{"session_id":"s1","background_tasks":[{"id":"a1","type":"subagent","status":"running","agent_type":"general-purpose"}]}"#)
+
+        #expect(queue.resolve(after: event, payload: boundary).map(\.id) == [main.id])
+        #expect(queue.requests.map(\.id) == [sub.id])
+    }
+
+    @Test("Two subagents of one session wait on two cards; each one's end takes only its own")
+    func subagentStopClearsOnlyThatAgent() throws {
+        let first = try #require(PendingRequest(payload: Self.subagentRequest(agent: "a1", command: "touch a.txt")))
+        let second = try #require(PendingRequest(payload: Self.subagentRequest(agent: "a2", command: "touch b.txt")))
+        let main = Fixtures.request(session: "s1")
+        var queue = ApprovalQueue(requests: [first, second, main])
+
+        // The first was answered in the terminal; its tool ran and the subagent finished.
+        let ran = Fixtures.payload(
+            #"{"session_id":"s1","agent_id":"a1","tool_name":"Bash","tool_use_id":"t1","tool_input":{"command":"touch a.txt"}}"#)
+        #expect(queue.resolve(after: .postToolUse, payload: ran).map(\.id) == [first.id])
+        #expect(queue.resolve(after: .subagentStop, payload: Self.subagentStop(agent: "a1")).isEmpty)
+        // Claude Code then wakes the main agent to read the result.
+        #expect(queue.resolve(after: .userPromptSubmit, payload: Fixtures.payload(#"{"session_id":"s1"}"#)).map(\.id) == [main.id])
+        #expect(queue.resolve(after: .stop, payload: Fixtures.payload(#"{"session_id":"s1"}"#)).isEmpty)
+        #expect(queue.requests.map(\.id) == [second.id])
+
+        // A subagent that finished cannot wait any more: what it left goes with it.
+        #expect(queue.resolve(after: .subagentStop, payload: Self.subagentStop(agent: "a2", session: "s2")).isEmpty)
+        #expect(queue.resolve(after: .subagentStop, payload: Self.subagentStop(agent: "a2")).map(\.id) == [second.id])
+        #expect(queue.isEmpty)
+    }
+
+    @Test("The session ending clears subagents' requests too")
+    func sessionEndClearsSubagentRequests() throws {
+        let sub = try #require(PendingRequest(payload: Self.subagentRequest(agent: "a1", command: "touch a.txt")))
+        var queue = ApprovalQueue(requests: [sub, Fixtures.request(session: "s2")])
+
+        #expect(queue.resolve(after: .sessionEnd, payload: Fixtures.payload(#"{"session_id":"s1"}"#)).map(\.id) == [sub.id])
+        #expect(queue.requests.map(\.sessionID) == ["s2"])
+    }
+
+    private static func subagentRequest(agent: String, command: String) -> HookPayload {
+        Fixtures.payload(
+            #"{"session_id":"s1","cwd":"/p","permission_mode":"default","hook_event_name":"PermissionRequest","agent_id":"\#(agent)","agent_type":"general-purpose","tool_name":"Bash","tool_input":{"command":"\#(command)"}}"#)
+    }
+
+    private static func subagentStop(agent: String, session: String = "s1") -> HookPayload {
+        Fixtures.payload(#"{"session_id":"\#(session)","agent_id":"\#(agent)","agent_type":"general-purpose"}"#)
+    }
+
     @Test("A PermissionRequest event never resolves anything")
     func permissionRequestDoesNotResolve() {
         var queue = ApprovalQueue(requests: [Fixtures.request()])

@@ -29,13 +29,13 @@ notch.
 |---|---|---|
 | `PermissionRequest` | blocking, 1 h timeout | The cards: tool permissions, `AskUserQuestion`, `ExitPlanMode`. |
 | `Elicitation` | blocking, 120 s timeout | MCP server requests: a form or a URL to open (below). The relay gives up after 110 s. |
-| `StopFailure` | async | The turn ended on an API error: drop the session's cards, show an alert. |
+| `StopFailure` | async | The turn ended on an API error: drop the main agent's cards, show an alert. |
 | `Notification` (matcher `agent_needs_input`) | async | A background agent waits for input: show an alert. |
 | `PostToolUse`, `PostToolUseFailure`, `PermissionDenied` | async | A request was answered elsewhere and its tool finished, failed or was denied by auto mode: drop its card (below). |
 | `PostToolBatch` | async | Every tool call of the agent's last response resolved: drop the cards of those calls, including one refused in the terminal with feedback (below). The relay drops the calls' `tool_response` before sending. |
-| `UserPromptSubmit`, `SessionEnd` | async | The session moved on: drop its cards, alert and “finished” notice. |
-| `Stop` | async | The turn ended: drop leftover cards, show an “update” notice while background work still runs, else a “finished” one (below). |
-| `SubagentStart`, `SubagentStop` | async | Passed through with `agent_id` and `agent_type` (wire version 2). Counts running subagents per session (below). |
+| `UserPromptSubmit`, `SessionEnd` | async | The session moved on: drop its cards, alert and “finished” notice. `UserPromptSubmit` drops only the main agent's cards: a background subagent may still wait, and Claude Code fires this event by itself when another background subagent finishes. |
+| `Stop` | async | The turn ended: drop the main agent's leftover cards (a background subagent's request outlives the turn), show an “update” notice while background work still runs, else a “finished” one (below). |
+| `SubagentStart`, `SubagentStop` | async | Passed through with `agent_id` and `agent_type` (wire version 2). Counts running subagents per session (below). `SubagentStop` drops the cards that subagent left. |
 
 ## Connecting to Claude Code
 
@@ -263,8 +263,19 @@ tasks, per the hooks reference) lists fewer `subagent`/`teammate` tasks than
 are tracked, which drops the oldest extra entries; and six hours without any
 event from the agent (`maxAge`, a net for a missed stop). At most 64 agents
 per session and 100 sessions. The app shows the count as a chip on the
-session's cards, alerts, updates and finished notices; it never peeks, plays a sound
+session's alerts, updates and finished notices; it never peeks, plays a sound
 or counts toward the pending number.
+
+A request card shows who asks instead (`RunningSubagents.label(for:)`):
+`subagent: <agent_type>`, and `subagent: <agent_type> #2` once more than one
+subagent of that type has started in the session. The number is the place in
+start order among that type, given at the first `SubagentStart` of an
+`agent_id` and kept after the subagent stops, so it never changes while the
+session lives (`SessionEnd` forgets it). A subagent that was never seen
+starting gets its type alone. Numbers are kept for the last 256 subagents of
+a session, 64 types and 100 sessions. Hooks give no name for a subagent:
+`SubagentStart` and `PermissionRequest` carry only `agent_id` and
+`agent_type` (Claude Code 2.1.334).
 
 ## MCP elicitations
 

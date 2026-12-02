@@ -202,9 +202,11 @@ message there, and **Clear** dismisses them all.
 Every card shows the **project**, **git branch**, a short **session tag** (so
 two terminals in the same project are easy to tell apart) and the **app** the
 session runs in. Click **Cursor ↗**, **Terminal ↗**, **PyCharm ↗**… to jump
-straight there. While subagents run in that session, a small **2 agents**
-label shows how many (hover for their types); it never opens the notch by
-itself.
+straight there. A request from a subagent says who asks, **subagent:
+general-purpose**, with a number (**#2**) when several of that type started in
+the session. While subagents run in a session, its alerts, updates and
+finished rows carry a small **2 agents** label (hover for their types); it
+never opens the notch by itself.
 
 ### The terminal still works
 

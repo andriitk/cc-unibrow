@@ -5,8 +5,8 @@ import UnibrowCore
 /// What every card needs to know about its request besides the tool itself.
 struct RequestContext {
     let request: PendingRequest
-    /// Subagents running in the request's session, if any.
-    var runningAgents: RunningSubagents.Badge?
+    /// The subagent that asks; `nil` when the main agent does.
+    var agent: RunningSubagents.Label?
     let bringToFront: () -> Void
 
     var hostApp: NSRunningApplication? {
@@ -58,13 +58,11 @@ struct CardHeader: View {
             Chip(text: Chip.shortened(branch), symbol: "arrow.triangle.branch")
                 .help("Git branch \(branch)")
         }
-        if let agent = context.request.agentType {
-            Chip(text: Chip.shortened(agent), symbol: "person.2")
-                .help("Asked by the subagent \(agent)")
-        }
-        if let agents = context.runningAgents {
-            Chip(text: agents.text, symbol: "person.3")
-                .help(agents.help)
+        // Who asks, not how many run: "2 agents" here read as "agent number 2".
+        if let agent = context.agent {
+            Chip(text: Chip.subagent(agent), symbol: "person.2")
+                .help("Asked by the subagent \(agent.name)")
+                .accessibilityLabel("Subagent \(agent.name)")
         }
         // The start of the Claude Code session ID: the same on every card
         // that comes from one terminal, different across terminals.
@@ -126,6 +124,12 @@ struct Chip: View {
         .padding(.vertical, 2)
         .background(.white.opacity(0.08), in: Capsule())
         .fixedSize()
+    }
+
+    /// `subagent: general-purpose #2`. Only the type is shortened: the word
+    /// and the number always show whole.
+    static func subagent(_ label: RunningSubagents.Label) -> String {
+        "subagent: \(shortened(label.type))\(label.numberSuffix)"
     }
 
     /// Keeps chips compact: `feature/payment-retries` → `feature/p…nt-retries`.

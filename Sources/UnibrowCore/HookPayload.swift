@@ -25,7 +25,8 @@ public enum HookEvent: String, Sendable, Codable, CaseIterable {
     /// Claude Code's notifications; the hook's matcher lets only `agent_needs_input` through.
     case notification = "Notification"
     /// A subagent started or finished (wire version 2). Counted per session
-    /// by `RunningSubagents`; they never resolve cards or alerts.
+    /// by `RunningSubagents`. `SubagentStop` drops the requests that subagent
+    /// left; neither resolves anyone else's cards, or alerts.
     case subagentStart = "SubagentStart"
     case subagentStop = "SubagentStop"
 

@@ -143,7 +143,8 @@ public struct PendingRequest: Sendable, Identifiable, Hashable {
 ///   elsewhere does not end it;
 /// - a later hook event shows it was answered elsewhere (`resolve(after:)`):
 ///   its tool call ran, failed or was refused, the agent's batch of tool
-///   calls resolved, or the turn ended;
+///   calls resolved, the main agent's turn ended (its own requests only),
+///   the subagent that asked finished, or the session ended;
 /// - it outlives `maxAge` (`removeExpired(now:)`).
 ///
 /// The type is a plain value with no I/O so the rules can be unit tested.
@@ -192,10 +193,14 @@ public struct ApprovalQueue: Sendable, Equatable {
         case .permissionRequest, .elicitation, .notification:
             return []
 
-        case .subagentStart, .subagentStop:
-            // A subagent ending is not the turn ending: the main agent, or
-            // another subagent, may still wait for an answer.
+        case .subagentStart:
             return []
+
+        case .subagentStop:
+            // That subagent finished, so nothing of its own still waits. The
+            // main agent, or another subagent, may: theirs stay.
+            guard let agentID = payload.agentID else { return [] }
+            return removeAll { $0.sessionID == sessionID && $0.agentID == agentID }
 
         case .postToolUse, .postToolUseFailure, .permissionDenied:
             // The tool ran, failed or was denied by auto mode, so its prompt
@@ -216,9 +221,17 @@ public struct ApprovalQueue: Sendable, Equatable {
                 return resolve(call, sessionID: sessionID, agentID: payload.agentID)
             }
 
-        case .userPromptSubmit, .stop, .stopFailure, .sessionEnd:
-            // The turn is over (or a new one started): nothing from this
-            // session can still be waiting.
+        case .userPromptSubmit, .stop, .stopFailure:
+            // The main agent's turn is over (or a new one started): nothing
+            // the main agent asked can still be waiting. A subagent's request
+            // can. A background subagent outlives the turn that started it,
+            // and Claude Code starts a turn by itself (`UserPromptSubmit`,
+            // then `Stop`) each time another background subagent finishes.
+            // A subagent's request ends with its own tool events, its
+            // `SubagentStop`, its hook going away or the session ending.
+            return removeAll { $0.sessionID == sessionID && $0.agentID == nil }
+
+        case .sessionEnd:
             return removeAll { $0.sessionID == sessionID }
         }
     }

@@ -73,7 +73,7 @@ struct RequestListView: View {
         let actions = CardActions(host: model, request: request)
         let context = RequestContext(
             request: request,
-            runningAgents: model.subagents.badge(sessionID: request.sessionID),
+            agent: model.subagents.label(for: request),
             bringToFront: actions.bringToFront
         )
         switch CardKind(request) {
