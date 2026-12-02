@@ -20,13 +20,17 @@ enum WindowFocus {
         flag || probe() == .success
     }
 
-    /// One real Accessibility call that touches no app's content: which app has the focus. Without access it fails
-    /// (`cannotComplete`), with access it succeeds.
+    /// One real Accessibility call that reads no content: the role of the Dock's own element. Without access it
+    /// fails (`apiDisabled`), with access it succeeds. Never a question about the app in front or about Unibrow
+    /// itself: a process may always ask about itself, so "which app has the focus" answered yes whenever Unibrow's
+    /// menu was open (the tick flickered, 2026-12-02).
     private static func probe() -> AXError {
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.25)
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
+        else { return .failure }
+        let element = AXUIElementCreateApplication(dock.processIdentifier)
+        AXUIElementSetMessagingTimeout(element, 0.25)
         var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(system, kAXFocusedApplicationAttribute as CFString, &value)
+        return AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &value)
     }
 
     /// Opens System Settings → Privacy & Security → Accessibility, where the
