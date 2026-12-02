@@ -1244,9 +1244,11 @@ This request would exceed your rate limit.</div></div>
     </nav>
   </div>
 </footer>
+<!-- The released version: a file of this site that a release rewrites. Nothing is asked from another server. -->
+<script src="assets/version.js"></script>
 <script>
-  // The released version the demo's menu and About line show: one place to change at a release.
-  const APP_VERSION = '0.4.9';
+  // The version the demo's menu and About line show. If the file is missing or does not hold a version, this one is shown.
+  const APP_VERSION = /^\d+\.\d+\.\d+$/.test(window.UNIBROW_VERSION) ? window.UNIBROW_VERSION : '0.4.11';
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
