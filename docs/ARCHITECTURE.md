@@ -29,13 +29,13 @@ notch.
 |---|---|---|
 | `PermissionRequest` | blocking, 1 h timeout | The cards: tool permissions, `AskUserQuestion`, `ExitPlanMode`. |
 | `Elicitation` | blocking, 120 s timeout | MCP server requests: a form or a URL to open (below). The relay gives up after 110 s. |
-| `StopFailure` | async | The turn ended on an API error: drop the session's cards, show an alert. |
+| `StopFailure` | async | The turn ended on an API error: drop the main agent's cards, show an alert. |
 | `Notification` (matcher `agent_needs_input`) | async | A background agent waits for input: show an alert. |
 | `PostToolUse`, `PostToolUseFailure`, `PermissionDenied` | async | A request was answered elsewhere and its tool finished, failed or was denied by auto mode: drop its card (below). |
 | `PostToolBatch` | async | Every tool call of the agent's last response resolved: drop the cards of those calls, including one refused in the terminal with feedback (below). The relay drops the calls' `tool_response` before sending. |
-| `UserPromptSubmit`, `SessionEnd` | async | The session moved on: drop its cards, alert and “finished” notice. |
-| `Stop` | async | The turn ended: drop leftover cards, show an “update” notice while background work still runs, else a “finished” one (below). |
-| `SubagentStart`, `SubagentStop` | async | Passed through with `agent_id` and `agent_type` (wire version 2). Counts running subagents per session (below). |
+| `UserPromptSubmit`, `SessionEnd` | async | The session moved on: drop its cards, alert and “finished” notice. `UserPromptSubmit` drops only the main agent's cards: a background subagent may still wait, and Claude Code fires this event by itself when another background subagent finishes. |
+| `Stop` | async | The turn ended: drop the main agent's leftover cards (a background subagent's request outlives the turn), show an “update” notice while background work still runs, else a “finished” one (below). |
+| `SubagentStart`, `SubagentStop` | async | Passed through with `agent_id` and `agent_type` (wire version 2). Counts running subagents per session (below). `SubagentStop` drops the cards that subagent left. |
 
 ## Connecting to Claude Code
 

@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format follows
 
 - `Unibrow --help`, `Unibrow --version` and an unknown command print the usage or
   the version and exit. They used to start a second copy of the app.
+- A background subagent's permission request stays on the notch until it is
+  answered. Its card was closed, with the terminal still asking, when the main
+  agent finished its reply or when another background subagent finished; a
+  request that arrived just before that never showed at all.
 - **Exact Window Focus** turns on as soon as it is allowed in System Settings.
   On macOS 27 the menu item kept no tick and the exact window was not raised
   until Unibrow was started again.
