@@ -11,6 +11,12 @@ All notable changes to this project are documented here. The format follows
 - An extension's menu section can show a state line: a symbol before the
   title and a green dot after it while the state is on.
 
+### Fixed
+
+- **Exact Window Focus** turns on as soon as it is allowed in System Settings.
+  On macOS 27 the menu item kept no tick and the exact window was not raised
+  until Unibrow was started again.
+
 ## [0.4.11] - 2026-12-01
 
 ### Changed

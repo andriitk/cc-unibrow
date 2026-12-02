@@ -10,7 +10,28 @@ import UnibrowCore
 /// the app. With it, Unibrow reads window titles and raises one window;
 /// it never reads window contents or sends input.
 enum WindowFocus {
-    static var isEnabled: Bool { AXIsProcessTrusted() }
+    /// Whether macOS lets this process use the Accessibility API right now.
+    static var isEnabled: Bool { isTrusted(flag: AXIsProcessTrusted(), probe: probe) }
+
+    /// `AXIsProcessTrusted()` alone is not the answer: on macOS 27 a running process sees access being taken away at
+    /// once, but keeps reading `false` after it is granted, until it is started again, while its Accessibility calls
+    /// already succeed (measured 2026-12-02 on 27.0.1). So when the flag says no, one real call decides.
+    static func isTrusted(flag: Bool, probe: () -> AXError) -> Bool {
+        flag || probe() == .success
+    }
+
+    /// One real Accessibility call that reads no content: the role of the Dock's own element. Without access it
+    /// fails (`apiDisabled`), with access it succeeds. Never a question about the app in front or about Unibrow
+    /// itself: a process may always ask about itself, so "which app has the focus" answered yes whenever Unibrow's
+    /// menu was open (the tick flickered, 2026-12-02).
+    private static func probe() -> AXError {
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first
+        else { return .failure }
+        let element = AXUIElementCreateApplication(dock.processIdentifier)
+        AXUIElementSetMessagingTimeout(element, 0.25)
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &value)
+    }
 
     /// Opens System Settings → Privacy & Security → Accessibility, where the
     /// permission can be turned off (an app cannot revoke its own access).
@@ -36,8 +57,7 @@ enum WindowFocus {
     /// window on another Space), so the caller can fall back.
     @MainActor
     static func raiseWindow(of app: NSRunningApplication, projectPath: String) -> Bool {
-        guard isEnabled else { return false }
-
+        // No check of the permission first: without it the call below fails and the caller falls back.
         let element = AXUIElementCreateApplication(app.processIdentifier)
         // Never let a hung app freeze the notch.
         AXUIElementSetMessagingTimeout(element, 0.5)
