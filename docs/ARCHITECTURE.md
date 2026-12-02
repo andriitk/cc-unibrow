@@ -263,8 +263,19 @@ tasks, per the hooks reference) lists fewer `subagent`/`teammate` tasks than
 are tracked, which drops the oldest extra entries; and six hours without any
 event from the agent (`maxAge`, a net for a missed stop). At most 64 agents
 per session and 100 sessions. The app shows the count as a chip on the
-session's cards, alerts, updates and finished notices; it never peeks, plays a sound
+session's alerts, updates and finished notices; it never peeks, plays a sound
 or counts toward the pending number.
+
+A request card shows who asks instead (`RunningSubagents.label(for:)`):
+`subagent: <agent_type>`, and `subagent: <agent_type> #2` once more than one
+subagent of that type has started in the session. The number is the place in
+start order among that type, given at the first `SubagentStart` of an
+`agent_id` and kept after the subagent stops, so it never changes while the
+session lives (`SessionEnd` forgets it). A subagent that was never seen
+starting gets its type alone. Numbers are kept for the last 256 subagents of
+a session, 64 types and 100 sessions. Hooks give no name for a subagent:
+`SubagentStart` and `PermissionRequest` carry only `agent_id` and
+`agent_type` (Claude Code 2.1.334).
 
 ## MCP elicitations
 

@@ -11,6 +11,13 @@ All notable changes to this project are documented here. The format follows
 - An extension's menu section can show a state line: a symbol before the
   title and a green dot after it while the state is on.
 
+### Changed
+
+- A request from a subagent says which subagent asks: the chip reads
+  **subagent: general-purpose**, with **#2** when several of that type started
+  in the session. Request cards no longer carry the **2 agents** count, which
+  read as "agent number 2"; alerts, updates and finished rows keep it.
+
 ### Fixed
 
 - `Unibrow --help`, `Unibrow --version` and an unknown command print the usage or

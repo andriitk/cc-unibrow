@@ -1,4 +1,6 @@
+import AppKit
 import Foundation
+import SwiftUI
 import Testing
 import UnibrowCore
 @testable import UnibrowNotchUI
@@ -25,6 +27,44 @@ struct CardTextTests {
         #expect(Chip.shortened("feature/payment-retries") == "feature/p…nt-retries")
         #expect(Chip.shortened("feature/payment-retries").count == 20)
         #expect(Chip.shortened("abcdefghij", limit: 5) == "ab…ij")
+    }
+
+    @Test("A subagent's chip says subagent, its type and its number; only a long type is shortened")
+    func subagentChip() {
+        #expect(Chip.subagent(.init(type: "general-purpose")) == "subagent: general-purpose")
+        #expect(Chip.subagent(.init(type: "reviewer", number: 2)) == "subagent: reviewer #2")
+        #expect(
+            Chip.subagent(.init(type: "my-plugin:security-reviewer", number: 12)) == "subagent: my-plugin…y-reviewer #12")
+    }
+
+    /// With `UNIBROW_DIALOG_SHOTS` set to a folder, request card headers are drawn there to be looked at.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["UNIBROW_DIALOG_SHOTS"] != nil))
+    func drawSubagentChips() throws {
+        let folder = URL(filePath: ProcessInfo.processInfo.environment["UNIBROW_DIALOG_SHOTS"] ?? "")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var request = Requests.bash
+        request.branch = "fix/subagent-requests"
+        let labels: [RunningSubagents.Label?] = [
+            nil, .init(type: "general-purpose"), .init(type: "general-purpose", number: 2),
+            .init(type: "my-plugin:security-reviewer", number: 12),
+        ]
+        let view = VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(labels.enumerated()), id: \.offset) { _, label in
+                CardHeader(
+                    context: RequestContext(request: request, agent: label, bringToFront: {}),
+                    symbol: "terminal", title: "shop"
+                )
+                .modifier(CardBackground())
+            }
+        }
+        .frame(width: 420)
+        .padding(16)
+        .background(Color.black)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 2
+        let tiff = try #require(renderer.nsImage?.tiffRepresentation)
+        let png = try #require(NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]))
+        try png.write(to: folder.appending(path: "45-subagent-chips.png"))
     }
 
     @Test("Show full … names what the tool would change")
