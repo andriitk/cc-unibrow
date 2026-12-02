@@ -54,6 +54,21 @@ import UnibrowCore
         #expect(MenuSection.comingSoon.entries == [.note(title: "Connect iPhone", badge: "Coming Soon")])
     }
 
+    @Test func aStatusLineShowsItsSymbolAndAGreenDotOnlyWhileOn() throws {
+        let on = StatusMenu.statusItem(title: "Device", symbol: "circle", isOn: true)
+        #expect(on.image != nil)
+        #expect(!on.isEnabled)
+        let title = try #require(on.attributedTitle)
+        #expect(title.string == "Device ●")
+        let dot = title.attribute(.foregroundColor, at: title.length - 1, effectiveRange: nil) as? NSColor
+        #expect(dot == StatusMenu.statusDotColor)
+
+        let off = StatusMenu.statusItem(title: "Device · Paused", symbol: "circle", isOn: false)
+        #expect(off.image != nil)
+        #expect(off.attributedTitle == nil)
+        #expect(off.title == "Device · Paused")
+    }
+
     /// With `UNIBROW_DIALOG_SHOTS` set to a folder, the menu line is drawn there to be looked at.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["UNIBROW_DIALOG_SHOTS"] != nil))
     func savesTheMenuNoteWhenAskedTo() throws {
