@@ -4,8 +4,9 @@ import SwiftUI
 import UnibrowCore
 public import UnibrowNotchUI
 
-/// Starts the app. `Unibrow connect | disconnect | status | update | screen` do that one thing and exit, without
-/// starting the app (scripts, Homebrew's uninstall). Anything else starts it.
+/// Starts the app. `Unibrow connect | disconnect | status | update | screen | version | help` do that one thing and
+/// exit, without starting the app (scripts, Homebrew's uninstall). Another word prints the usage and exits with 64;
+/// no argument, or one the system added (it starts with a dash), starts the app.
 public enum UnibrowLaunch {
     /// `artwork`: the drawings the notch shows. `extension`: what another build adds (``AppExtension``); this
     /// repository's build has none. Never returns.
@@ -13,6 +14,18 @@ public enum UnibrowLaunch {
     public static func main(artwork: NotchArtwork, extension: (any AppExtension)? = nil) -> Never {
         AppDelegate.artwork = artwork
         AppDelegate.appExtension = `extension`
+        switch LaunchArguments.request(CommandLine.arguments) {
+        case .proceed:
+            break
+        case .usage(let code):
+            // Help that was asked for goes to the output, a mistake to the error stream.
+            let text = Data((LaunchArguments.usage + "\n").utf8)
+            (code == 0 ? FileHandle.standardOutput : FileHandle.standardError).write(text)
+            exit(code)
+        case .version:
+            print(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
+            exit(0)
+        }
         if ClaudeCommand.isVerb(CommandLine.arguments) {
             Task {
                 let result = await ClaudeCommand.run(CommandLine.arguments, file: AppModel.claudeSettings) {

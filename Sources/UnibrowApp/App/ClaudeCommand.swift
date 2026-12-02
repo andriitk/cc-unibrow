@@ -32,3 +32,52 @@ enum ClaudeCommand {
         return ClaudeHooks.command(arguments, file: file)
     }
 }
+
+/// What the command line asks for before anything starts: the app, the usage text, or the version.
+///
+/// A word that is not a known verb used to start a second copy of the app (`Unibrow --help` did). macOS and Xcode
+/// pass arguments of their own to an app (`-NSDocumentRevisionsDebugMode YES`, `-AppleLanguages (en)`, `-psn_…`), so
+/// only what a person types is judged: `help`, `version` and their flags, and a first word without a dash.
+enum LaunchArguments {
+    enum Request: Equatable {
+        /// Start the app, or run one of the verbs the launcher knows.
+        case proceed
+        /// Print ``usage`` and exit with `code`.
+        case usage(code: Int32)
+        /// Print the version and exit.
+        case version
+    }
+
+    /// Verbs that do one thing and exit (the launcher runs them).
+    static let verbs: Set<String> = ClaudeCommand.verbs.union(["update", "screen"])
+
+    /// `EX_USAGE`: the command was used wrongly.
+    static let usageError: Int32 = 64
+
+    static let usage = """
+        Usage: Unibrow [command]
+
+          (no command)  start Unibrow
+          connect       connect Unibrow to Claude Code
+          disconnect    disconnect Unibrow from Claude Code
+          status        say whether Unibrow is connected to Claude Code
+          update        install the latest release
+          screen        describe this Mac's screens and notch
+          version       print the version
+          help          print this text
+        """
+
+    /// `arguments` as the process got them, the program's path first.
+    static func request(_ arguments: [String]) -> Request {
+        guard let first = arguments.dropFirst().first else { return .proceed }
+        switch first {
+        case "help", "--help", "-h": return .usage(code: 0)
+        case "version", "--version": return .version
+        default: break
+        }
+        // An argument the system or a debugger added: not ours to judge.
+        if first.hasPrefix("-") { return .proceed }
+        guard verbs.contains(first), arguments.count == 2 else { return .usage(code: usageError) }
+        return .proceed
+    }
+}
