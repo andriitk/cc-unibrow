@@ -437,8 +437,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         item.isEnabled = false
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         // macOS 27 hides a menu item's image unless asked (`.automatic` typically hides): the symbol is the line's
-        // point, so it always shows.
-        if #available(macOS 27, *) { item.preferredImageVisibility = .visible }
+        // point, so it always shows. The property is in the macOS 27 SDK, which comes with Swift 6.4; an older
+        // toolchain (CI) builds without it.
+        #if compiler(>=6.4)
+            if #available(macOS 27, *) { item.preferredImageVisibility = .visible }
+        #endif
         guard isOn else { return item }
         let font = NSFont.menuFont(ofSize: 0)
         let dotted = NSMutableAttributedString(
