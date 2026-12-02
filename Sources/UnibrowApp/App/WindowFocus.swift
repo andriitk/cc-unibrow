@@ -10,7 +10,24 @@ import UnibrowCore
 /// the app. With it, Unibrow reads window titles and raises one window;
 /// it never reads window contents or sends input.
 enum WindowFocus {
-    static var isEnabled: Bool { AXIsProcessTrusted() }
+    /// Whether macOS lets this process use the Accessibility API right now.
+    static var isEnabled: Bool { isTrusted(flag: AXIsProcessTrusted(), probe: probe) }
+
+    /// `AXIsProcessTrusted()` alone is not the answer: on macOS 27 a running process sees access being taken away at
+    /// once, but keeps reading `false` after it is granted, until it is started again, while its Accessibility calls
+    /// already succeed (measured 2026-12-02 on 27.0.1). So when the flag says no, one real call decides.
+    static func isTrusted(flag: Bool, probe: () -> AXError) -> Bool {
+        flag || probe() == .success
+    }
+
+    /// One real Accessibility call that touches no app's content: which app has the focus. Without access it fails
+    /// (`cannotComplete`), with access it succeeds.
+    private static func probe() -> AXError {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.25)
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(system, kAXFocusedApplicationAttribute as CFString, &value)
+    }
 
     /// Opens System Settings → Privacy & Security → Accessibility, where the
     /// permission can be turned off (an app cannot revoke its own access).
@@ -36,8 +53,7 @@ enum WindowFocus {
     /// window on another Space), so the caller can fall back.
     @MainActor
     static func raiseWindow(of app: NSRunningApplication, projectPath: String) -> Bool {
-        guard isEnabled else { return false }
-
+        // No check of the permission first: without it the call below fails and the caller falls back.
         let element = AXUIElementCreateApplication(app.processIdentifier)
         // Never let a hung app freeze the notch.
         AXUIElementSetMessagingTimeout(element, 0.5)
