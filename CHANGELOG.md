@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.12] - 2026-12-03
+
 ### Added
 
 - An extension's menu section can show a state line: a symbol before the
