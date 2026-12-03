@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-03_
 
 Unibrow (the macOS app and the hooks it adds to Claude Code) is built to keep
 everything on your Mac.
@@ -80,6 +80,19 @@ answer, in its settings. To turn the daily check off:
 `defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`.
 GitHub may log these requests and downloads under
 [GitHub’s privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+## This website
+
+The project’s website, [getunibrow.app](https://getunibrow.app), is separate
+from the app: nothing the app does reaches it. The site is served by GitHub
+Pages and counts visits with Cloudflare Web Analytics. A script from
+Cloudflare reports each page view: the page, where the visitor came from, the
+browser and device type, the country and how fast the page loaded. Cloudflare
+says it sets no cookies, stores nothing in the browser and does not
+fingerprint visitors; see
+[Cloudflare’s privacy policy](https://www.cloudflare.com/privacypolicy/). The
+author sees totals only. A content blocker that stops the script changes
+nothing on the site.
 
 ## Contact
 
