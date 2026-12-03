@@ -66,14 +66,15 @@ public struct MenuSection: Equatable, Sendable {
 
     /// The section of a build with no extension.
     public static let comingSoon = MenuSection(
-        title: "Remote", entries: [.note(title: "Connect iPhone", badge: "Coming Soon")])
+        title: "Remote", entries: [.note(title: "Connect iPhone", symbol: "iphone", badge: "Coming Soon")])
 }
 
 /// One entry of ``MenuSection``. `id` comes back in ``AppExtension/perform(_:)``.
 public indirect enum MenuEntry: Equatable, Sendable {
     case text(String)
-    /// A line that is not a command, with a small label after it that is meant to be noticed.
-    case note(title: String, badge: String)
+    /// A line that is not a command, with a small label after it that is meant to be noticed, and the SF Symbol
+    /// `symbol` before the title when one is given.
+    case note(title: String, symbol: String? = nil, badge: String)
     /// A line that is not a command and says a state: the SF Symbol `symbol` before the title, and a green dot after
     /// it while `isOn` (the dot stands for the word, e.g. "connected").
     case status(title: String, symbol: String, isOn: Bool)

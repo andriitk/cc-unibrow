@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The menu's "Connect iPhone" line starts with an iPhone symbol.
+
 ## [0.4.12] - 2026-12-03
 
 ### Added
