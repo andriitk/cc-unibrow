@@ -246,6 +246,8 @@ h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); lin
 }
 .mi .ck { position: absolute; left: 8px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; }
 .mi[aria-checked="true"] .ck { visibility: visible; }
+/* The symbol before a line that is not a command (MenuNoteRow's iPhone): in the ticks' column, dimmed with the line. */
+.mi .ph { position: absolute; left: 8.5px; top: 50%; width: 10px; height: 14px; margin-top: -7px; fill: none; stroke: currentColor; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
 .mi .kbd { margin-left: auto; padding-left: 28px; color: rgba(255,255,255,.4); }
 .mi[aria-disabled="true"] { color: rgba(255,255,255,.32); }
 button.mi:not([aria-disabled="true"]):hover, button.mi:not([aria-disabled="true"]):focus-visible { background: var(--accent); color: #fff; outline: none; }
@@ -2063,7 +2065,7 @@ This request would exceed your rate limit.</div></div>
       switch (type) {
         case 'header': return `<div class="mi-h" role="presentation">${esc(a)}</div>`;
         case 'text': return `<div class="mi" role="menuitem" aria-disabled="true">${esc(a)}</div>`;
-        case 'note': return `<div class="mi" role="menuitem" aria-disabled="true" aria-label="${esc(a)}, ${esc(b)}">${esc(a)}<span class="mi-badge">${esc(b)}</span></div>`;
+        case 'note': return `<div class="mi" role="menuitem" aria-disabled="true" aria-label="${esc(a)}, ${esc(b)}"><svg class="ph" viewBox="0 0 10 14" aria-hidden="true"><rect x="1.3" y=".9" width="7.4" height="12.2" rx="2"/><path d="M4 2.9h2"/></svg>${esc(a)}<span class="mi-badge">${esc(b)}</span></div>`;
         case 'sep': return '<div class="mi-sep" role="separator"></div>';
         case 'toggle': return `<button type="button" class="mi" role="menuitemcheckbox" aria-checked="${menu[a]}" data-k="${a}" tabindex="-1">${ck}${esc(b)}</button>`;
         case 'button': return `<button type="button" class="mi" role="menuitem" data-k="${a}" tabindex="-1"${o.off ? ' aria-disabled="true"' : ''}>${esc(b)}${o.key ? `<span class="kbd" aria-hidden="true">${o.key}</span>` : ''}</button>`;
