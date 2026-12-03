@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- A dialog that goes to a step of another height no longer ends the app. On
+  macOS 27 the window's layout could throw while the dialog was resizing.
 - `Unibrow --help`, `Unibrow --version` and an unknown command print the usage or
   the version and exit. They used to start a second copy of the app.
 - A background subagent's permission request stays on the notch until it is

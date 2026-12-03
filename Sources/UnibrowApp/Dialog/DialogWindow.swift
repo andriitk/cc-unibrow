@@ -25,11 +25,16 @@ final class DialogWindow: DialogSurface {
         guard panel == nil else { return update(dialog) }
         self.dialog = dialog
         let hosting = NSHostingView(rootView: view(for: dialog))
-        // The view says how large it wants to be; the window is sized by hand (`fit`), so it keeps its top edge
-        // when the text changes.
-        hosting.sizingOptions = [.intrinsicContentSize]
+        // The window is sized by hand (`fit`), so it keeps its top edge when the text changes, and the hosting view
+        // is NOT the window's content view. As the content view it updates the window's size limits from inside
+        // the Update Constraints pass (`updateWindowContentSizeExtremaIfNecessary`); while `fit` moved the window
+        // to a step of another height, that asked for one more pass than a one-view window may have, AppKit threw
+        // ("The window has been marked as needing another Update Constraints in Window pass…") and the app ended
+        // (macOS 27.0.1, caught in a debugger 2026-12-03). Inside a plain container it only fills the container.
+        hosting.sizingOptions = []
+        hosting.autoresizingMask = [.width, .height]
         let panel = DialogPanel(
-            contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
+            contentRect: NSRect(origin: .zero, size: measure(dialog)),
             styleMask: [.borderless], backing: .buffered, defer: true)
         panel.isReleasedWhenClosed = false
         panel.isOpaque = false
@@ -41,7 +46,10 @@ final class DialogWindow: DialogSurface {
         panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.animationBehavior = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? .none : .alertPanel
-        panel.contentView = hosting
+        let container = NSView(frame: NSRect(origin: .zero, size: panel.frame.size))
+        hosting.frame = container.bounds
+        container.addSubview(hosting)
+        panel.contentView = container
         panel.title = dialog.title
         panel.setAccessibilitySubrole(.dialog)
         panel.onReturn = { [weak self] in self?.pressReturn() }
@@ -56,7 +64,7 @@ final class DialogWindow: DialogSurface {
         self.dialog = dialog
         hosting.rootView = view(for: dialog)
         panel.title = dialog.title
-        fit(panel, to: hosting.fittingSize)
+        fit(panel, to: measure(dialog))
         NSAccessibility.post(
             element: panel, notification: .announcementRequested,
             userInfo: [.announcement: dialog.spokenSummary, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
@@ -102,6 +110,12 @@ final class DialogWindow: DialogSurface {
     }
 
     /// Resizes around the top edge's middle, so a dialog whose text changed does not jump.
+    /// The size the dialog wants at the theme's width, asked of a view that is in no window.
+    private func measure(_ dialog: UnibrowDialog) -> NSSize {
+        NSHostingController(rootView: view(for: dialog)).sizeThatFits(
+            in: NSSize(width: DialogTheme.width, height: .greatestFiniteMagnitude))
+    }
+
     private func fit(_ panel: NSPanel, to size: NSSize) {
         let old = panel.frame
         guard old.size != size else { return }
