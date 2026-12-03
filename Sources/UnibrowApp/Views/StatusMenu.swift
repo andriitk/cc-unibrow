@@ -341,10 +341,10 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         switch entry {
         case .text(let title):
             return makeItem(.text(title))
-        case .note(let title, let badge):
+        case .note(let title, let symbol, let badge):
             let item = NSMenuItem(title: "\(title) (\(badge))", action: nil, keyEquivalent: "")
             item.isEnabled = false
-            let view = NSHostingView(rootView: MenuNoteRow(title: title, badge: badge))
+            let view = NSHostingView(rootView: MenuNoteRow(title: title, symbol: symbol, badge: badge))
             view.frame = NSRect(origin: .zero, size: view.fittingSize)
             view.autoresizingMask = [.width]
             item.view = view

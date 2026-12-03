@@ -51,7 +51,7 @@ import UnibrowCore
     }
 
     @Test func aBuildWithoutAnExtensionSaysWhatIsComing() {
-        #expect(MenuSection.comingSoon.entries == [.note(title: "Connect iPhone", badge: "Coming Soon")])
+        #expect(MenuSection.comingSoon.entries == [.note(title: "Connect iPhone", symbol: "iphone", badge: "Coming Soon")])
     }
 
     @Test func aStatusLineShowsItsSymbolAndAGreenDotOnlyWhileOn() throws {
@@ -78,7 +78,7 @@ import UnibrowCore
             let view = VStack(alignment: .leading, spacing: 0) {
                 Text("Remote").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                     .padding(.leading, 31).frame(height: 22)
-                MenuNoteRow(title: "Connect iPhone", badge: "Coming Soon")
+                MenuNoteRow(title: "Connect iPhone", symbol: "iphone", badge: "Coming Soon")
                 Text("No pending approvals").font(.system(size: 13)).foregroundStyle(.tertiary)
                     .padding(.leading, 31).frame(height: 22)
             }
