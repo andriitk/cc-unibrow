@@ -135,11 +135,25 @@ h2 { margin: 0 0 8px; font: 700 25px/1.15 var(--sans); letter-spacing: -.015em; 
 .more a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,236,214,.3); text-underline-offset: 3px; transition: text-decoration-color .2s; }
 .more a:hover { text-decoration-color: var(--brand); }
 
-footer { border-top: 1px solid var(--line); padding: 30px 0 46px; color: var(--text-3); font-size: 14px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; }
-footer nav { display: flex; gap: 20px; flex-wrap: wrap; }
-footer a { color: var(--text-2); }
+footer { border-top: 1px solid var(--line); padding: 52px 0 40px; color: var(--text-3); font-size: 14px; }
+footer a { color: var(--text-2); transition: color .2s; }
 footer a:hover, footer a[aria-current] { color: var(--text); }
+.foot-top { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
+.foot-brand .brand { display: inline-flex; margin: 0; color: var(--text); }
+.foot-brand p { margin: 14px 0 0; max-width: 24em; line-height: 1.5; }
+.foot-col h2 { margin: 0 0 10px; font: 600 13px/1.4 var(--sans); letter-spacing: 0; color: var(--text); }
+.foot-col ul { list-style: none; margin: 0; padding: 0; }
+.foot-col a { display: inline-block; padding: 5px 0; }
+.foot-bottom { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
+.foot-bottom p { margin: 0; }
+.foot-bottom .foot-note { flex-basis: 100%; }
+@media (max-width: 760px) {
+  .foot-top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
+  .foot-brand { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .foot-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 900px) {
   .ways { grid-template-columns: 1fr; }
@@ -225,15 +239,41 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
 
 <footer>
   <div class="wrap">
-    <span>Unibrow, MIT license. Made by <a href="https://github.com/andriitk">andriitk</a>. Not affiliated with Anthropic.</span>
-    <nav aria-label="Footer">
-      <a href="./" aria-current="page">Support</a>
-      <a href="https://github.com/andriitk/unibrow">Source</a>
-      <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md">Privacy</a>
-      <a href="https://github.com/andriitk/unibrow/issues">Issues</a>
-      <a href="https://github.com/andriitk/unibrow/releases">Releases</a>
-    </nav>
-    <span style="flex-basis:100%">This website counts visits with Cloudflare Web Analytics, without cookies. The app itself has no analytics. <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md#this-website">Details</a></span>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="brand" href="../#top" aria-label="Unibrow home"><img src="../assets/icon-256.png" alt="" width="32" height="32">Unibrow</a>
+        <p>Approve Claude Code from your notch. Free and open source.</p>
+      </div>
+      <nav class="foot-col" aria-label="Product">
+        <h2>Product</h2>
+        <ul>
+          <li><a href="../#install">Install</a></li>
+          <li><a href="../#features">Features</a></li>
+          <li><a href="https://github.com/andriitk/unibrow/releases">Releases</a></li>
+          <li><a href="https://github.com/andriitk/unibrow">Source code</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Help">
+        <h2>Help</h2>
+        <ul>
+          <li><a href="./" aria-current="page">Support</a></li>
+          <li><a href="../#faq">FAQ</a></li>
+          <li><a href="https://github.com/andriitk/unibrow/issues">Report an issue</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-col" aria-label="Legal">
+        <h2>Legal</h2>
+        <ul>
+          <li><a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md">Privacy</a></li>
+          <li><a href="https://github.com/andriitk/unibrow/blob/main/LICENSE">MIT license</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <p>© 2026 Unibrow. Made by <a href="https://github.com/andriitk">andriitk</a>.</p>
+      <p>Not affiliated with Anthropic.</p>
+      <p class="foot-note">This website counts visits with Cloudflare Web Analytics, without cookies. The app itself has no analytics. <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md#this-website">Details</a></p>
+    </div>
   </div>
 </footer>
 
