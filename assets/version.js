@@ -1,1 +1,1 @@
-window.UNIBROW_VERSION = '0.4.11';
+window.UNIBROW_VERSION = '0.4.12';
