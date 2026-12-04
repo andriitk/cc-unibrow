@@ -146,6 +146,10 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
 .foot-col a { display: inline-block; padding: 5px 0; }
 .foot-bottom { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
 .foot-bottom p { margin: 0; }
+.foot-bottom .built { display: inline-flex; align-items: center; gap: 6px; }
+.foot-bottom .built a { display: inline-flex; align-items: center; gap: 6px; }
+.foot-bottom .built img { width: 20px; height: 20px; border-radius: 50%; }
+.foot-bottom .built .heart { width: 14px; height: 13px; flex: none; filter: drop-shadow(0 0 4px rgba(248,154,34,.55)); }
 .foot-bottom .foot-note { flex-basis: 100%; }
 @media (max-width: 760px) {
   .foot-top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
@@ -270,7 +274,8 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
       </nav>
     </div>
     <div class="foot-bottom">
-      <p>© 2026 Unibrow. Made by <a href="https://github.com/andriitk">andriitk</a>.</p>
+      <p>© 2026 Unibrow.</p>
+      <p class="built">Built with <svg class="heart" viewBox="0 0 24 22" role="img" aria-label="love"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc068"/><stop offset="1" stop-color="#f08a1f"/></linearGradient></defs><path fill="url(#hg)" d="M12 21.3 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></svg> by <a href="https://github.com/andriitk"><img src="../assets/author.jpg" alt="" width="20" height="20">Andrii Tkachuk</a></p>
       <p>Unibrow is an independent app. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.</p>
       <p>Apple, iPhone, Mac, macOS and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.</p>
       <p>Illustrations by <a href="https://getillustrations.com" rel="noopener">GetIllustrations.com</a>.</p>
