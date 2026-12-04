@@ -135,28 +135,60 @@ h2 { margin: 0 0 8px; font: 700 25px/1.15 var(--sans); letter-spacing: -.015em; 
 .more a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,236,214,.3); text-underline-offset: 3px; transition: text-decoration-color .2s; }
 .more a:hover { text-decoration-color: var(--brand); }
 
-footer { border-top: 1px solid var(--line); padding: 52px 0 40px; color: var(--text-3); font-size: 14px; }
+/* ---------- Footer: one 12-column grid. Brand on the left, three link columns on the right;
+   one hairline, one bar (copyright | author) on a single baseline, then the legal notes as one quiet block. ---------- */
+footer { position: relative; overflow: hidden; border-top: 1px solid var(--line); padding: 64px 0 0; color: var(--text-3); font-size: 14px; isolation: isolate; }
 footer a { color: var(--text-2); transition: color .2s; }
 footer a:hover, footer a[aria-current] { color: var(--text); }
-.foot-top { display: grid; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); gap: 32px 40px; }
+.foot-top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 40px 24px; }
+.foot-brand { grid-column: span 5; }
 .foot-brand .brand { display: inline-flex; margin: 0; color: var(--text); }
-.foot-brand p { margin: 14px 0 0; max-width: 24em; line-height: 1.5; }
-.foot-col h2 { margin: 0 0 10px; font: 600 13px/1.4 var(--sans); letter-spacing: 0; color: var(--text); }
-.foot-col ul { list-style: none; margin: 0; padding: 0; }
-.foot-col a { display: inline-block; padding: 5px 0; }
-.foot-bottom { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
-.foot-bottom p { margin: 0; }
-.foot-bottom .built { display: inline-flex; align-items: center; gap: 6px; }
-.foot-bottom .built a { display: inline-flex; align-items: center; gap: 6px; }
-.foot-bottom .built img { width: 20px; height: 20px; border-radius: 50%; }
-.foot-bottom .built .heart { width: 14px; height: 13px; flex: none; filter: drop-shadow(0 0 4px rgba(248,154,34,.55)); }
-.foot-bottom .foot-note { flex-basis: 100%; }
-@media (max-width: 760px) {
-  .foot-top { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
-  .foot-brand { grid-column: 1 / -1; }
+.foot-brand p { margin: 16px 0 0; max-width: 30em; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+.foot-gh {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; margin-top: 20px; border-radius: 12px;
+  background: rgba(255,236,214,.05); box-shadow: inset 0 0 0 1px var(--line-hi); font-size: 19px; transition: color .2s, background .2s;
 }
-@media (max-width: 480px) {
-  .foot-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.foot-gh:hover { background: rgba(255,236,214,.1); }
+.foot-col { grid-column: span 2; }
+.foot-col:first-of-type { grid-column: 7 / span 2; }
+.foot-col h2 { margin: 0 0 14px; font: 600 12px/1.4 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--text-3); }
+.foot-col ul { list-style: none; margin: 0; padding: 0; }
+.foot-col a { display: inline-block; padding: 6px 0; font-size: 15px; }
+.foot-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+.foot-bar p { margin: 0; }
+.built { display: inline-flex; align-items: center; gap: 6px; }
+.built a { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; color: var(--text); }
+.built img { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-hi); }
+.built .heart { width: 14px; height: 13px; flex: none; filter: drop-shadow(0 0 4px rgba(248,154,34,.55)); }
+.foot-legal { max-width: 70ch; margin-top: 20px; padding-bottom: 48px; font-size: 12.5px; line-height: 1.6; }
+.foot-legal p { margin: 0 0 6px; }
+.foot-legal a { text-decoration: underline; text-decoration-color: rgba(255,236,214,.25); text-underline-offset: 3px; }
+.foot-legal a:hover { text-decoration-color: currentColor; }
+/* The name, very large, lit from below: the hero glows from the top edge, the page ends with the same light at the bottom. */
+.foot-mark {
+  position: relative; z-index: -1; margin: 8px 0 -.13em; text-align: center; user-select: none; pointer-events: none;
+  font: 800 clamp(96px, 23.5vw, 340px)/.78 var(--sans); letter-spacing: -.055em; white-space: nowrap;
+  background: linear-gradient(180deg, rgba(255,176,74,.42) 0%, rgba(232,128,26,.2) 48%, rgba(232,128,26,.02) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.foot-mark::after {
+  content: ""; position: absolute; inset: 30% 10% -40%; z-index: -1;
+  background: radial-gradient(50% 50% at 50% 100%, rgba(248,154,34,.18), transparent 100%);
+}
+@media (max-width: 900px) {
+  .foot-brand { grid-column: 1 / -1; }
+  .foot-col, .foot-col:first-of-type { grid-column: span 4; }
+}
+@media (max-width: 640px) {
+  footer { padding-top: 48px; }
+  .foot-top { gap: 36px 16px; }
+  .foot-col, .foot-col:first-of-type { grid-column: span 6; }
+  .foot-col h2 { margin-bottom: 6px; }
+  /* Finger-sized rows. */
+  .foot-col a { display: flex; align-items: center; min-height: 44px; padding: 0; }
+  .built a { min-height: 44px; }
+  .foot-bar { flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 40px; }
+  .foot-legal { margin-top: 12px; }
 }
 
 @media (max-width: 900px) {
@@ -247,6 +279,7 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
       <div class="foot-brand">
         <a class="brand" href="../#top" aria-label="Unibrow home"><img src="../assets/icon-256.png" alt="" width="32" height="32">Unibrow</a>
         <p>Approve Claude Code from your notch. Free and open source.</p>
+        <a class="foot-gh" href="https://github.com/andriitk/unibrow" aria-label="Unibrow on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg></a>
       </div>
       <nav class="foot-col" aria-label="Product">
         <h2>Product</h2>
@@ -273,15 +306,18 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
         </ul>
       </nav>
     </div>
-    <div class="foot-bottom">
+    <div class="foot-bar">
       <p>© 2026 Unibrow.</p>
-      <p class="built">Built with <svg class="heart" viewBox="0 0 24 22" role="img" aria-label="love"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc068"/><stop offset="1" stop-color="#f08a1f"/></linearGradient></defs><path fill="url(#hg)" d="M12 21.3 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></svg> by <a href="https://github.com/andriitk"><img src="../assets/author.jpg" alt="" width="20" height="20">Andrii Tkachuk</a></p>
+      <p class="built">Built with <svg class="heart" viewBox="0 0 24 22" role="img" aria-label="love"><defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc068"/><stop offset="1" stop-color="#f08a1f"/></linearGradient></defs><path fill="url(#hg)" d="M12 21.3 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5z"/></svg> by <a href="https://github.com/andriitk"><img src="../assets/author.jpg" alt="" width="22" height="22">Andrii Tkachuk</a></p>
+    </div>
+    <div class="foot-legal">
       <p>Unibrow is an independent app. It is not affiliated with, endorsed by or sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.</p>
       <p>Apple, iPhone, Mac, macOS and App Store are trademarks of Apple Inc., registered in the U.S. and other countries.</p>
       <p>Illustrations by <a href="https://getillustrations.com" rel="noopener">GetIllustrations.com</a>.</p>
-      <p class="foot-note">This website counts visits with Cloudflare Web Analytics, without cookies. The app itself has no analytics. <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md#this-website">Details</a></p>
+      <p>This website counts visits with Cloudflare Web Analytics, without cookies. The app itself has no analytics. <a href="https://github.com/andriitk/unibrow/blob/main/PRIVACY.md#this-website">Details</a></p>
     </div>
   </div>
+  <p class="foot-mark" aria-hidden="true">Unibrow</p>
 </footer>
 
 <script>
