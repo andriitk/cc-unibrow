@@ -51,6 +51,16 @@ extension Commands {
             console.advice("Nothing was removed.")
             return ExitCode.failure
         }
+        if app == nil, let older = olderCopy(context) {
+            // A copy from before the command cannot be asked to remove anything; it must not keep running from
+            // the Trash either. It quits first, then the command goes on as with no app running.
+            if let problem = bringDownOlder(older, context) {
+                console.problem(problem)
+                console.advice("Nothing was removed.")
+                return ExitCode.failure
+            }
+            console.mark(.done, "Quit the running Unibrow")
+        }
         if app == nil, context.added.uninstall?.needsRunningApp() == true {
             // Only the running app can remove what it keeps elsewhere; the command must not do its work for it.
             console.say("Unibrow has to run to remove what it keeps outside this macOS host.")

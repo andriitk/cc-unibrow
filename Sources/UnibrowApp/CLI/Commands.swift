@@ -20,6 +20,31 @@ enum Commands {
     }
 
     static let startHint = "Unibrow is not running: run `unibrow start`"
+    static let olderHint = "The running Unibrow is older than this command: run `unibrow quit`, then `unibrow start`"
+
+    /// The copy from before the `unibrow` command that runs, if any (it does not answer on the socket).
+    static func olderCopy(_ context: CommandContext) -> Int32? { context.system.olderCopies().first }
+
+    /// Quits a copy from before the command the way AppKit quits an app (it stops what it runs first) and waits
+    /// until it is gone; bounded. Returns what went wrong.
+    static func bringDownOlder(_ processID: Int32, _ context: CommandContext) -> String? {
+        context.console.begin("Quitting the running Unibrow (a version from before the unibrow command)")
+        context.interrupts.onInterrupt { "Unibrow was asked to quit and may still be stopping." }
+        defer { context.interrupts.onInterrupt(nil) }
+        guard context.system.terminate(processID) else {
+            return "The running Unibrow (process \(processID)) could not be asked to quit from here. "
+                + "Quit it from its menu, then run this again."
+        }
+        let deadline = ContinuousClock.now + context.quitTimeout
+        while context.system.isAlive(processID) || context.system.olderCopies().contains(processID) {
+            guard ContinuousClock.now < deadline else {
+                return "The running Unibrow (process \(processID)) did not stop in "
+                    + "\(context.quitTimeout.components.seconds) seconds. It was not killed."
+            }
+            context.system.sleep(context.pollInterval)
+        }
+        return nil
+    }
 
     // MARK: - status
 
@@ -32,6 +57,7 @@ enum Commands {
         } catch {
             reachProblem = error.text
         }
+        let older = app == nil && reachProblem == nil ? context.system.olderCopies().first : nil
         let isRunning = app != nil
         let version = context.bundle.version ?? app?.appVersion
         let connected = ClaudeHooks.isConnected(file: context.settingsFile)
@@ -39,7 +65,9 @@ enum Commands {
         var failing = false
 
         var unibrow = [
-            ConsoleRow("State", isRunning ? "running" : "not running", mark: isRunning ? .done : .failed)
+            older != nil
+                ? ConsoleRow("State", "running, a version from before the unibrow command", mark: .waiting)
+                : ConsoleRow("State", isRunning ? "running" : "not running", mark: isRunning ? .done : .failed)
         ]
         if let installed = context.bundle.version, let running = app?.appVersion, installed != running {
             // Installed over a running copy that has not restarted yet.
@@ -50,6 +78,10 @@ enum Commands {
         }
         if let app {
             unibrow.append(ConsoleRow("Start at login", app.startsAtLogin ? "on" : "off"))
+        } else if older != nil {
+            unibrow.append(ConsoleRow("Start at login", "unknown: the running Unibrow cannot be asked"))
+            hints.append(Self.olderHint)
+            failing = true
         } else {
             unibrow.append(ConsoleRow("Start at login", "unknown while Unibrow is not running"))
             hints.append(Self.startHint)
@@ -91,7 +123,10 @@ enum Commands {
                 updates.append(ConsoleRow("Latest release", "not checked yet"))
             }
         } else {
-            updates.append(ConsoleRow("Latest release", "not checked while Unibrow is not running"))
+            updates.append(
+                ConsoleRow(
+                    "Latest release",
+                    older != nil ? "unknown: the running Unibrow cannot be asked" : "not checked while Unibrow is not running"))
         }
 
         let screens = app?.screens ?? context.system.screens()
@@ -114,7 +149,7 @@ enum Commands {
         }
         for hint in hints { console.hint(hint) }
         if !connected { return ExitCode.notConnected }
-        if !isRunning, reachProblem == nil { return ExitCode.notRunning }
+        if !isRunning, reachProblem == nil, older == nil { return ExitCode.notRunning }
         return failing ? ExitCode.failure : ExitCode.success
     }
 
@@ -201,6 +236,12 @@ enum Commands {
             console.finish("Unibrow\(versionWord(app.appVersion)) is already running. Nothing changed.", mark: .skipped)
             return ExitCode.success
         }
+        if olderCopy(context) != nil {
+            // `open` would only bring the old copy forward.
+            console.problem("A Unibrow from before the unibrow command is running, so this one cannot start.")
+            console.hint("Run `unibrow quit`, then `unibrow start`")
+            return ExitCode.failure
+        }
         switch bringUp(context) {
         case .running(let app):
             console.finish("Unibrow\(versionWord(app.appVersion)) is running.")
@@ -257,6 +298,14 @@ enum Commands {
             return ExitCode.failure
         }
         guard let app else {
+            if let older = olderCopy(context) {
+                if let problem = bringDownOlder(older, context) {
+                    console.problem(problem)
+                    return ExitCode.failure
+                }
+                console.finish("Unibrow has quit.")
+                return ExitCode.success
+            }
             console.finish("Unibrow is not running. Nothing changed.", mark: .skipped)
             return ExitCode.success
         }
@@ -317,6 +366,11 @@ enum Commands {
             return ExitCode.failure
         }
         guard let app else {
+            if olderCopy(context) != nil {
+                console.problem("The running Unibrow is older than this command and cannot be asked about its login item.")
+                console.hint(Self.olderHint)
+                return ExitCode.failure
+            }
             console.problem("Unibrow is not running, and only the running app can read or change its login item.")
             console.hint(startHint)
             return ExitCode.notRunning
@@ -357,6 +411,8 @@ enum Commands {
             return ExitCode.failure
         }
         let running = try? context.control.statusIfRunning()
+        // The first update to a version with the command: the running copy does not answer on the socket.
+        let older = running == nil ? olderCopy(context) : nil
         console.begin("Checking for updates")
         guard let release = await context.system.latestRelease() else {
             console.problem("Could not check for updates: GitHub did not answer. Check the connection and try again.")
@@ -398,6 +454,14 @@ enum Commands {
             return ExitCode.failure
         }
         console.mark(.done, "Installed Unibrow \(release.version)")
+        if let older {
+            if let problem = bringDownOlder(older, context) {
+                console.problem("Unibrow \(release.version) is installed, but the running \(current) did not quit: \(problem)")
+                return ExitCode.failure
+            }
+            console.mark(.done, "Quit Unibrow \(current)")
+            return restarted(release.version, context)
+        }
         guard let running else {
             console.finish(
                 "Unibrow \(release.version) is installed. It was not running: `unibrow start` starts it.")
@@ -410,13 +474,17 @@ enum Commands {
             return ExitCode.failure
         }
         console.mark(.done, "Quit Unibrow \(current)")
+        return restarted(release.version, context)
+    }
+
+    private static func restarted(_ version: String, _ context: CommandContext) -> Int32 {
         switch bringUp(context) {
         case .running:
-            console.finish("Unibrow \(release.version) is installed and running.")
+            context.console.finish("Unibrow \(version) is installed and running.")
             return ExitCode.success
         case .failed(let problem, _):
-            console.problem("Unibrow \(release.version) is installed, but it did not start again: \(problem)")
-            console.hint("Start it with `unibrow start`")
+            context.console.problem("Unibrow \(version) is installed, but it did not start again: \(problem)")
+            context.console.hint("Start it with `unibrow start`")
             return ExitCode.failure
         }
     }

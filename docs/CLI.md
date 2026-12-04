@@ -103,6 +103,33 @@ a link to the binary, the process cannot find its own bundle.
 12. **Wording.** Plain English, short sentences. "macOS host" for the computer,
     "Claude Code" in full, "iPhone". No emoji.
 
+## A running copy from before the command
+
+A Unibrow from before this command (0.4.12 and older) has no control socket.
+When a copy of the very same bundle runs without answering, `status` says so
+(and exits with 1), `start` refuses (opening it would only bring the old copy
+forward), `quit` and `uninstall` ask it to quit the way AppKit quits an app,
+and `update` does the same after installing, then starts the new version. That
+makes the first `unibrow update` from an older version restart it like every
+later one. Copies of the app elsewhere are never touched, and none of this
+happens while `UNIBROW_CONTROL_SOCKET` names a socket.
+
+```text
+$ unibrow status
+Unibrow
+  … State           running, a version from before the unibrow command
+  • Version         0.4.12
+  • Start at login  unknown: the running Unibrow cannot be asked
+…
+→ The running Unibrow is older than this command: run `unibrow quit`, then `unibrow start`
+[exit 1]
+
+$ unibrow quit
+  Quitting the running Unibrow (a version from before the unibrow command)…
+✓ Unibrow has quit.
+[exit 0]
+```
+
 ## Exit codes
 
 | Code | Meaning |

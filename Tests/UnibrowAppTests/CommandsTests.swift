@@ -352,6 +352,67 @@ struct CommandsTests {
         #expect(links.first?.deletingLastPathComponent().lastPathComponent == "bin-a")
     }
 
+    // MARK: - a running copy from before the command
+
+    @Test func aCopyFromBeforeTheCommandIsNamedNotMistakenForNoApp() async throws {
+        let world = try CommandWorld()
+        defer { world.remove() }
+        #expect(ClaudeHooks.connect(file: world.settingsFile) == nil)
+        world.system.older = 500
+        #expect(await Commands.run(.status, in: world.context()) == ExitCode.failure)
+        #expect(world.output.out.contains("running, a version from before the unibrow command"))
+        #expect(world.output.out.contains("→ The running Unibrow is older than this command"))
+        // `open` would only bring the old copy forward.
+        #expect(await Commands.run(.start, in: world.context()) == ExitCode.failure)
+        #expect(!world.system.calls.contains { $0.hasPrefix("open") })
+        #expect(await Commands.run(.autostart(true), in: world.context()) == ExitCode.failure)
+    }
+
+    @Test func quitAsksACopyFromBeforeTheCommandTheAppKitWay() async throws {
+        let world = try CommandWorld()
+        defer { world.remove() }
+        world.system.older = 500
+        world.system.alive = [500]
+        #expect(await Commands.run(.quit, in: world.context()) == ExitCode.success)
+        #expect(world.system.calls == ["terminate 500"])
+
+        let stubborn = try CommandWorld()
+        defer { stubborn.remove() }
+        stubborn.system.older = 501
+        stubborn.system.alive = [501]
+        stubborn.system.olderQuits = false
+        #expect(await Commands.run(.quit, in: stubborn.context()) == ExitCode.failure)
+        #expect(stubborn.output.err.contains("It was not killed."))
+    }
+
+    @Test func theFirstUpdateToTheCommandRestartsTheOlderCopy() async throws {
+        let world = try CommandWorld()
+        defer { world.remove() }
+        world.system.older = 500
+        world.system.alive = [500]
+        world.system.release = Self.newer
+        world.system.onOpen = { [control = world.control] in control.running = .running("0.4.13") }
+        #expect(await Commands.run(.update, in: world.context()) == ExitCode.success)
+        #expect(world.system.calls == ["install 0.4.13", "terminate 500", "open Unibrow.app"])
+        #expect(world.output.out.contains("✓ Unibrow 0.4.13 is installed and running."))
+    }
+
+    @Test func uninstallQuitsACopyFromBeforeTheCommandFirstOrRemovesNothing() async throws {
+        let world = try CommandWorld()
+        defer { world.remove() }
+        world.system.older = 500
+        world.system.alive = [500]
+        world.system.olderQuits = false
+        #expect(await Commands.run(.uninstall(yes: true, flags: []), in: world.context()) == ExitCode.failure)
+        #expect(FileManager.default.fileExists(atPath: world.bundle.path))
+        #expect(world.output.err.contains("Nothing was removed."))
+
+        world.system.olderQuits = true
+        #expect(await Commands.run(.uninstall(yes: true, flags: []), in: world.context()) == ExitCode.success)
+        #expect(!FileManager.default.fileExists(atPath: world.bundle.path))
+        #expect(world.system.calls.prefix(3) == ["terminate 500", "terminate 500", "trash Unibrow"])
+    }
+
     // MARK: - quiet, logs
 
     @Test func quietPrintsOnlyTheFinalLineAndProblems() async throws {

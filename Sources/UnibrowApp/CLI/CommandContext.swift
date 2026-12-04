@@ -11,6 +11,12 @@ protocol CommandSystem: Sendable {
     /// Starts the app at `bundle`; returns why it could not, `nil` when the system took the request.
     func open(_ bundle: URL) -> String?
     func isAlive(_ processID: Int32) -> Bool
+    /// Copies of this very bundle that run without answering on the control socket: a version from before the
+    /// `unibrow` command (the first update to it, above all). Their process ids. Never another copy of the app
+    /// elsewhere, and none while the socket path is overridden (a development copy next to the installed one).
+    func olderCopies() -> [Int32]
+    /// Asks such a copy to quit the way AppKit quits an app (it stops what it runs first); `false` if it was refused.
+    func terminate(_ processID: Int32) -> Bool
     func sleep(_ duration: Duration)
 
     func latestRelease() async -> UpdateCheck.Release?
@@ -87,7 +93,8 @@ struct CommandContext: Sendable {
             bundle: .main,
             control: AppControlClient(
                 path: AppControl.socketPath(environment: environment, supportDirectory: support)),
-            system: MacSystem(home: home),
+            system: MacSystem(
+                home: home, bundle: .main, isControlOverridden: environment[AppControl.environmentKey] != nil),
             added: added)
     }
 
@@ -105,6 +112,8 @@ struct CommandContext: Sendable {
 /// The real system.
 struct MacSystem: CommandSystem {
     let home: URL
+    let bundle: AppBundle
+    let isControlOverridden: Bool
 
     /// Claude Code's config folder, the two socket overrides and macOS's own home override (what a development copy
     /// next to an installed one sets).
@@ -139,6 +148,19 @@ struct MacSystem: CommandSystem {
 
     func isAlive(_ processID: Int32) -> Bool {
         kill(processID, 0) == 0 || errno == EPERM
+    }
+
+    func olderCopies() -> [Int32] {
+        guard !isControlOverridden, let identifier = bundle.identifier, let url = bundle.url else { return [] }
+        let own = ProcessInfo.processInfo.processIdentifier
+        let path = url.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+        return NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+            .filter { $0.bundleURL?.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false) == path }
+            .map(\.processIdentifier).filter { $0 != own && $0 > 0 }
+    }
+
+    func terminate(_ processID: Int32) -> Bool {
+        NSRunningApplication(processIdentifier: processID)?.terminate() ?? false
     }
 
     func sleep(_ duration: Duration) {

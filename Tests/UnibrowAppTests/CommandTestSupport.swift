@@ -99,6 +99,21 @@ final class FakeSystem: CommandSystem, @unchecked Sendable {
     }
 
     func isAlive(_ processID: Int32) -> Bool { lock.withLock { alive.contains(processID) } }
+    /// A copy from before the command: running, but not on the socket.
+    var older: Int32?
+    /// It quits when asked.
+    var olderQuits = true
+    func olderCopies() -> [Int32] { lock.withLock { older.map { [$0] } ?? [] } }
+    func terminate(_ processID: Int32) -> Bool {
+        record("terminate \(processID)")
+        lock.withLock {
+            if olderQuits, older == processID {
+                older = nil
+                alive.remove(processID)
+            }
+        }
+        return true
+    }
     func sleep(_ duration: Duration) { Thread.sleep(forTimeInterval: 0.002) }
 
     func latestRelease() async -> UpdateCheck.Release? { release }
