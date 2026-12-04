@@ -29,7 +29,7 @@ for link in "$work/bin/unibrow" "$work/other/unibrow" "$app/Contents/Resources/b
 done
 
 if [ $# -gt 0 ]; then
-    built=$1
+    built=$(cd "$1" && pwd)   # absolute: the link below lives in another folder
     want=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$built/Contents/Info.plist")
     ln -s "$built/Contents/Resources/bin/unibrow" "$work/bin/real-unibrow"
     got=$("$work/bin/real-unibrow" version)
