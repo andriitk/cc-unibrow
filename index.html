@@ -118,16 +118,22 @@ h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); lin
 }
 .pill-main { display: flex; align-items: center; gap: 8px; min-height: 56px; padding-left: 20px; }
 .pill-label { flex: 1; min-width: 0; font: 600 15px/1.3 var(--sans); color: var(--text); }
+/* Under the label, the released version (from assets/version.js, filled by the script). */
+.pill-label .ver { display: block; margin-top: 2px; font: 500 13px/1.3 var(--sans); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .btn-dl, .btn-brew { flex: none; min-height: 56px; gap: 10px; }
 .btn-dl {
-  padding: 0 24px 0 20px; font-size: 17px; letter-spacing: -.01em;
+  min-height: 58px; padding: 0 26px 0 22px; font-size: 17px; letter-spacing: -.01em;
   background: linear-gradient(#ffb04a, var(--brand) 55%, var(--brand-deep));
   box-shadow: inset 0 1px rgba(255,255,255,.45), 0 12px 28px -12px rgba(248,154,34,.75);
 }
 .btn-dl:hover { background: linear-gradient(#ffc068, #ffa634 55%, #f08a1f); box-shadow: inset 0 1px rgba(255,255,255,.5), 0 0 0 5px rgba(248,154,34,.16), 0 12px 28px -12px rgba(248,154,34,.75); }
 /* The Apple logo before the label: a little taller than a capital, its body standing on the baseline. */
+/* Two lines in the button: what it does, and what it runs on. */
+.dl-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; line-height: 1.1; }
+.dl-txt small { font: 500 12px/1.2 var(--sans); letter-spacing: 0; color: rgba(28,14,0,.74); }
 .btn-dl .dl-icon { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.btn-brew { padding: 0 20px 0 16px; font-size: 16px; }
+.btn-brew { padding: 0 20px 0 16px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.btn-brew:hover { color: var(--text); }
 .btn-brew .icon { font-size: 19px; stroke-width: 2.4; color: var(--brand); }
 .btn-dl:focus-visible, .btn-brew:focus-visible, .pill-x:focus-visible, .pill .copy:focus-visible { border-radius: 999px; }
 .pill .pill-brew { align-items: center; min-height: 56px; padding: 0 0 0 20px; }
@@ -158,7 +164,9 @@ h1 { margin: 0 auto; max-width: 11.5em; font-size: clamp(42px, 6.3vw, 88px); lin
 .copy { min-height: 42px; padding: 0 16px; font-size: 14px; border-radius: 11px; }
 .copy[data-done] { background: var(--ok); color: #03200d; box-shadow: none; }
 .hint { margin: 0; padding: 0 18px 14px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.facts { margin: 16px auto 0; font-size: 14px; color: var(--text-3); }
+.facts { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 14px auto 0; font-size: 13.5px; color: var(--text-3); }
+.facts .icon { font-size: 15px; color: var(--brand); }
+.facts-v { display: none; }
 .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 26px; }
 
 /* ---------- Notch stage ---------- */
@@ -756,8 +764,17 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
   .pill { min-height: 92px; border-radius: 24px; align-items: center; }
   .pill-main { padding-left: 0; }
   .pill-label { display: none; }
-  .btn-dl { flex: 1.6; padding: 0 12px; font-size: 15.5px; gap: 8px; }
-  .btn-brew { flex: 1; padding: 0 12px; font-size: 15px; gap: 6px; }
+  /* Narrow: the download fills the width, Homebrew sits under it as the smaller second way. */
+  .pill { border-radius: 30px; }
+  .pill-main { flex-direction: column; align-items: stretch; gap: 6px; }
+  .btn-dl { justify-content: center; padding: 0 16px; font-size: 16.5px; gap: 10px; }
+  .btn-brew { min-height: 48px; padding: 0 16px; font-size: 15px; gap: 6px; }
+  .facts-v { display: block; margin-bottom: 2px; }
+  .facts { display: block; text-align: center; }
+  .facts .icon { display: none; }
+  /* The command gets the whole width of the taller pill; Copy and the cross sit under it. */
+  .pill .pill-brew { flex-wrap: wrap; justify-content: flex-end; padding: 6px 4px 4px 14px; row-gap: 2px; }
+  .pill .pill-brew code { flex: 1 0 100%; padding: 4px 0; }
   .pill .pill-brew { padding-left: 12px; gap: 6px; }
   .pill .copy { padding: 0 14px; }
   .pill-x { width: 44px; height: 44px; margin-right: 2px; }
@@ -931,8 +948,8 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
     <div class="get" data-get>
       <div class="pill">
         <div class="pill-main">
-          <span class="pill-label">Free and open source</span>
-          <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="dl-icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
+          <span class="pill-label">Free and open source<small class="ver" data-version>Latest release</small></span>
+          <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="dl-icon" aria-hidden="true"><use href="#i-download"/></svg><span class="dl-txt">Download for macOS<small>macOS 14+ · Apple silicon &amp; Intel</small></span></a>
           <button class="btn btn-ghost btn-brew" type="button" aria-expanded="false" aria-controls="hero-brew" data-brew-open><svg class="icon" aria-hidden="true"><use href="#i-prompt"/></svg>Homebrew</button>
         </div>
         <div class="pill-brew install" id="hero-brew">
@@ -943,7 +960,7 @@ footer a:hover, footer a[aria-current] { color: var(--text); }
       </div>
       <p class="hint"><span class="h-dl">Open the disk image, drag Unibrow to Applications, then open it and choose Connect.</span> <span class="h-brew">With Homebrew: run the command in Terminal, then open Unibrow and choose Connect.</span></p>
     </div>
-    <p class="facts">macOS 14 or later, Apple silicon and Intel. Signed and notarized.</p>
+    <p class="facts"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span><span class="facts-v" data-version-line></span>Signed and notarized.</span></p>
     <div class="stage-wrap">
       <div class="cutout" role="radiogroup" aria-label="Top of the MacBook screen">
         <span class="cutout-thumb" aria-hidden="true"></span>
@@ -1265,8 +1282,8 @@ This request would exceed your rate limit.</div></div>
     <div class="get" data-get>
       <div class="pill">
         <div class="pill-main">
-          <span class="pill-label">Free and open source</span>
-          <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="dl-icon" aria-hidden="true"><use href="#i-download"/></svg>Download for macOS</a>
+          <span class="pill-label">Free and open source<small class="ver" data-version>Latest release</small></span>
+          <a class="btn btn-primary btn-dl" href="https://github.com/andriitk/unibrow/releases/latest/download/Unibrow.dmg"><svg class="dl-icon" aria-hidden="true"><use href="#i-download"/></svg><span class="dl-txt">Download for macOS<small>macOS 14+ · Apple silicon &amp; Intel</small></span></a>
           <button class="btn btn-ghost btn-brew" type="button" aria-expanded="false" aria-controls="end-brew" data-brew-open><svg class="icon" aria-hidden="true"><use href="#i-prompt"/></svg>Homebrew</button>
         </div>
         <div class="pill-brew install" id="end-brew">
@@ -1277,7 +1294,7 @@ This request would exceed your rate limit.</div></div>
       </div>
       <p class="hint"><span class="h-dl">Open the disk image, drag Unibrow to Applications, then open it and choose Connect.</span> <span class="h-brew">With Homebrew: run the command in Terminal, then open Unibrow and choose Connect.</span></p>
     </div>
-    <p class="facts">macOS 14 or later, Apple silicon and Intel. Signed and notarized.</p>
+    <p class="facts"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span><span class="facts-v" data-version-line></span>Signed and notarized.</span></p>
     <ol class="steps" id="how">
       <li><h3>Install</h3><p>Download the app above, or choose Homebrew and run the command in Terminal. It is signed and notarized, so macOS opens it without warnings.</p></li>
       <li><h3>Connect once</h3><p>Open Unibrow and choose Connect. It adds its hooks to Claude Code’s settings and keeps a copy of the file; the eyebrow appears in the menu bar.</p></li>
@@ -1342,6 +1359,9 @@ This request would exceed your rate limit.</div></div>
 <script>
   // The version the demo's menu and About line show. If the file is missing or does not hold a version, this one is shown.
   const APP_VERSION = /^\d+\.\d+\.\d+$/.test(window.UNIBROW_VERSION) ? window.UNIBROW_VERSION : '0.4.11';
+  // The same version next to the download buttons (in the pill; under it on narrow screens, where the label is hidden).
+  document.querySelectorAll('[data-version]').forEach(e => { e.textContent = 'Version ' + APP_VERSION; });
+  document.querySelectorAll('[data-version-line]').forEach(e => { e.textContent = 'Free and open source, version ' + APP_VERSION + '.'; });
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
