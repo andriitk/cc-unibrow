@@ -23,7 +23,7 @@ if [ "${UNIVERSAL:-0}" = 1 ]; then
 fi
 
 # The licensed drawings, when scripts/fetch-art.sh put them there; otherwise
-# the app draws the Claude Code glyph (Sources/Unibrow/Art/AppArtwork.swift).
+# the app draws Unibrow's own mark (Sources/Unibrow/Art/AppArtwork.swift).
 art_flags=""
 if [ -f "$root/Sources/Unibrow/Art/Private/Artwork.swift" ]; then
     art_flags="-Xswiftc -DUNIBROW_ART"

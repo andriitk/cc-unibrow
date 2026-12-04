@@ -111,7 +111,7 @@ struct UnibrowApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set by ``UnibrowLaunch/main(artwork:commandLine:extension:)`` before the app starts.
-    static var artwork: NotchArtwork = .claudeCodeGlyph
+    static var artwork: NotchArtwork = .unibrowMark
     static var appExtension: (any AppExtension)?
 
     // Every argument is spelled out: Swift 6.1 (Xcode 16.4) crashes on a main-actor default argument in a stored

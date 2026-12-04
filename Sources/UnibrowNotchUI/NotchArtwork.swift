@@ -2,8 +2,8 @@ public import SwiftUI
 public import UnibrowCore
 
 /// The drawings on the notch's left side: the left wing and every row's
-/// leading mark. Unibrow draws the Claude Code glyph everywhere
-/// (`claudeCodeGlyph`, the default). An app that embeds the notch view may
+/// leading mark. Unibrow draws its own mark everywhere
+/// (`unibrowMark`, the default). An app that embeds the notch view may
 /// draw its own through `\.notchArtwork`; each slot carries the data the row
 /// shows (neutral values, no art), so it can vary the drawing per kind of row.
 /// The right wing always shows the `NotchIndicator`.
@@ -49,16 +49,15 @@ public struct NotchArtwork {
         self.draw = draw
     }
 
-    /// Unibrow's own drawing: the Claude Code glyph on the left wing and on
-    /// every row.
-    public static var claudeCodeGlyph: NotchArtwork {
-        NotchArtwork(wingWidth: 46, rowWidth: 22) { _ in AnyView(ClaudeCodeGlyph(cell: 1.5)) }
+    /// Unibrow's own drawing: its mark on the left wing and on every row.
+    public static var unibrowMark: NotchArtwork {
+        NotchArtwork(wingWidth: 46, rowWidth: 22) { _ in AnyView(UnibrowMark(cell: 1.5)) }
     }
 }
 
 extension EnvironmentValues {
-    /// The drawings on the notch's left side; Unibrow's is the Claude Code glyph.
-    @Entry public var notchArtwork: NotchArtwork = .claudeCodeGlyph
+    /// The drawings on the notch's left side; Unibrow's is its own mark.
+    @Entry public var notchArtwork: NotchArtwork = .unibrowMark
 }
 
 /// What the right wing shows, by priority: red `!` while a session failed

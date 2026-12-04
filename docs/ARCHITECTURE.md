@@ -18,7 +18,7 @@ notch.
 |---|---|
 | `Sources/UnibrowHook` | `unibrow-hook`, the relay. Reads the hook JSON from stdin, adds session details (git branch, repository root, process ancestry, and for a risky Bash request an impact note), sends it to the app, and for a permission request waits for the decision and prints it in Claude Code's format. |
 | `Sources/UnibrowCore` | Everything worth testing, with no UI: wire protocol, hook payloads and output, the pending-request queue, update and finished notices (with the background work a `Stop` reports), running subagents, tool summaries, risky-command recognition and impact notes, questions, window-title matching, git and process lookups. |
-| `Sources/UnibrowNotchUI` | The notch's SwiftUI views: the island, request cards, question and MCP forms, alerts, update and finished notices, the Claude Code glyph. A library with no app code: it reads and acts only through `NotchHost` (below). |
+| `Sources/UnibrowNotchUI` | The notch's SwiftUI views: the island, request cards, question and MCP forms, alerts, update and finished notices, Unibrow's mark. A library with no app code: it reads and acts only through `NotchHost` (below). |
 | `Sources/UnibrowApp` | The app as a library: socket server, `NotchInbox` (every way a request or notice ends), `AppModel` (the `NotchHost`), notch panel, menu bar, window focus, connecting to Claude Code (`ClaudeHooks`), the relay link (`HookLinker`), and the `AppExtension` seam (below). |
 | `Sources/Unibrow` | The executable: starts `UnibrowApp` with no extension and its drawings (`Art`). |
 | `install.sh`, `scripts/` | Build-from-source installer, app bundling, the Homebrew cask generator, demo requests. |
@@ -550,14 +550,15 @@ Public surface, nothing else:
 | `EnvironmentValues.beginTyping`, `BeginTypingAction` | Lets a text field ask the panel for the keyboard. |
 | `EnvironmentValues.notchArtwork`, `NotchArtwork`, `NotchArtwork.Slot` | The drawings on the notch's left side (below). |
 | `NotchIndicator`, `NotchHost.indicator` | What the right wing shows (below). |
-| `ClaudeCodeGlyph` | Unibrow's drawing, the Claude Code pixel glyph. |
+| `UnibrowMark` | Unibrow's drawing, its pixel mark. |
 
 ### Artwork and indicator
 
 The left wing and every row (cards, alerts, updates, finished notices and
 their peek rows) start with a drawing from `\.notchArtwork`. Unibrow's
-default, `NotchArtwork.claudeCodeGlyph`, draws `ClaudeCodeGlyph` everywhere:
-14 × 8 cells in #D97757, drawn as a path (no image files), 1.5 pt per cell
+default, `NotchArtwork.unibrowMark`, draws `UnibrowMark` everywhere:
+14 × 8 cells, an orange (#FFB04A) brow over two white eyes, drawn as paths
+(no image files), 1.5 pt per cell
 (3 px on a Retina display). An embedding app sets its own `NotchArtwork`
 (`wingWidth`, `rowWidth`, `draw`) to vary the drawing. `draw` gets a `Slot`
 with the neutral data of that place, never art:

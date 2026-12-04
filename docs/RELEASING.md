@@ -24,7 +24,7 @@ first, tried on a Mac, and only then published; the Homebrew cask in
 
 So the released app is not byte for byte what this repository builds. To run
 exactly this source, build it yourself (README, "Build from source"): that
-build is ad-hoc signed, draws the Claude Code glyph in the notch, and is told
+build is ad-hoc signed, draws Unibrow's own mark in the notch, and is told
 about newer releases without replacing itself.
 
 Install: `brew install --cask andriitk/unibrow/unibrow`. The cask sets

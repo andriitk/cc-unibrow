@@ -9,6 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - The menu's "Connect iPhone" line starts with an iPhone symbol.
+- The notch draws Unibrow's own mark, an orange brow over two white eyes, at
+  the same size as before.
 
 ## [0.4.12] - 2026-12-03
 

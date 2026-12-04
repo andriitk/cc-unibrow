@@ -77,7 +77,7 @@ under the top edge) and without either, and on external displays.
 <summary><b>Build from source</b></summary>
 
 Needs Apple’s Command Line Tools (`xcode-select --install`). A build from
-source draws a simple pixel figure in the notch; the drawings in the released
+source draws Unibrow's own mark in the notch; the drawings in the released
 app are licensed and not part of this repository.
 
 ```sh
