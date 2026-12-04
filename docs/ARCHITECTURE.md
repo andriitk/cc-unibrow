@@ -40,7 +40,7 @@ notch.
 ## Connecting to Claude Code
 
 The app brings its own hooks. **Connect** (the first-launch offer, the menu,
-or `Unibrow connect`) adds the events above as entries of the user settings,
+or `unibrow connect`) adds the events above as entries of the user settings,
 `~/.claude/settings.json` or the folder `CLAUDE_CONFIG_DIR` names. Each entry
 runs the relay through its stable link,
 `~/Library/Application Support/Unibrow/bin/unibrow-hook`, which the app
@@ -67,11 +67,11 @@ it, nothing is written (no settings file, no folder), Connect is not offered,
 and a note and two disabled menu lines say that Claude Code was not found.
 Hooks that are already connected are left alone whatever the check says.
 The menu's lines follow the check at every launch, so they stay for as long
-as Claude Code is missing; only the note is shown once. `Unibrow connect`
-follows the same rule (`ClaudeSetup.mayConnect`, through `ClaudeCommand`): it
-writes nothing, prints one line and exits with 4 (1 is a failed write, 3 is
-`status` answering "not connected"). `disconnect` and `status` never look for
-Claude Code, so Homebrew's uninstall is unaffected.
+as Claude Code is missing; only the note is shown once. `unibrow connect`
+follows the same rule (`ClaudeSetup.mayConnect`): it writes nothing, says so
+and exits with 4 (1 is a failed write, 3 is `status` answering "not
+connected"). `disconnect` never looks for Claude Code, so Homebrew's
+uninstall is unaffected.
 
 ## Self-update
 
@@ -79,7 +79,7 @@ Once a day (`UpdateCheck.isAutomaticCheckDue`, the last answer's time in
 the app's settings) and on **Check for Updates…** the app asks GitHub's API
 for the latest release. A newer one shows as an orange dot on the menu bar
 glyph and as **Update to <version>** in the menu. **Update to …** and the
-check's **Install Update** (`AppUpdater`, or `Unibrow update`) download `Unibrow.zip` and its
+check's **Install Update** (`AppUpdater`, or `unibrow update`) download `Unibrow.zip` and its
 `.sha256` from addresses built from the version, and replaces the running
 bundle only if the checksum matches, the bundle ID and version are the
 announced ones, the code meets a Developer ID requirement for the team that
@@ -588,10 +588,12 @@ covers both.
 
 ## App library and extensions
 
-`UnibrowApp` is a library product too: `UnibrowLaunch.main(artwork:extension:)`
-starts the whole app. The executable in this repository passes its drawings
-and no extension. A build that embeds the app may pass an `AppExtension`; it
-can change only what the protocol lists:
+`UnibrowApp` is a library product too:
+`UnibrowLaunch.main(artwork:commandLine:extension:)` starts the whole app, or
+runs one `unibrow` command and exits (below). The executable in this
+repository passes its drawings and nothing else. A build that embeds the app
+may pass an `AppExtension` (as a closure, made only when the app starts,
+never for a command); it can change only what the protocol lists:
 
 | Member | What it changes |
 |---|---|
@@ -600,7 +602,32 @@ can change only what the protocol lists:
 | `buildNote` | A line under the version in the menu. |
 | `installsUpdates` | Whether the app may replace this copy with a newer release (the check and its dot stay; the dialog then points at the releases page). |
 | `mirror` | A `NotchMirror` (below). |
-| `start()`, `stop()`, `uninstall()` | Lifecycle: quitting waits for `stop()`. Uninstall calls `uninstall()` while the extension still runs and goes on only when it answers `removed`; `cancelled` ends it quietly, `failed` shows the problems. |
+| `start()`, `stop()`, `uninstall(_:)` | Lifecycle: quitting waits for `stop()`. Uninstall calls `uninstall(_:)` while the extension still runs and goes on only when it answers `removed`; `cancelled` ends it quietly, `failed` shows the problems. Its `UninstallRequest` says whether it may ask in a dialog (the menu) or not (`unibrow uninstall`, where a question becomes `failed` with what to do), and which of its own flags were passed. |
+
+### The unibrow command
+
+The app's executable is also the `unibrow` command (docs/CLI.md); the bundle
+carries `Contents/Resources/bin/unibrow`, a launcher that runs it by its real
+path, so a link in PATH keeps the bundle. `CommandLineArguments` decides
+before anything starts: no word (or one the system added) starts the app;
+`help`, `version`, a command, or a usage error (64). `Commands` runs one
+command and returns its exit code; it prints only through `Console`
+(UnibrowCore) and reaches everything outside the process through
+`CommandContext`: the settings file, the app's folder, the bundle,
+`AppControlSending` and `CommandSystem` (open, update, Trash, login item,
+`log`), so `CommandsTests` runs every flow with fakes.
+
+What only the running app can do (quit the way the menu does, the login item,
+a complete uninstall) goes through `control.sock` in the app's folder
+(`AppControl`, one JSON line each way, the peer's uid checked at both ends,
+`UNIBROW_CONTROL_SOCKET` overrides the path). `AppControlServer` is opened
+only by the copy that owns the hook socket; `AppControlHandler` answers with
+the menu's own actions, so the terminal and the menu cannot differ.
+
+`CommandLineExtension` is what another build adds to the command, as plain
+values and closures: commands (`ExtraCommand`, listed or not), its part of
+`status` (`ExtraStatus`), of `uninstall` (lines, flags, whether it needs the
+app running) and of `logs`, and whether `update` may install.
 
 A `NotchMirror` is told about every request (`opened`, with a `deliver`
 closure) and how it ended without the mirror (`closed`, with a

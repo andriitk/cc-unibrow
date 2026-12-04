@@ -130,7 +130,9 @@ run the command again with `CLAUDE_CONFIG_DIR` set to it.
 `UNIBROW_CONTROL_SOCKET` overrides the path of the socket the command uses to
 reach the running app (`control.sock` in the app's folder), the way
 `UNIBROW_SOCKET` does for the hook socket: a development copy next to an
-installed one sets both.
+installed one sets both. `start` passes `CLAUDE_CONFIG_DIR`, `UNIBROW_SOCKET`,
+`UNIBROW_CONTROL_SOCKET` and `CFFIXED_USER_HOME` on to the app it opens
+(`open --env`), so the app it starts is the one the next command talks to.
 
 ## Sample output
 
