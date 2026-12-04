@@ -98,23 +98,20 @@ import Testing
         #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o644)
     }
 
-    @Test func theCommandLineVerbsConnectReportAndDisconnect() throws {
+    @Test func connectReportAndDisconnectInTheFileClaudeConfigDirNames() throws {
         let home = try home()
         defer { try? FileManager.default.removeItem(at: home) }
         let file = ClaudeHooks.settingsFile(home: home, environment: [:])
         #expect(file.path.hasSuffix("/.claude/settings.json"))
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
 
-        #expect(ClaudeHooks.command(["Unibrow", "status"], file: file)?.code == 3)
-        #expect(ClaudeHooks.command(["Unibrow", "connect"], file: file)?.code == 0)
-        #expect(ClaudeHooks.command(["Unibrow", "status"], file: file)?.code == 0)
-        #expect(ClaudeHooks.command(["Unibrow", "disconnect"], file: file)?.code == 0)
-        #expect(ClaudeHooks.command(["Unibrow", "status"], file: file)?.code == 3)
-
-        // Not verbs: the app starts as usual.
-        #expect(ClaudeHooks.command(["Unibrow"], file: file) == nil)
-        #expect(ClaudeHooks.command(["Unibrow", "-NSDocumentRevisionsDebugMode", "YES"], file: file) == nil)
-        #expect(ClaudeHooks.command(["Unibrow", "launch"], file: file) == nil)
+        #expect(!ClaudeHooks.isConnected(file: file))
+        #expect(ClaudeHooks.connect(file: file) == nil)
+        #expect(ClaudeHooks.isConnected(file: file))
+        #expect(ClaudeHooks.disconnect(file: file) == nil)
+        #expect(!ClaudeHooks.isConnected(file: file))
+        // Again: nothing to do, no problem.
+        #expect(ClaudeHooks.disconnect(file: file) == nil)
     }
 
     @Test func claudeConfigDirIsHonouredWhenAbsolute() {

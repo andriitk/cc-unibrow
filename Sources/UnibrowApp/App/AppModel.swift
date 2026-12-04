@@ -104,9 +104,9 @@ final class AppModel: NotchHost {
 
     /// **Uninstall Unibrow…**: stops serving requests, then removes the hooks, the app's folder and settings, the
     /// login item and the app (to the Trash). The caller quits on ``ExtensionRemoval/removed``.
-    func uninstall() async -> ExtensionRemoval {
+    func uninstall(_ request: UninstallRequest) async -> ExtensionRemoval {
         if let appExtension {
-            let outcome = await Self.removing(appExtension)
+            let outcome = await Self.removing(appExtension, request)
             guard outcome == .removed else { return outcome }
         }
         stop(savingActivity: false)
@@ -129,8 +129,8 @@ final class AppModel: NotchHost {
     /// The extension's part of Uninstall. Its uninstall comes first and with its services still running: it may
     /// have to delete what it keeps on a server, and a stopped extension cannot (stopping it first made that
     /// deletion time out every time). It is stopped afterwards; when it refuses, it keeps running.
-    static func removing(_ appExtension: any AppExtension) async -> ExtensionRemoval {
-        let outcome = await appExtension.uninstall()
+    static func removing(_ appExtension: any AppExtension, _ request: UninstallRequest) async -> ExtensionRemoval {
+        let outcome = await appExtension.uninstall(request)
         guard outcome == .removed else { return outcome }
         await appExtension.stop()
         return .removed
@@ -237,6 +237,7 @@ final class AppModel: NotchHost {
             logger.error("Server failed to start: \(error.description, privacy: .public)")
             return
         }
+        startControl()
 
         eventsTask = Task { [weak self, events = server.events] in
             for await event in events {
@@ -309,6 +310,38 @@ final class AppModel: NotchHost {
         accessibilityPollTask?.cancel()
         updateCheckTask?.cancel()
         server.stop()
+        control?.stop()
+        control = nil
+    }
+
+    // MARK: - The unibrow command
+
+    /// When the app last heard from GitHub about releases.
+    var lastUpdateCheck: Date? { defaults.object(forKey: Keys.lastUpdateCheck) as? Date }
+
+    /// Claude Code's settings were changed by `unibrow connect` or `disconnect`: the menu follows.
+    func refreshConnection() {
+        hooksConnected = ClaudeHooks.isConnected(file: Self.claudeSettings)
+        connectionProblem = nil
+        if hooksConnected { dialogs.dismiss(id: AppDialogs.ID.setup) }
+    }
+
+    /// The socket the `unibrow` command reaches the app through (``AppControl``). Opened only by the copy that
+    /// owns the hook socket: a second copy that could not start must not answer for the first.
+    @ObservationIgnored private var control: AppControlServer?
+
+    private func startControl() {
+        let path = AppControl.socketPath(
+            environment: ProcessInfo.processInfo.environment, supportDirectory: Paths.supportDirectory())
+        let server = AppControlServer(path: path) { [weak self] request in
+            await AppControlHandler.reply(to: request, actions: self)
+        }
+        do {
+            try server.start()
+            control = server
+        } catch {
+            logger.error("The unibrow command cannot reach the app: \(error.description, privacy: .public)")
+        }
     }
 
     // MARK: - User actions

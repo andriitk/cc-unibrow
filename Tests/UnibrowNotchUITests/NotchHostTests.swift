@@ -142,22 +142,33 @@ struct NotchHostTests {
         #expect(seen.slots == [.update(update), .failure(failure)])
     }
 
-    @Test("The Claude Code glyph: 14 × 8 cells, drawn at a whole number of points per cell")
-    func glyph() throws {
-        #expect(ClaudeCodeGlyph.rows.count == 8)
-        #expect(ClaudeCodeGlyph.rows.allSatisfy { $0.count == ClaudeCodeGlyph.columns && $0.allSatisfy { "#.".contains($0) } })
-        #expect(ClaudeCodeGlyph.columns == 14)
-        // The glyph's cells, row by row (variant E).
-        #expect(ClaudeCodeGlyph.rows.joined().filter { $0 == "#" }.count == 72)
+    @Test("Unibrow's mark: 14 × 8 cells, the website's brow and eyes, drawn at a whole number of points per cell")
+    func mark() throws {
+        #expect(UnibrowMark.rows.count == 8)
+        #expect(UnibrowMark.rows.allSatisfy { $0.count == UnibrowMark.columns && $0.allSatisfy { "#o.".contains($0) } })
+        #expect(UnibrowMark.columns == 14)
+        // The site's SVG, cell by cell: brow M1 1h12v2h-12z M0 2h1v2h-1z M13 2h1v2h-1z, eyes M3 5h2v2h-2z M9 5h2v2h-2z.
+        func cells(_ mark: Character) -> Set<[Int]> {
+            var found: Set<[Int]> = []
+            for (y, row) in UnibrowMark.rows.enumerated() {
+                for (x, cell) in row.enumerated() where cell == mark { found.insert([x, y]) }
+            }
+            return found
+        }
+        func rect(_ x: Int, _ y: Int, _ width: Int, _ height: Int) -> Set<[Int]> {
+            Set((x..<x + width).flatMap { column in (y..<y + height).map { [column, $0] } })
+        }
+        #expect(cells("#") == rect(1, 1, 12, 2).union(rect(0, 2, 1, 2)).union(rect(13, 2, 1, 2)))
+        #expect(cells("o") == rect(3, 5, 2, 2).union(rect(9, 5, 2, 2)))
 
-        let renderer = ImageRenderer(content: ClaudeCodeGlyph(cell: 1.5))
+        let renderer = ImageRenderer(content: UnibrowMark(cell: 1.5))
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
         #expect(image.width == 42)
         #expect(image.height == 24)
     }
 
-    @Test("Unibrow's default artwork is the glyph, so the notch never falls back to symbols")
+    @Test("Unibrow's default artwork is its mark, at the old glyph's size, so the notch never falls back to symbols")
     func defaultArtwork() {
         let artwork = EnvironmentValues().notchArtwork
         #expect(artwork.wingWidth == 46)

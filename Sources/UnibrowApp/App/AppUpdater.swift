@@ -125,32 +125,6 @@ enum AppUpdater {
         try? process.run()
     }
 
-    /// `Unibrow update`: the same update from a script, without the app's
-    /// windows. Prints what happened; the app is not started.
-    static func runFromCommandLine() async -> Int32 {
-        func say(_ line: String) { FileHandle.standardError.write(Data((line + "\n").utf8)) }
-        guard let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
-            say(Failure.notUpdatable.text)
-            return 1
-        }
-        guard let data = await fetch(UpdateCheck.latestReleaseURL, limit: 1_000_000, accept: "application/vnd.github+json"),
-              let release = UpdateCheck.release(fromLatestJSON: data)
-        else {
-            say("Could not check for updates.")
-            return 1
-        }
-        guard case .newer = UpdateCheck.outcome(current: current, latest: release) else {
-            say("Unibrow \(current) is up to date.")
-            return 0
-        }
-        if let failure = await install(version: release.version, over: Bundle.main.bundleURL) {
-            say(failure.text)
-            return 1
-        }
-        say("Updated Unibrow \(current) to \(release.version).")
-        return 0
-    }
-
     // MARK: - Parts
 
     static func fetch(_ url: URL, limit: Int, accept: String? = nil) async -> Data? {

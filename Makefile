@@ -29,6 +29,7 @@ install: app
 	fi
 	open "$(APP_DIR)/Unibrow.app"
 	@echo "Installed to $(APP_DIR)/Unibrow.app"
+	@echo "For the unibrow command in PATH: ln -sf \"$(APP_DIR)/Unibrow.app/Contents/Resources/bin/unibrow\" <a folder in PATH>/unibrow"
 
 ## Quits a running Unibrow and waits until it is gone (up to 5 s), so the
 ## next `open` does not race with the old process (LaunchServices error -600).
@@ -37,7 +38,11 @@ quit:
 	@for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -xq Unibrow || exit 0; sleep 0.5; done; \
 		echo "Unibrow did not quit; stopping it"; pkill -x Unibrow; sleep 0.5
 
+## Takes Unibrow's hooks out of Claude Code's settings first (`unibrow disconnect`), then quits and removes the app
+## and its folders. `unibrow uninstall` does all of this and more (preferences, login item); this target stays for
+## builds from source that may be too old to have it.
 uninstall:
+	-@[ -x "$(APP_DIR)/Unibrow.app/Contents/MacOS/Unibrow" ] && "$(APP_DIR)/Unibrow.app/Contents/MacOS/Unibrow" disconnect
 	@$(MAKE) --no-print-directory quit
 	rm -rf "$(APP_DIR)/Unibrow.app" "$(HOME)/Library/Application Support/Unibrow" \
 		"$(HOME)/Library/Application Support/cc-unibrow"

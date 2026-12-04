@@ -6,9 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- One `unibrow` command for a terminal and for a macOS host without a display
+  (docs/CLI.md): `status`, `start`, `quit`, `autostart on|off`, `connect`,
+  `disconnect`, `update`, `uninstall`, `logs`, `version`, `help`. Homebrew
+  links it into PATH; the disk image's users link
+  `Unibrow.app/Contents/Resources/bin/unibrow` once. Every command says what it
+  does while it does it, results go to standard output and problems to
+  standard error, and the exit codes are fixed (0, 1, 3, 4, 5, 64, 130).
+- `unibrow update` restarts Unibrow when it was running, so the new version
+  runs at once.
+- `unibrow uninstall` removes everything Unibrow keeps, asks first (`--yes`
+  skips the question), and removes nothing when the first step fails.
+
 ### Changed
 
+- `Unibrow connect`, `disconnect` and `status` print their results to
+  standard output instead of standard error. `status` is now a dashboard;
+  its exit codes are unchanged for "connected" (0) and "not connected" (3),
+  and it exits with 5 when connected but Unibrow is not running.
+- `make uninstall` and `install.sh --uninstall` take Unibrow's hooks out of
+  Claude Code's settings first.
+
 - The menu's "Connect iPhone" line starts with an iPhone symbol.
+- The notch draws Unibrow's own mark, an orange brow over two white eyes, at
+  the same size as before.
 
 ## [0.4.12] - 2026-12-03
 

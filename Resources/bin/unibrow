@@ -1,0 +1,6 @@
+#!/bin/sh
+# The unibrow command (docs/CLI.md). Installed at Unibrow.app/Contents/Resources/bin/unibrow and linked into PATH
+# (Homebrew's cask does it; dmg users run one `ln -s`). It runs the app's own executable by its real path: started
+# through a link to the binary, the process would not find its bundle (no version, no updates, wrong settings).
+self=$(/bin/realpath "$0") || exit 1
+exec "${self%/Resources/bin/unibrow}/MacOS/Unibrow" "$@"
