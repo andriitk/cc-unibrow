@@ -2,8 +2,9 @@ public import AppKit
 public import Foundation
 public import UnibrowCore
 
-/// What another build of the app adds to it. The build in this repository has none: it passes `nil` to
-/// ``UnibrowLaunch/main(artwork:extension:)`` and behaves exactly as without this file.
+/// What another build of the app adds to it. The build in this repository has none: it passes nothing to
+/// ``UnibrowLaunch/main(artwork:commandLine:extension:)`` and behaves exactly as without this file. What such a build
+/// adds to the `unibrow` command is separate (``CommandLineExtension``): a command must not build all of this.
 ///
 /// An extension sees the notch only through ``NotchMirror`` and changes the app only through what this protocol
 /// lists: the menu's first section, the menu bar glyph, quitting and Uninstall.
@@ -40,8 +41,25 @@ public protocol AppExtension: AnyObject {
     /// Uninstall: removes what the extension keeps outside the app's own folder and settings. Called while the
     /// extension still runs (it may need its services to delete what it keeps elsewhere) and before anything of the
     /// app is removed; the extension stops itself when it is done. Unless it answers ``ExtensionRemoval/removed``,
-    /// Uninstall stops there and the extension goes on running.
-    func uninstall() async -> ExtensionRemoval
+    /// Uninstall stops there and the extension goes on running, with nothing of its own removed.
+    func uninstall(_ request: UninstallRequest) async -> ExtensionRemoval
+}
+
+/// Who asked for Uninstall, and how.
+public struct UninstallRequest: Sendable, Equatable {
+    /// `true` from the menu: the extension may ask the person in a dialog. `false` from `unibrow uninstall`, where
+    /// nobody may be at a screen: a question becomes ``ExtensionRemoval/failed(_:)`` with what to do in its words.
+    public var mayAsk: Bool
+    /// The extension's own flags the person passed (``CommandLineExtension/Uninstall/flags``).
+    public var flags: Set<String>
+
+    public init(mayAsk: Bool, flags: Set<String> = []) {
+        self.mayAsk = mayAsk
+        self.flags = flags
+    }
+
+    /// The menu's Uninstall.
+    public static let fromMenu = UninstallRequest(mayAsk: true)
 }
 
 /// How an extension's part of Uninstall ended.

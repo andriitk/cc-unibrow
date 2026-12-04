@@ -402,7 +402,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         model.dialogs.show(dialog, id: AppDialogs.ID.uninstall) { [model] choice in
             guard choice == .primary else { return }
             Task {
-                switch await model.uninstall() {
+                switch await model.uninstall(.fromMenu) {
                 case .removed:
                     await model.quit()
                 case .cancelled:
@@ -461,11 +461,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     /// The green of a status line's dot.
     static let statusDotColor = NSColor.systemGreen
 
-    /// Homebrew keeps a cask's record in its Caskroom (Apple silicon and Intel prefixes).
-    private static var isInstalledByHomebrew: Bool {
-        ["/opt/homebrew/Caskroom/unibrow", "/usr/local/Caskroom/unibrow"]
-            .contains { FileManager.default.fileExists(atPath: $0) }
-    }
+    private static var isInstalledByHomebrew: Bool { HomebrewRecord.exists }
 
     /// Nil when running unbundled (`swift run`), which has no Info.plist version.
     static let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String

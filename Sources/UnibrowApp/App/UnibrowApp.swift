@@ -1,55 +1,52 @@
 import AppKit
 import os
 import SwiftUI
-import UnibrowCore
+public import UnibrowCore
 public import UnibrowNotchUI
 
-/// Starts the app. `Unibrow connect | disconnect | status | update | screen | version | help` do that one thing and
-/// exit, without starting the app (scripts, Homebrew's uninstall). Another word prints the usage and exits with 64;
-/// no argument, or one the system added (it starts with a dash), starts the app.
+/// Starts the app, or runs one command of `unibrow` and exits without starting it (docs/CLI.md). No argument, or
+/// one the system added (it starts with a dash), starts the app; a word that is no command prints how to get the
+/// usage and exits with 64.
 public enum UnibrowLaunch {
-    /// `artwork`: the drawings the notch shows. `extension`: what another build adds (``AppExtension``); this
-    /// repository's build has none. Never returns.
+    /// `artwork`: the drawings the notch shows. `commandLine`: what another build adds to the `unibrow` command.
+    /// `extension`: what it adds to the app (``AppExtension``), made only when the app starts, never for a command.
+    /// This repository's build passes neither. Never returns.
     @MainActor
-    public static func main(artwork: NotchArtwork, extension: (any AppExtension)? = nil) -> Never {
-        AppDelegate.artwork = artwork
-        AppDelegate.appExtension = `extension`
-        switch LaunchArguments.request(CommandLine.arguments) {
-        case .proceed:
+    public static func main(
+        artwork: NotchArtwork, commandLine: CommandLineExtension = .none,
+        extension makeExtension: @MainActor () -> (any AppExtension)? = { nil }
+    ) -> Never {
+        switch CommandLineArguments.request(CommandLine.arguments, extension: commandLine) {
+        case .startApp:
             break
-        case .usage(let code):
-            // Help that was asked for goes to the output, a mistake to the error stream.
-            let text = Data((LaunchArguments.usage + "\n").utf8)
-            (code == 0 ? FileHandle.standardOutput : FileHandle.standardError).write(text)
-            exit(code)
+        case .help:
+            print(CommandLineArguments.usage(extension: commandLine))
+            exit(ExitCode.success)
         case .version:
             print(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")
-            exit(0)
-        }
-        if ClaudeCommand.isVerb(CommandLine.arguments) {
-            Task {
-                let result = await ClaudeCommand.run(CommandLine.arguments, file: AppModel.claudeSettings) {
-                    await ClaudePlugin.isClaudeFound(home: FileManager.default.homeDirectoryForCurrentUser)
-                }
-                FileHandle.standardError.write(Data(((result?.message ?? "") + "\n").utf8))
-                exit(result?.code ?? 1)
-            }
+            exit(ExitCode.success)
+        case .mistake(let sentence):
+            FileHandle.standardError.write(Data("✗ \(sentence)\n  Run `unibrow help` for the commands.\n".utf8))
+            exit(ExitCode.usage)
+        case .run(let command, let quiet):
+            let context = CommandContext.standard(quiet: quiet, added: commandLine)
+            // Ctrl-C is how following the log ends: `log` gets the signal with this process.
+            if case .logs = command {} else { CommandSignals.install(context.console, context.interrupts) }
+            Task.detached { exit(await Commands.run(command, in: context)) }
+            dispatchMain()
+        case .extra(let name, let arguments, let quiet):
+            let context = CommandContext.standard(quiet: quiet, added: commandLine)
+            CommandSignals.install(context.console, context.interrupts)
+            guard let extra = commandLine.commands.first(where: { $0.name == name }) else { exit(ExitCode.usage) }
+            let run = ExtraCommand.Context(
+                arguments: arguments, console: context.console, interrupts: context.interrupts,
+                environment: context.environment, appBundle: context.bundle.url)
+            // Off the main thread: an added command may block while it waits.
+            Task.detached { exit(extra.run(run)) }
             dispatchMain()
         }
-        if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "screen" {
-            // What the notch is drawn around on this Mac, for checking a model it was never tried on.
-            let lines = NSScreen.screens.map { screen in
-                "\(screen.localizedName): \(NotchGeometry(screen: screen).summary), "
-                    + "safe area top \(String(format: "%g", Double(screen.safeAreaInsets.top))) pt, "
-                    + "menu bar \(String(format: "%g", Double(screen.frame.maxY - screen.visibleFrame.maxY))) pt"
-            }
-            print(lines.isEmpty ? "No screen" : lines.joined(separator: "\n"))
-            exit(0)
-        }
-        if CommandLine.arguments.count == 2, CommandLine.arguments[1] == "update" {
-            Task { exit(await AppUpdater.runFromCommandLine()) }
-            dispatchMain()
-        }
+        AppDelegate.artwork = artwork
+        AppDelegate.appExtension = makeExtension()
         // Before the app's model touches its folder (the activity file, the relay link, the socket).
         let folderLog = Logger(subsystem: "dev.andriitk.unibrow", category: "folder")
         let move = SupportFolderMove.run()
@@ -60,6 +57,44 @@ public enum UnibrowLaunch {
         if tidy != .nothing { folderLog.notice("Old folder name: \(String(describing: tidy), privacy: .public)") }
         UnibrowApp.main()
         exit(0)
+    }
+}
+
+/// Ctrl-C, a closed terminal or `kill` while a command runs: the command leaves a consistent state
+/// (``CommandInterrupts``), says what was not done, and exits with 130. Dispatch signal sources are the API for
+/// handling a signal outside a signal handler's restrictions.
+enum CommandSignals {
+    nonisolated(unsafe) private static var sources: [any DispatchSourceSignal] = []
+    private static let queue = DispatchQueue(label: "dev.andriitk.unibrow.signals")
+
+    static func install(_ console: Console, _ interrupts: CommandInterrupts) {
+        sources = [SIGINT, SIGTERM, SIGHUP].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: queue)
+            source.setEventHandler {
+                console.problem(interrupted(interrupts.fire()))
+                exit(ExitCode.interrupted)
+            }
+            source.resume()
+            return source
+        }
+    }
+
+    /// The line Ctrl-C prints: what the command says was not done, or that it had not finished.
+    static func interrupted(_ note: String?) -> String {
+        "Interrupted. " + (note ?? "The command did not finish.")
+    }
+}
+
+/// What the notch is drawn around on each screen (`unibrow screen`).
+enum ScreenReport {
+    @MainActor
+    static func lines() -> [String] {
+        NSScreen.screens.map { screen in
+            "\(screen.localizedName): \(NotchGeometry(screen: screen).summary), "
+                + "safe area top \(String(format: "%g", Double(screen.safeAreaInsets.top))) pt, "
+                + "menu bar \(String(format: "%g", Double(screen.frame.maxY - screen.visibleFrame.maxY))) pt"
+        }
     }
 }
 
@@ -75,7 +110,7 @@ struct UnibrowApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Set by ``UnibrowLaunch/main(artwork:extension:)`` before the app starts.
+    /// Set by ``UnibrowLaunch/main(artwork:commandLine:extension:)`` before the app starts.
     static var artwork: NotchArtwork = .claudeCodeGlyph
     static var appExtension: (any AppExtension)?
 

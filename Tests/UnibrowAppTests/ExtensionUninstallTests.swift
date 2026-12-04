@@ -26,7 +26,9 @@ import UnibrowCore
             calls.append("stop")
             isRunning = false
         }
-        func uninstall() async -> ExtensionRemoval {
+        var requests: [UninstallRequest] = []
+        func uninstall(_ request: UninstallRequest) async -> ExtensionRemoval {
+            requests.append(request)
             calls.append("uninstall")
             wasRunningAtUninstall = isRunning
             return answer
@@ -35,8 +37,9 @@ import UnibrowCore
 
     @Test func theExtensionUninstallsWhileItStillRunsAndIsStoppedAfterwards() async {
         let recorder = Recorder()
-        #expect(await AppModel.removing(recorder) == .removed)
+        #expect(await AppModel.removing(recorder, .fromMenu) == .removed)
         #expect(recorder.calls == ["uninstall", "stop"])
+        #expect(recorder.requests == [UninstallRequest(mayAsk: true)])
         #expect(recorder.wasRunningAtUninstall == true)
     }
 
@@ -45,7 +48,10 @@ import UnibrowCore
         let recorder = Recorder()
         recorder.answer = answer
         // A change of mind comes back as that, not as something that went wrong.
-        #expect(await AppModel.removing(recorder) == answer)
+        // From the command: the extension hears that it may not ask, and which of its flags were passed.
+        let request = UninstallRequest(mayAsk: false, flags: ["--leave-it"])
+        #expect(await AppModel.removing(recorder, request) == answer)
+        #expect(recorder.requests == [request])
         #expect(recorder.calls == ["uninstall"])
         #expect(recorder.isRunning)
     }

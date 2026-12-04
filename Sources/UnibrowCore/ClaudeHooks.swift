@@ -38,25 +38,6 @@ public enum ClaudeHooks {
         return home.appending(path: ".claude/settings.json")
     }
 
-    /// The app's command-line verbs, for scripts and for Homebrew's uninstall:
-    /// `connect`, `disconnect`, `status`. Returns the exit code and the line
-    /// to print, or `nil` when the arguments are not a verb (the app starts).
-    public static func command(_ arguments: [String], file: URL) -> (code: Int32, message: String)? {
-        guard arguments.count == 2 else { return nil }
-        switch arguments[1] {
-        case "connect":
-            if let problem = connect(file: file) { return (1, problem.text) }
-            return (0, "Connected: Unibrow's hooks are in \(file.path(percentEncoded: false)).")
-        case "disconnect":
-            if let problem = disconnect(file: file) { return (1, problem.text) }
-            return (0, "Disconnected: Unibrow's hooks are not in \(file.path(percentEncoded: false)).")
-        case "status":
-            return isConnected(file: file) ? (0, "connected") : (3, "not connected")
-        default:
-            return nil
-        }
-    }
-
     public static func isConnected(file: URL) -> Bool {
         HookSettings.isInstalled(in: try? Data(contentsOf: file))
     }
