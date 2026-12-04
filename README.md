@@ -63,6 +63,15 @@ Intel, and it updates itself from the menu.
 Open Unibrow once and choose **Connect**. From then on, prompts from every new
 Claude Code session show up in the notch.
 
+From a terminal, or on a macOS host without a display, the same in two
+commands (Homebrew puts `unibrow` in your PATH; for the disk image see
+[From a terminal](#from-a-terminal)):
+
+```sh
+unibrow start
+unibrow connect
+```
+
 > [!NOTE]
 > Connecting adds Unibrow’s hooks to `~/.claude/settings.json`; your other
 > settings stay as they are and a copy of the file is saved first.
@@ -238,6 +247,31 @@ The menu also has:
   appears on the menu bar icon and the item becomes **Update to 0.x.y ●**.
 - **Connect iPhone (Coming Soon)**: not available yet.
 
+### From a terminal
+
+Everything the menu does for a macOS host, `unibrow` does from a shell, for
+scripts and for a host without a display. Homebrew links it for you. With the
+disk image, link it once (any folder in your PATH works, then without `sudo`):
+
+```sh
+sudo ln -sf /Applications/Unibrow.app/Contents/Resources/bin/unibrow /usr/local/bin/unibrow
+```
+
+| Command | Does |
+|---|---|
+| `unibrow status` | What runs, what is connected, and what to run next |
+| `unibrow start` / `quit` | Start Unibrow; quit it and wait until it has stopped |
+| `unibrow autostart on\|off` | Start Unibrow at login (without a word: say whether it does) |
+| `unibrow connect` / `disconnect` | Add or remove Unibrow's hooks in Claude Code's settings |
+| `unibrow update` | Install the latest release; restarts Unibrow if it was running |
+| `unibrow uninstall` | Remove Unibrow and everything it keeps (asks first, `--yes` skips) |
+| `unibrow logs` | Follow Unibrow's log (`--last 10m` for the recent part) |
+| `unibrow help` | Every command, the exit codes, and the path from nothing to a working setup |
+
+Every command says what it does while it does it, prints results to standard
+output and problems to standard error, and has stable exit codes
+([docs/CLI.md](docs/CLI.md)).
+
 ### Exact Window Focus (optional)
 
 With ten Cursor windows open, **Cursor ↗** should open the right one.
@@ -326,8 +360,8 @@ It adds Unibrow’s hooks to
 `~/.claude/settings.json` (or to the folder `CLAUDE_CONFIG_DIR` names) and
 nothing else; the file as it was is saved beside it as
 `settings.json.before-unibrow`. **Disconnect from Claude Code** removes
-exactly those hooks. From a script: `Unibrow connect`, `disconnect`, `status`
-(the binary is `Unibrow.app/Contents/MacOS/Unibrow`).
+exactly those hooks. From a terminal: `unibrow connect`, `unibrow disconnect`;
+`unibrow status` names the file it reads.
 
 </details>
 
@@ -348,11 +382,12 @@ run with your permissions, so install only ones you trust. Details in
 
 | Problem | Fix |
 |---|---|
+| Not sure what is wrong | `unibrow status` says what runs, what is connected and what to run next. |
 | Nothing appears | Check the eyebrow is in the menu bar; if it isn’t, open Unibrow from Applications. Then restart the Claude Code session. |
 | Menu says **Not connected to Claude Code** | Click **Connect Claude Code** in the menu, then start a new session. |
 | Connect says the settings file could not be read | `~/.claude/settings.json` is not valid JSON, so Unibrow left it alone. Fix the file (Claude Code reports the same problem), then connect again. |
 | The wrong window comes forward | Turn on **Exact Window Focus** in the menu. |
-| Anything else | `log stream --predicate 'subsystem == "dev.andriitk.unibrow"'` shows what the app is doing. [Open an issue](https://github.com/andriitk/unibrow/issues) with what you see. |
+| Anything else | `unibrow logs` (or `unibrow logs --last 10m`) shows what the app is doing. [Open an issue](https://github.com/andriitk/unibrow/issues) with what you see. |
 
 ## Update and uninstall
 
@@ -363,18 +398,25 @@ asks right away. To turn the daily check off:
 `defaults write dev.andriitk.unibrow checksForUpdatesAutomatically -bool false`. Before
 anything is replaced, the download must match its published checksum, be
 signed by the same developer as the app you run and be accepted by macOS
-(notarized); otherwise nothing changes. `brew upgrade --cask unibrow` does the
-same from a shell.
+(notarized); otherwise nothing changes.
 
-**Uninstall.**
+From a terminal, `unibrow update` does the same: it checks, installs and, if
+Unibrow was running, restarts it. Prefer it to `brew upgrade --cask unibrow`:
+Homebrew runs the cask's uninstall step on an upgrade, which disconnects
+Claude Code; after a Homebrew upgrade run `unibrow connect` again.
+
+**Uninstall.** `unibrow uninstall` (or **Uninstall Unibrow…** in the menu)
+removes everything Unibrow keeps: its hooks in Claude Code's settings, its
+folder, its preferences, its login item, the `unibrow` link it finds in your
+PATH, and the app (to the Trash). It asks first; `--yes` skips the question.
+It keeps `settings.json.before-unibrow`, your copy of Claude Code's settings
+from before Unibrow, and says so. If Homebrew installed it, finish with
+`brew uninstall --cask unibrow`.
 
 ```sh
 brew uninstall --cask unibrow          # removes the app and its hooks
-brew uninstall --cask --zap unibrow    # also its settings
+brew uninstall --cask --zap unibrow    # also its folder and preferences
 ```
-
-Without Homebrew: choose **Disconnect from Claude Code** in the menu, quit
-Unibrow and move it to the Trash.
 
 <details>
 <summary><b>If you installed the Claude Code plugin</b></summary>

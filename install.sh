@@ -67,6 +67,9 @@ if [ "$action" = uninstall ]; then
     if [ -f "$SRC/Makefile" ]; then
         make -C "$SRC" --no-print-directory uninstall
     else
+        app="${APP_DIR:-$HOME/Applications}/Unibrow.app"
+        # Unibrow's hooks out of Claude Code's settings before the app goes.
+        [ -x "$app/Contents/MacOS/Unibrow" ] && "$app/Contents/MacOS/Unibrow" disconnect >/dev/null 2>&1 || true
         osascript -e 'quit app "Unibrow"' >/dev/null 2>&1 || true
         rm -rf "${APP_DIR:-$HOME/Applications}/Unibrow.app" "$HOME/Library/Application Support/Unibrow" \
             "$HOME/Library/Application Support/cc-unibrow"
