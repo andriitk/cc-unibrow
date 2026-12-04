@@ -28,6 +28,10 @@ for link in "$work/bin/unibrow" "$work/other/unibrow" "$app/Contents/Resources/b
     [ "$out" = "$expected" ] || { echo "FAIL: through $link got:"; echo "$out"; exit 1; }
 done
 
+out=$("$work/bin/unibrow")
+[ "$out" = "$(/bin/realpath "$app")/Contents/MacOS/Unibrow
+help" ] || { echo "FAIL: with no command the launcher must run help, got:"; echo "$out"; exit 1; }
+
 if [ $# -gt 0 ]; then
     built=$(cd "$1" && pwd)   # absolute: the link below lives in another folder
     want=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$built/Contents/Info.plist")
