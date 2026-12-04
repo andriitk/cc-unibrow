@@ -54,6 +54,11 @@ sed -e "s/__VERSION__/$version/" -e "s/__BUILD__/$build/" "$root/Resources/Info.
 cp "$root"/Resources/Sounds/*.caf "$app/Contents/Resources/"
 # The menu bar glyphs (template PDFs), looked up by name too.
 cp "$root"/Resources/MenuBar/*.pdf "$app/Contents/Resources/"
+# The unibrow command: a launcher that runs Contents/MacOS/Unibrow by its real path, so a link to it in PATH
+# works (a link to the binary itself would lose the bundle). Signed as a resource of the bundle.
+mkdir -p "$app/Contents/Resources/bin"
+cp "$root/Resources/bin/unibrow" "$app/Contents/Resources/bin/unibrow"
+chmod 755 "$app/Contents/Resources/bin/unibrow"
 
 # Ad-hoc signature by default: enough to run locally. A release sets
 # CODESIGN_IDENTITY to a Developer ID certificate and notarizes the result
