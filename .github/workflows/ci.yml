@@ -36,3 +36,5 @@ jobs:
           DMGBUILD="$RUNNER_TEMP/dmg-tools/bin/dmgbuild" REQUIRE_DMGBUILD=1 sh scripts/test-make-dmg.sh
       - name: Test the cask generator
         run: sh scripts/test-make-cask.sh
+      - name: Test the unibrow launcher
+        run: sh scripts/test-launcher.sh build.noindex/Unibrow.app
