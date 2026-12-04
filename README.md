@@ -77,7 +77,7 @@ under the top edge) and without either, and on external displays.
 <summary><b>Build from source</b></summary>
 
 Needs Apple’s Command Line Tools (`xcode-select --install`). A build from
-source draws the Claude Code glyph in the notch; the drawings in the released
+source draws a simple pixel figure in the notch; the drawings in the released
 app are licensed and not part of this repository.
 
 ```sh
@@ -99,9 +99,8 @@ curl -fsSL https://raw.githubusercontent.com/andriitk/unibrow/main/install.sh | 
 
 ### Reading the notch
 
-The Claude Code glyph sits on the left of the notch whenever there is
-something to show. The right side says what, and when several things are
-true at once the first one in this table wins:
+The right side of the notch says what is going on. When several things are
+true at once, the first one in this table wins:
 
 | Right side | It means | Do |
 |---|---|---|
@@ -431,18 +430,9 @@ and add to it (the `UnibrowApp` library). Contributions are welcome: see
 - Plan approval with a choice of permission mode
 - Per-project ignore list
 
-## Credits
-
-A notch companion for Claude Code was first popularised by
-[claude-island / Vibe Notch](https://github.com/farouqaldori/vibe-notch) and
-[Coucou](https://github.com/Louis-CFM/coucou). Unibrow is an independent
-implementation focused on many concurrent sessions.
-
 ## License
 
 [MIT](LICENSE) © 2026 Andrii Tkachuk
 
-<sub>Unofficial community project, not affiliated with or endorsed by Anthropic.
-“Claude” and “Claude Code” are trademarks of Anthropic. The pixel glyph in the
-notch is Claude Code's mark; it marks what comes from your Claude Code
-sessions.</sub>
+<sub>Unibrow is an independent app. It is not affiliated with, endorsed by or
+sponsored by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC.</sub>
