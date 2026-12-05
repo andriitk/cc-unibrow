@@ -3,4 +3,7 @@
 # (Homebrew's cask does it; dmg users run one `ln -s`). It runs the app's own executable by its real path: started
 # through a link to the binary, the process would not find its bundle (no version, no updates, wrong settings).
 self=$(/bin/realpath "$0") || exit 1
+# With no command it prints the help: run bare, the app's executable would start a second copy of the app in the
+# foreground of this terminal.
+[ $# -gt 0 ] || set -- help
 exec "${self%/Resources/bin/unibrow}/MacOS/Unibrow" "$@"

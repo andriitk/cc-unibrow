@@ -12,6 +12,8 @@ below. Sample output of every command is at the end.
 
 ## Commands
 
+`unibrow` with no command prints the help (the launcher passes `help`); it never starts a copy of the app in the terminal.
+
 | Command | Does | Needs the app running |
 |---|---|---|
 | `status` | One dashboard: Unibrow, Claude Code, what a build adds, updates, this macOS host; one `→` line per thing to do | no (says so) |
